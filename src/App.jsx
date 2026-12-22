@@ -10,6 +10,141 @@ const MODE_LABELS = {
   low: { label: "Less", badge: "pill-amber", desc: "Versi Mikro" },
 };
 
+/* ---------- KOMPONEN IKON SVG MODERN (ZERO DEPENDENCY) ---------- */
+function Icon({ name, size = 18, strokeWidth = 1.9, className = "" }) {
+  const props = {
+    width: size,
+    height: size,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    className,
+    style: { flexShrink: 0 },
+  };
+
+  switch (name) {
+    case "home":
+      return (
+        <svg {...props}>
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5" />
+        </svg>
+      );
+    case "target":
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="5" />
+          <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case "history":
+      return (
+        <svg {...props}>
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+          <path d="M12 7v5l3.5 2" />
+        </svg>
+      );
+    case "relay":
+      return (
+        <svg {...props}>
+          <path d="M17 2l4 4-4 4" />
+          <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+          <path d="M7 22l-4-4 4-4" />
+          <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+        </svg>
+      );
+    case "debugger":
+      return (
+        <svg {...props}>
+          <path d="M9 3h6" />
+          <path d="M10 3v6l-5.2 9.1A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-2.9L14 9V3" />
+          <path d="M7.5 15h9" />
+        </svg>
+      );
+    case "identity":
+      return (
+        <svg {...props}>
+          <path d="M12 2l2.4 7.4L22 12l-7.6 2.6L12 22l-2.4-7.4L2 12l7.6-2.6L12 2z" />
+        </svg>
+      );
+    case "zap":
+      return (
+        <svg {...props}>
+          <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z" />
+        </svg>
+      );
+    case "activity":
+      return (
+        <svg {...props}>
+          <path d="M22 12h-4l-3 7-6-14-3 7H2" />
+        </svg>
+      );
+    case "battery-low":
+      return (
+        <svg {...props}>
+          <rect x="2" y="7" width="16" height="10" rx="2" />
+          <path d="M22 11v2" />
+          <path d="M6 10v4" />
+        </svg>
+      );
+    case "shield":
+      return (
+        <svg {...props}>
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        </svg>
+      );
+    case "compass":
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="9" />
+          <polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8" />
+        </svg>
+      );
+    case "clock":
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+      );
+    case "sparkles":
+      return (
+        <svg {...props}>
+          <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z" />
+          <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z" />
+        </svg>
+      );
+    case "users":
+      return (
+        <svg {...props}>
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      );
+    case "check":
+      return (
+        <svg {...props}>
+          <path d="M20 6 9 17l-5-5" />
+        </svg>
+      );
+    case "plus":
+      return (
+        <svg {...props}>
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
+
 function OakSvg({ total }) {
   if (total >= 20) {
     return (
@@ -48,7 +183,8 @@ export default function App() {
     }
   });
 
-  const [tab, setTab] = useState("misi");
+  // Default tab sekarang "home" untuk menampilkan profil Kustodian
+  const [tab, setTab] = useState("home");
   const [toast, setToast] = useState("");
   const [showSystem, setShowSystem] = useState(true);
 
@@ -125,7 +261,7 @@ export default function App() {
     const target = state.missions.find((m) => m.id === id);
     if (!target) return;
 
-    const currentMode = state.energy || "normal"; // "peak" | "normal" | "low"
+    const currentMode = state.energy || "normal";
     const modeInfo = MODE_LABELS[currentMode] || MODE_LABELS.normal;
     const targetDone = currentMode === "peak" ? target.full : currentMode === "low" ? target.micro : target.standard || target.full;
 
@@ -142,8 +278,8 @@ export default function App() {
       title: target.title,
       identity: target.identity,
       category: target.category || "Lainnya",
-      mode: currentMode, // "peak" | "normal" | "low"
-      modeLabel: modeInfo.label, // "Peak" | "Medium" | "Less"
+      mode: currentMode,
+      modeLabel: modeInfo.label,
       targetDone,
       suara: 1,
       date: dateStr,
@@ -214,7 +350,6 @@ export default function App() {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3);
 
-  // Rekap Riwayat Suara berdasarkan Mode & Misi
   const historyList = state.history || [];
   const modeStats = historyList.reduce(
     (acc, item) => {
@@ -235,114 +370,111 @@ export default function App() {
   });
   const missionBreakdown = Object.entries(missionBreakdownMap).sort((a, b) => b[1].suara - a[1].suara);
 
-  const TABS = [
-    { id: "misi", icon: "🎯", label: "Misi Hari Ini", short: "Misi" },
-    { id: "riwayat", icon: "📜", label: "Riwayat Misi", short: "Riwayat" },
-    { id: "estafet", icon: "🤝", label: "Estafet Kustodian", short: "Estafet" },
-    { id: "debugger", icon: "🧪", label: "Debugger Pemicu", short: "Debugger" },
-    { id: "identitas", icon: "🧬", label: "Bangkit & Identitas", short: "Identitas" },
+  const NAV_ITEMS = [
+    { id: "home", icon: "home", label: "Home" },
+    { id: "misi", icon: "target", label: "Misi" },
+    { id: "riwayat", icon: "history", label: "Riwayat" },
+    { id: "estafet", icon: "relay", label: "Estafet" },
+    { id: "debugger", icon: "debugger", label: "Debugger" },
+    { id: "identitas", icon: "identity", label: "Identitas" },
   ];
 
   return (
     <div className="app-container">
-      {/* HEADER */}
-      <header className="glass-card">
-        <div className="header-top">
-          <div className="brand-row">
-            <div className="oak-badge">
-              <OakSvg total={totalSuara} />
-            </div>
-            <div className="brand-info">
-              <div className="brand-title-row">
-                <span className="brand-title">KUSTODIAN</span>
-                <span className="pill-badge pill-emerald">ANTI-GAGAL</span>
-                <span className="pill-badge pill-indigo">Tahap: {stage}</span>
+      {/* HOME: PROFIL KUSTODIAN (HANYA MUNCUL DI TAB HOME) */}
+      {tab === "home" && (
+        <header className="glass-card">
+          <div className="header-top">
+            <div className="brand-row">
+              <div className="oak-badge">
+                <OakSvg total={totalSuara} />
               </div>
-              <p className="muted" style={{ fontStyle: "italic" }}>
-                “Sempurna di tahap ini, namun terprogram untuk terus bertumbuh.”
-              </p>
-              <div className="progress-wrap">
-                <div className="progress-label">
-                  <span>Total Suara Identitas</span>
-                  <span style={{ color: "#6ee7b7", fontWeight: 700 }}>{totalSuara} Suara</span>
+              <div className="brand-info">
+                <div className="brand-title-row">
+                  <span className="brand-title">KUSTODIAN</span>
+                  <span className="pill-badge pill-emerald">ANTI-GAGAL</span>
+                  <span className="pill-badge pill-indigo">Tahap: {stage}</span>
                 </div>
-                <div className="progress-track">
-                  <div className="progress-fill" style={{ width: `${Math.max(8, pct)}%` }} />
+                <p className="muted" style={{ fontStyle: "italic" }}>
+                  “Sempurna di tahap ini, namun terprogram untuk terus bertumbuh.”
+                </p>
+                <div className="progress-wrap">
+                  <div className="progress-label">
+                    <span>Total Suara Identitas</span>
+                    <span style={{ color: "#6ee7b7", fontWeight: 700 }}>{totalSuara} Suara</span>
+                  </div>
+                  <div className="progress-track">
+                    <div className="progress-fill" style={{ width: `${Math.max(8, pct)}%` }} />
+                  </div>
                 </div>
+              </div>
+            </div>
+
+            <div className="energy-box">
+              <div className="energy-head">
+                <span style={{ color: "var(--muted)", fontWeight: 700, textTransform: "uppercase" }}>Kondisi Energi Hari Ini</span>
+                <span
+                  style={{
+                    fontWeight: 600,
+                    color: state.energy === "peak" ? "#6ee7b7" : state.energy === "low" ? "#fcd34d" : "#a5b4fc",
+                  }}
+                >
+                  {state.energy === "peak" ? "Peak (Versi Penuh)" : state.energy === "low" ? "Less (Versi Mikro)" : "Medium (Standar)"}
+                </span>
+              </div>
+              <div className="energy-grid">
+                <button className={`energy-btn ${state.energy === "peak" ? "active-peak" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "peak" }))}>
+                  <Icon name="zap" size={16} />
+                  <span>Peak</span>
+                </button>
+                <button className={`energy-btn ${state.energy === "normal" ? "active-normal" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "normal" }))}>
+                  <Icon name="activity" size={16} />
+                  <span>Medium</span>
+                </button>
+                <button className={`energy-btn ${state.energy === "low" ? "active-low" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "low" }))}>
+                  <Icon name="battery-low" size={16} />
+                  <span>Less</span>
+                </button>
               </div>
             </div>
           </div>
 
-          <div className="energy-box">
-            <div className="energy-head">
-              <span style={{ color: "var(--muted)", fontWeight: 700, textTransform: "uppercase" }}>Kondisi Energi Hari Ini</span>
-              <span
-                style={{
-                  fontWeight: 600,
-                  color: state.energy === "peak" ? "#6ee7b7" : state.energy === "low" ? "#fcd34d" : "#a5b4fc",
-                }}
-              >
-                {state.energy === "peak" ? "Peak (Versi Penuh)" : state.energy === "low" ? "Less (Versi Mikro)" : "Medium (Standar)"}
+          {state.energy === "low" && (
+            <div className="banner-low">
+              <Icon name="shield" size={18} />
+              <span>
+                <strong>Reduce the Scope, Stick to the Schedule:</strong> Semua tugas otomatis menyusut menjadi versi mikro 2–5 menit. Tetap hadir di hari yang berat jauh lebih berharga.
               </span>
             </div>
-            <div className="energy-grid">
-              <button className={`energy-btn ${state.energy === "peak" ? "active-peak" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "peak" }))}>
-                <span>⚡</span>
-                <span>Peak</span>
-              </button>
-              <button className={`energy-btn ${state.energy === "normal" ? "active-normal" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "normal" }))}>
-                <span>🙂</span>
-                <span>Medium</span>
-              </button>
-              <button className={`energy-btn ${state.energy === "low" ? "active-low" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "low" }))}>
-                <span>🪫</span>
-                <span>Less</span>
-              </button>
+          )}
+
+          <div className="compass-grid">
+            <div className="sub-box">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.7rem", fontWeight: 700, color: "#a5b4fc", textTransform: "uppercase" }}>
+                  <Icon name="compass" size={14} /> Visi 10 Tahun
+                </span>
+                <button onClick={editVision} style={{ background: "none", border: "none", color: "var(--muted)", fontSize: "0.72rem", textDecoration: "underline", cursor: "pointer" }}>
+                  Edit
+                </button>
+              </div>
+              <p className="muted" style={{ color: "#e2e8f0" }}>
+                {state.vision}
+              </p>
+            </div>
+            <div className="sub-box">
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.7rem", fontWeight: 700, color: "#fcd34d", textTransform: "uppercase", marginBottom: 4 }}>
+                <Icon name="clock" size={14} /> Fokus 1 Jam Ke Depan
+              </span>
+              <p className="muted" style={{ color: "#cbd5e1" }}>
+                “Apa <strong>1 aksi kecil</strong> dalam 1 jam ke depan yang akan membuat diri saya 10 tahun lagi berterima kasih?”
+              </p>
             </div>
           </div>
-        </div>
+        </header>
+      )}
 
-        {state.energy === "low" && (
-          <div className="banner-low">
-            <span>🛡️</span>
-            <span>
-              <strong>Reduce the Scope, Stick to the Schedule:</strong> Semua tugas otomatis menyusut menjadi versi mikro 2–5 menit. Tetap hadir di hari yang berat jauh lebih berharga.
-            </span>
-          </div>
-        )}
-
-        <div className="compass-grid">
-          <div className="sub-box">
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-              <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#a5b4fc", textTransform: "uppercase" }}>🧭 Visi 10 Tahun</span>
-              <button onClick={editVision} style={{ background: "none", border: "none", color: "var(--muted)", fontSize: "0.72rem", textDecoration: "underline", cursor: "pointer" }}>
-                Edit
-              </button>
-            </div>
-            <p className="muted" style={{ color: "#e2e8f0" }}>
-              {state.vision}
-            </p>
-          </div>
-          <div className="sub-box">
-            <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#fcd34d", textTransform: "uppercase", display: "block", marginBottom: 4 }}>⏳ Fokus 1 Jam Ke Depan</span>
-            <p className="muted" style={{ color: "#cbd5e1" }}>
-              “Apa <strong>1 aksi kecil</strong> dalam 1 jam ke depan yang akan membuat diri saya 10 tahun lagi berterima kasih?”
-            </p>
-          </div>
-        </div>
-      </header>
-
-      {/* NAVIGASI TAB ATAS */}
-      <nav className="tabs-nav">
-        {TABS.map((t) => (
-          <button key={t.id} className={`tab-btn ${tab === t.id ? "active" : ""}`} onClick={() => setTab(t.id)}>
-            <span>{t.icon}</span>
-            <span>{t.label}</span>
-          </button>
-        ))}
-      </nav>
-
-      {/* TAB 1: MISI HARI INI */}
+      {/* TAB 1: MISI HARI INI (TANPA HEADER PROFIL) */}
       {tab === "misi" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
@@ -352,8 +484,8 @@ export default function App() {
                 Setiap tindakan kecil adalah <strong style={{ color: "#6ee7b7" }}>+1 suara</strong> untuk identitas yang ingin kamu wujudkan.
               </p>
             </div>
-            <button className="btn btn-emerald" onClick={() => setAddOpen(true)}>
-              + Tambah Misi Baru
+            <button className="btn btn-emerald" style={{ display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => setAddOpen(true)}>
+              <Icon name="plus" size={15} /> Tambah Misi Baru
             </button>
           </div>
 
@@ -366,7 +498,9 @@ export default function App() {
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
                       <div style={{ minWidth: 0 }}>
                         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 6 }}>
-                          <span className="pill-badge pill-indigo">🧬 {m.identity}</span>
+                          <span className="pill-badge pill-indigo" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                            <Icon name="identity" size={12} /> {m.identity}
+                          </span>
                           <span className="muted" style={{ fontSize: "0.74rem" }}>
                             {m.suara} suara
                           </span>
@@ -381,27 +515,34 @@ export default function App() {
                     </div>
 
                     {m.fun && (
-                      <p className="muted" style={{ color: "#c7d2fe", fontSize: "0.75rem" }}>
-                        🎲 Fun Pivot: {m.fun}
+                      <p className="muted" style={{ display: "flex", alignItems: "center", gap: 6, color: "#c7d2fe", fontSize: "0.75rem" }}>
+                        <Icon name="sparkles" size={13} /> Fun Pivot: {m.fun}
                       </p>
                     )}
                   </div>
 
                   <div className="mission-actions">
-                    <button className="btn btn-amber-soft" onClick={() => openTimer(m.title, 180, "Bersedialah tidak nyaman selama 3 menit pertama, sisanya akan mengalir.")}>
-                      ⏱ Start 3m
+                    <button className="btn btn-amber-soft" style={{ display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => openTimer(m.title, 180, "Bersedialah tidak nyaman selama 3 menit pertama, sisanya akan mengalir.")}>
+                      <Icon name="clock" size={14} /> Start 3m
                     </button>
                     <button
                       className="btn btn-indigo-soft"
+                      style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
                       onClick={() => {
                         setFunModal(m);
                         setFunInput(m.fun || "");
                       }}
                     >
-                      🎲 Bikin Seru!
+                      <Icon name="sparkles" size={14} /> Bikin Seru!
                     </button>
-                    <button className={`btn ${m.doneToday ? "btn-emerald-soft" : "btn-emerald"}`} style={{ marginLeft: "auto" }} onClick={() => completeMission(m.id)}>
-                      {m.doneToday ? "✓ Selesai (+1 Lagi)" : "Selesai (+1 Suara)"}
+                    <button className={`btn ${m.doneToday ? "btn-emerald-soft" : "btn-emerald"}`} style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => completeMission(m.id)}>
+                      {m.doneToday ? (
+                        <>
+                          <Icon name="check" size={14} /> Selesai (+1 Lagi)
+                        </>
+                      ) : (
+                        "Selesai (+1 Suara)"
+                      )}
                     </button>
                   </div>
                 </div>
@@ -411,7 +552,7 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 2: RIWAYAT MISI & ASAL SUARA */}
+      {/* TAB 2: RIWAYAT MISI & ASAL SUARA (TANPA HEADER PROFIL) */}
       {tab === "riwayat" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -422,21 +563,27 @@ export default function App() {
 
             <div className="grid-3">
               <div className="sub-box" style={{ borderColor: "rgba(52,211,153,0.35)" }}>
-                <span className="pill-badge pill-emerald">⚡ Mode Peak</span>
+                <span className="pill-badge pill-emerald" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  <Icon name="zap" size={12} /> Mode Peak
+                </span>
                 <div style={{ fontSize: "1.5rem", fontWeight: 800, marginTop: 6 }}>{modeStats.peak} Suara</div>
                 <p className="muted" style={{ fontSize: "0.75rem" }}>
                   Versi penuh saat energi tinggi
                 </p>
               </div>
               <div className="sub-box" style={{ borderColor: "rgba(129,140,248,0.35)" }}>
-                <span className="pill-badge pill-indigo">🙂 Mode Medium</span>
+                <span className="pill-badge pill-indigo" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  <Icon name="activity" size={12} /> Mode Medium
+                </span>
                 <div style={{ fontSize: "1.5rem", fontWeight: 800, marginTop: 6 }}>{modeStats.normal} Suara</div>
                 <p className="muted" style={{ fontSize: "0.75rem" }}>
                   Versi standar saat energi normal
                 </p>
               </div>
               <div className="sub-box" style={{ borderColor: "rgba(251,191,36,0.35)" }}>
-                <span className="pill-badge pill-amber">🪫 Mode Less</span>
+                <span className="pill-badge pill-amber" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  <Icon name="battery-low" size={12} /> Mode Less
+                </span>
                 <div style={{ fontSize: "1.5rem", fontWeight: 800, marginTop: 6 }}>{modeStats.low} Suara</div>
                 <p className="muted" style={{ fontSize: "0.75rem" }}>
                   Versi mikro 2–5 menit
@@ -478,7 +625,9 @@ export default function App() {
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 4 }}>
                         <span className={`pill-badge ${modeInfo.badge}`}>Mode: {modeInfo.label}</span>
-                        <span className="pill-badge pill-indigo">🧬 {item.identity}</span>
+                        <span className="pill-badge pill-indigo" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          <Icon name="identity" size={12} /> {item.identity}
+                        </span>
                         <span className="muted" style={{ fontSize: "0.72rem" }}>
                           {item.date} • {item.time}
                         </span>
@@ -497,7 +646,7 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 3: ESTAFET KUSTODIAN */}
+      {/* TAB 3: ESTAFET KUSTODIAN (TANPA HEADER PROFIL) */}
       {tab === "estafet" && (
         <section className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
@@ -505,7 +654,11 @@ export default function App() {
               <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Estafet Kustodian (Multiplayer Tomorrow)</h2>
               <p className="muted">Kamu adalah penjaga sementara hari ini yang mewariskan kondisi ke pemain besok.</p>
             </div>
-            {state.relayReady && <span className="pill-badge pill-emerald">✓ Estafet Siap!</span>}
+            {state.relayReady && (
+              <span className="pill-badge pill-emerald" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <Icon name="check" size={12} /> Estafet Siap!
+              </span>
+            )}
           </div>
 
           <div className="sub-box" style={{ background: "rgba(99,102,241,0.12)", borderColor: "rgba(99,102,241,0.3)" }}>
@@ -557,7 +710,7 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 4: DEBUGGER PEMICU */}
+      {/* TAB 4: DEBUGGER PEMICU (TANPA HEADER PROFIL) */}
       {tab === "debugger" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -601,7 +754,7 @@ export default function App() {
               <div style={{ display: "flex", gap: 6 }}>
                 <input className="input" required placeholder="Solusi sehat" value={triggerForm.solution} onChange={(e) => setTriggerForm({ ...triggerForm, solution: e.target.value })} />
                 <button className="btn btn-emerald" type="submit">
-                  +
+                  <Icon name="plus" size={16} />
                 </button>
               </div>
             </form>
@@ -632,8 +785,8 @@ export default function App() {
               <h3 style={{ fontSize: "0.95rem", fontWeight: 700 }}>Lingkaran / Tribe Pendukung</h3>
               <p className="muted">“Bergabunglah di grup di mana perilaku positif adalah hal normal.”</p>
               {state.tribes.map((tr, i) => (
-                <div key={i} className="sub-box" style={{ background: "rgba(99,102,241,0.12)", color: "#c7d2fe", fontSize: "0.82rem" }}>
-                  👥 {tr}
+                <div key={i} className="sub-box" style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(99,102,241,0.12)", color: "#c7d2fe", fontSize: "0.82rem" }}>
+                  <Icon name="users" size={15} /> {tr}
                 </div>
               ))}
               <form
@@ -656,7 +809,7 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 5: BANGKIT & IDENTITAS */}
+      {/* TAB 5: BANGKIT & IDENTITAS (TANPA HEADER PROFIL) */}
       {tab === "identitas" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -757,12 +910,12 @@ export default function App() {
         </button>
       </footer>
 
-      {/* BOTTOM NAV KHUSUS HP */}
+      {/* NAVIGASI UTAMA (HOME + FITUR, IKON SVG MODERN) */}
       <nav className="mobile-nav">
-        {TABS.map((t) => (
-          <button key={t.id} className={`mobile-nav-btn ${tab === t.id ? "active" : ""}`} onClick={() => setTab(t.id)}>
-            <span style={{ fontSize: "1.05rem" }}>{t.icon}</span>
-            <span>{t.short}</span>
+        {NAV_ITEMS.map((item) => (
+          <button key={item.id} className={`mobile-nav-btn ${tab === item.id ? "active" : ""}`} onClick={() => setTab(item.id)}>
+            <Icon name={item.icon} size={18} strokeWidth={tab === item.id ? 2.2 : 1.75} />
+            <span>{item.label}</span>
           </button>
         ))}
       </nav>
@@ -777,8 +930,8 @@ export default function App() {
           }}
         >
           <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ textAlign: "center" }}>
-            <span className="pill-badge pill-amber" style={{ alignSelf: "center" }}>
-              ⏱ Fokus Starter
+            <span className="pill-badge pill-amber" style={{ alignSelf: "center", display: "inline-flex", alignItems: "center", gap: 5 }}>
+              <Icon name="clock" size={13} /> Fokus Starter
             </span>
             <h3 style={{ fontSize: "1.1rem", fontWeight: 700 }}>{timerModal.title}</h3>
             <p className="muted">“{timerModal.subtitle}”</p>
@@ -824,7 +977,9 @@ export default function App() {
       {funModal && (
         <div className="modal-backdrop" onClick={() => setFunModal(null)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ fontSize: "1.05rem", fontWeight: 700 }}>🎲 Bikin Seru! ({funModal.title})</h3>
+            <h3 style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "1.05rem", fontWeight: 700 }}>
+              <Icon name="sparkles" size={18} /> Bikin Seru! ({funModal.title})
+            </h3>
             <p className="muted">“Bagaimana jika kebiasaan ini terasa menyenangkan?”</p>
             <input className="input" value={funInput} onChange={(e) => setFunInput(e.target.value)} placeholder="Tulis versi yang paling seru..." />
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
