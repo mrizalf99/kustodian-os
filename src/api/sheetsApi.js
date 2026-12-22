@@ -19,11 +19,11 @@ export async function addMissionToSheet(mission) {
 }
 
 // Update Suara & Status Hari Ini di tab Misi_Harian
-export async function updateVoteInSheet({ id, title, suara, status }) {
+export async function updateVoteInSheet(payload) {
   if (!API_URL) return;
   await fetch(API_URL, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ action: "update_vote", id, title, suara, status }),
+    body: JSON.stringify({ action: "update_vote", ...payload }),
   });
 }

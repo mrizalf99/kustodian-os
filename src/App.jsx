@@ -4,6 +4,12 @@ import { DEFAULT_STATE } from "./data/seedData";
 
 const STORAGE_KEY = "kustodian_anti_gagal_react_v2";
 
+const MODE_LABELS = {
+  peak: { label: "Peak", badge: "pill-emerald", desc: "Versi Penuh" },
+  normal: { label: "Medium", badge: "pill-indigo", desc: "Versi Standar" },
+  low: { label: "Less", badge: "pill-amber", desc: "Versi Mikro" },
+};
+
 function OakSvg({ total }) {
   if (total >= 20) {
     return (
@@ -35,9 +41,10 @@ export default function App() {
   const [state, setState] = useState(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : DEFAULT_STATE;
+      const parsed = raw ? JSON.parse(raw) : DEFAULT_STATE;
+      return { ...DEFAULT_STATE, ...parsed, history: parsed.history || [] };
     } catch {
-      return DEFAULT_STATE;
+      return { ...DEFAULT_STATE, history: [] };
     }
   });
 
@@ -118,22 +125,51 @@ export default function App() {
     const target = state.missions.find((m) => m.id === id);
     if (!target) return;
 
+    const currentMode = state.energy || "normal"; // "peak" | "normal" | "low"
+    const modeInfo = MODE_LABELS[currentMode] || MODE_LABELS.normal;
+    const targetDone = currentMode === "peak" ? target.full : currentMode === "low" ? target.micro : target.standard || target.full;
+
+    const now = new Date();
+    const dateStr = now.toISOString().slice(0, 10);
+    const timeStr = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+
     const nextSuara = (target.suara || 0) + 1;
-    const nextStatus = state.energy === "low" ? "Versi Mikro" : "Selesai";
+    const nextStatus = currentMode === "low" ? "Versi Mikro" : "Selesai";
+
+    const logEntry = {
+      id: "log_" + Date.now(),
+      missionId: target.id,
+      title: target.title,
+      identity: target.identity,
+      category: target.category || "Lainnya",
+      mode: currentMode, // "peak" | "normal" | "low"
+      modeLabel: modeInfo.label, // "Peak" | "Medium" | "Less"
+      targetDone,
+      suara: 1,
+      date: dateStr,
+      time: timeStr,
+    };
 
     setState((prev) => ({
       ...prev,
       missions: prev.missions.map((m) => (m.id === id ? { ...m, suara: nextSuara, doneToday: true } : m)),
+      history: [logEntry, ...(prev.history || [])],
     }));
 
     updateVoteInSheet({
       id: target.id,
       title: target.title,
+      identity: target.identity,
+      category: target.category || "Lainnya",
       suara: nextSuara,
       status: nextStatus,
+      mode: modeInfo.label,
+      date: dateStr,
+      time: timeStr,
+      targetDone,
     }).catch(() => {});
 
-    notify(`+1 Suara untuk identitas "${target.identity}"!`);
+    notify(`+1 Suara (${modeInfo.label}) untuk "${target.identity}"!`);
   };
 
   const submitMission = (e) => {
@@ -178,8 +214,30 @@ export default function App() {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3);
 
+  // Rekap Riwayat Suara berdasarkan Mode & Misi
+  const historyList = state.history || [];
+  const modeStats = historyList.reduce(
+    (acc, item) => {
+      acc[item.mode] = (acc[item.mode] || 0) + (item.suara || 1);
+      return acc;
+    },
+    { peak: 0, normal: 0, low: 0 },
+  );
+
+  const missionBreakdownMap = {};
+  state.missions.forEach((m) => {
+    if ((m.suara || 0) > 0) {
+      missionBreakdownMap[m.title] = {
+        identity: m.identity,
+        suara: m.suara,
+      };
+    }
+  });
+  const missionBreakdown = Object.entries(missionBreakdownMap).sort((a, b) => b[1].suara - a[1].suara);
+
   const TABS = [
     { id: "misi", icon: "🎯", label: "Misi Hari Ini", short: "Misi" },
+    { id: "riwayat", icon: "📜", label: "Riwayat Misi", short: "Riwayat" },
     { id: "estafet", icon: "🤝", label: "Estafet Kustodian", short: "Estafet" },
     { id: "debugger", icon: "🧪", label: "Debugger Pemicu", short: "Debugger" },
     { id: "identitas", icon: "🧬", label: "Bangkit & Identitas", short: "Identitas" },
@@ -224,21 +282,21 @@ export default function App() {
                   color: state.energy === "peak" ? "#6ee7b7" : state.energy === "low" ? "#fcd34d" : "#a5b4fc",
                 }}
               >
-                {state.energy === "peak" ? "Versi Penuh" : state.energy === "low" ? "Versi Mikro" : "Standar"}
+                {state.energy === "peak" ? "Peak (Versi Penuh)" : state.energy === "low" ? "Less (Versi Mikro)" : "Medium (Standar)"}
               </span>
             </div>
             <div className="energy-grid">
               <button className={`energy-btn ${state.energy === "peak" ? "active-peak" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "peak" }))}>
                 <span>⚡</span>
-                <span>Peak State</span>
+                <span>Peak</span>
               </button>
               <button className={`energy-btn ${state.energy === "normal" ? "active-normal" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "normal" }))}>
                 <span>🙂</span>
-                <span>Normal</span>
+                <span>Medium</span>
               </button>
               <button className={`energy-btn ${state.energy === "low" ? "active-low" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "low" }))}>
                 <span>🪫</span>
-                <span>Low Battery</span>
+                <span>Less</span>
               </button>
             </div>
           </div>
@@ -315,9 +373,7 @@ export default function App() {
                         </div>
                         <h3 className={`mission-title ${m.doneToday ? "done" : ""}`}>{m.title}</h3>
                       </div>
-                      <span className={`pill-badge ${state.energy === "peak" ? "pill-emerald" : state.energy === "low" ? "pill-amber" : "pill-indigo"}`}>
-                        {state.energy === "peak" ? "PENUH" : state.energy === "low" ? "MIKRO" : "STANDAR"}
-                      </span>
+                      <span className={`pill-badge ${state.energy === "peak" ? "pill-emerald" : state.energy === "low" ? "pill-amber" : "pill-indigo"}`}>{state.energy === "peak" ? "PEAK" : state.energy === "low" ? "LESS" : "MEDIUM"}</span>
                     </div>
 
                     <div className="sub-box" style={{ fontSize: "0.84rem", color: "#e2e8f0" }}>
@@ -355,7 +411,93 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 2: ESTAFET KUSTODIAN */}
+      {/* TAB 2: RIWAYAT MISI & ASAL SUARA */}
+      {tab === "riwayat" && (
+        <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div>
+              <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Asal-Usul {totalSuara} Suara Identitas</h2>
+              <p className="muted">Ringkasan sumber suara yang tercatat dari sesi web (mode Peak / Medium / Less) maupun akumulasi per misi.</p>
+            </div>
+
+            <div className="grid-3">
+              <div className="sub-box" style={{ borderColor: "rgba(52,211,153,0.35)" }}>
+                <span className="pill-badge pill-emerald">⚡ Mode Peak</span>
+                <div style={{ fontSize: "1.5rem", fontWeight: 800, marginTop: 6 }}>{modeStats.peak} Suara</div>
+                <p className="muted" style={{ fontSize: "0.75rem" }}>
+                  Versi penuh saat energi tinggi
+                </p>
+              </div>
+              <div className="sub-box" style={{ borderColor: "rgba(129,140,248,0.35)" }}>
+                <span className="pill-badge pill-indigo">🙂 Mode Medium</span>
+                <div style={{ fontSize: "1.5rem", fontWeight: 800, marginTop: 6 }}>{modeStats.normal} Suara</div>
+                <p className="muted" style={{ fontSize: "0.75rem" }}>
+                  Versi standar saat energi normal
+                </p>
+              </div>
+              <div className="sub-box" style={{ borderColor: "rgba(251,191,36,0.35)" }}>
+                <span className="pill-badge pill-amber">🪫 Mode Less</span>
+                <div style={{ fontSize: "1.5rem", fontWeight: 800, marginTop: 6 }}>{modeStats.low} Suara</div>
+                <p className="muted" style={{ fontSize: "0.75rem" }}>
+                  Versi mikro 2–5 menit
+                </p>
+              </div>
+            </div>
+
+            {missionBreakdown.length > 0 && (
+              <div style={{ marginTop: 6 }}>
+                <h3 style={{ fontSize: "0.9rem", fontWeight: 700, marginBottom: 8 }}>Rincian Suara per Misi</h3>
+                <div className="grid-2">
+                  {missionBreakdown.map(([title, info]) => (
+                    <div key={title} className="sub-box" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                      <div>
+                        <strong style={{ fontSize: "0.86rem" }}>{title}</strong>
+                        <div className="muted" style={{ fontSize: "0.72rem" }}>
+                          Identitas: {info.identity}
+                        </div>
+                      </div>
+                      <span className="pill-badge pill-emerald">{info.suara} Suara</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <h3 style={{ fontSize: "1rem", fontWeight: 700 }}>Riwayat Penyelesaian Misi</h3>
+            {historyList.length === 0 ? (
+              <div className="sub-box muted" style={{ fontSize: "0.85rem" }}>
+                Belum ada riwayat detail yang tercatat di sesi web ini. Klik <strong>Selesai (+1 Suara)</strong> pada misi mana saja untuk langsung merekam mode (Peak/Medium/Less) dan tanggalnya di sini.
+              </div>
+            ) : (
+              historyList.map((item) => {
+                const modeInfo = MODE_LABELS[item.mode] || MODE_LABELS.normal;
+                return (
+                  <div key={item.id} className="sub-box" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                        <span className={`pill-badge ${modeInfo.badge}`}>Mode: {modeInfo.label}</span>
+                        <span className="pill-badge pill-indigo">🧬 {item.identity}</span>
+                        <span className="muted" style={{ fontSize: "0.72rem" }}>
+                          {item.date} • {item.time}
+                        </span>
+                      </div>
+                      <strong style={{ fontSize: "0.9rem" }}>{item.title}</strong>
+                      <p className="muted" style={{ fontSize: "0.76rem", marginTop: 2 }}>
+                        {item.targetDone}
+                      </p>
+                    </div>
+                    <span className="pill-badge pill-emerald">+{item.suara} Suara</span>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* TAB 3: ESTAFET KUSTODIAN */}
       {tab === "estafet" && (
         <section className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
@@ -415,7 +557,7 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 3: DEBUGGER PEMICU */}
+      {/* TAB 4: DEBUGGER PEMICU */}
       {tab === "debugger" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -514,7 +656,7 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 4: BANGKIT & IDENTITAS */}
+      {/* TAB 5: BANGKIT & IDENTITAS */}
       {tab === "identitas" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -606,7 +748,7 @@ export default function App() {
         <button
           onClick={() => {
             localStorage.removeItem(STORAGE_KEY);
-            setState(DEFAULT_STATE);
+            setState({ ...DEFAULT_STATE, history: [] });
             notify("Data demo dikembalikan ke awal.");
           }}
           style={{ background: "none", border: "none", color: "var(--muted)", textDecoration: "underline", cursor: "pointer", fontSize: "0.75rem" }}
