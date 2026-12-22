@@ -1,0 +1,742 @@
+import { useEffect, useState } from "react";
+import { addMissionToSheet, fetchMissionsFromSheet, updateVoteInSheet } from "./api/sheetsApi";
+import { DEFAULT_STATE } from "./data/seedData";
+
+const STORAGE_KEY = "kustodian_anti_gagal_react_v2";
+
+function OakSvg({ total }) {
+  if (total >= 20) {
+    return (
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#34d399" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 22v-7" />
+        <path d="M12 15c-4.5 0-8-3-8-7 0-2.5 2-4.5 4.5-4.5 1 0 2 .3 2.8.9A4.5 4.5 0 0 1 15.5 3.5C18 3.5 20 5.5 20 8c0 4-3.5 7-8 7Z" />
+      </svg>
+    );
+  }
+  if (total >= 10) {
+    return (
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 22v-9" />
+        <path d="M12 13C12 8.5 8.5 5 4 5c0 4.5 3.5 8 8 8Z" />
+        <path d="M12 13c0-4.5 3.5-8 8-8 0 4.5-3.5 8-8 8Z" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3c-1.5 1-2 2.5-2 3.5h4c0-1-.5-2.5-2-3.5Z" />
+      <path d="M6 9a6 6 0 0 1 12 0c0 4.5-3 8.5-6 11-3-2.5-6-6.5-6-11Z" />
+      <path d="M6 9h12" />
+    </svg>
+  );
+}
+
+export default function App() {
+  const [state, setState] = useState(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : DEFAULT_STATE;
+    } catch {
+      return DEFAULT_STATE;
+    }
+  });
+
+  const [tab, setTab] = useState("misi");
+  const [toast, setToast] = useState("");
+  const [showSystem, setShowSystem] = useState(true);
+
+  // Modals
+  const [timerModal, setTimerModal] = useState(null);
+  const [timerLeft, setTimerLeft] = useState(180);
+  const [timerRun, setTimerRun] = useState(false);
+
+  const [funModal, setFunModal] = useState(null);
+  const [funInput, setFunInput] = useState("");
+
+  const [addOpen, setAddOpen] = useState(false);
+  const [newMission, setNewMission] = useState({ title: "", identity: "", full: "", micro: "", fun: "" });
+
+  const [tomorrowNote, setTomorrowNote] = useState("");
+  const [triggerForm, setTriggerForm] = useState({ cue: "", old: "", solution: "" });
+  const [tribeInput, setTribeInput] = useState("");
+
+  // Sinkronisasi awal: tarik data terbaru dari Google Sheets saat web dibuka
+  useEffect(() => {
+    fetchMissionsFromSheet()
+      .then((sheetMissions) => {
+        if (sheetMissions && sheetMissions.length > 0) {
+          setState((prev) => ({ ...prev, missions: sheetMissions }));
+        }
+      })
+      .catch(() => {
+        // Tetap pakai data localStorage jika offline / API belum diisi
+      });
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // abaikan jika storage penuh
+    }
+  }, [state]);
+
+  useEffect(() => {
+    if (!timerRun || !timerModal) return;
+    const t = setInterval(() => {
+      setTimerLeft((s) => {
+        if (s <= 1) {
+          setTimerRun(false);
+          setTimerModal(null);
+          notify("Hambatan awal berhasil dilewati! Momentum sudah terbentuk.");
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(t);
+  }, [timerRun, timerModal]);
+
+  const notify = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(""), 3000);
+  };
+
+  const totalSuara = state.missions.reduce((sum, m) => sum + (m.suara || 0), 0);
+  const stage = totalSuara >= 20 ? "Oak (Pohon Ek Kokoh)" : totalSuara >= 10 ? "Sapling (Tunas Ek)" : "Acorn (Biji Ek)";
+  const pct = totalSuara >= 20 ? 100 : totalSuara >= 10 ? Math.min(100, ((totalSuara - 10) / 10) * 100) : Math.min(100, (totalSuara / 10) * 100);
+
+  const openTimer = (title, seconds, subtitle) => {
+    setTimerRun(false);
+    setTimerLeft(seconds);
+    setTimerModal({ title, seconds, subtitle });
+  };
+
+  const fmtTime = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+
+  const completeMission = (id) => {
+    const target = state.missions.find((m) => m.id === id);
+    if (!target) return;
+
+    const nextSuara = (target.suara || 0) + 1;
+    const nextStatus = state.energy === "low" ? "Versi Mikro" : "Selesai";
+
+    setState((prev) => ({
+      ...prev,
+      missions: prev.missions.map((m) => (m.id === id ? { ...m, suara: nextSuara, doneToday: true } : m)),
+    }));
+
+    updateVoteInSheet({
+      id: target.id,
+      title: target.title,
+      suara: nextSuara,
+      status: nextStatus,
+    }).catch(() => {});
+
+    notify(`+1 Suara untuk identitas "${target.identity}"!`);
+  };
+
+  const submitMission = (e) => {
+    e.preventDefault();
+    if (!newMission.title.trim()) return;
+
+    const newItem = {
+      id: "m_" + Date.now(),
+      title: newMission.title.trim(),
+      identity: newMission.identity.trim() || "Konsisten",
+      full: newMission.full.trim() || newMission.title.trim(),
+      standard: newMission.full.trim() || newMission.title.trim(),
+      micro: newMission.micro.trim() || "Lakukan 2 menit saja",
+      fun: newMission.fun.trim(),
+      suara: 0,
+      status: "Belum",
+      doneToday: false,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      missions: [...prev.missions, newItem],
+    }));
+
+    addMissionToSheet(newItem).catch(() => {});
+
+    setNewMission({ title: "", identity: "", full: "", micro: "", fun: "" });
+    setAddOpen(false);
+    notify("Misi baru berhasil ditambahkan!");
+  };
+
+  const editVision = () => {
+    const v = window.prompt("Edit Visi 10 Tahun kamu:", state.vision);
+    if (v && v.trim()) setState((prev) => ({ ...prev, vision: v.trim() }));
+  };
+
+  const identityMap = {};
+  state.missions.forEach((m) => {
+    identityMap[m.identity] = (identityMap[m.identity] || 0) + (m.suara || 0);
+  });
+  const topIdentities = Object.entries(identityMap)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3);
+
+  const TABS = [
+    { id: "misi", icon: "🎯", label: "Misi Hari Ini", short: "Misi" },
+    { id: "estafet", icon: "🤝", label: "Estafet Kustodian", short: "Estafet" },
+    { id: "debugger", icon: "🧪", label: "Debugger Pemicu", short: "Debugger" },
+    { id: "identitas", icon: "🧬", label: "Bangkit & Identitas", short: "Identitas" },
+  ];
+
+  return (
+    <div className="app-container">
+      {/* HEADER */}
+      <header className="glass-card">
+        <div className="header-top">
+          <div className="brand-row">
+            <div className="oak-badge">
+              <OakSvg total={totalSuara} />
+            </div>
+            <div className="brand-info">
+              <div className="brand-title-row">
+                <span className="brand-title">KUSTODIAN</span>
+                <span className="pill-badge pill-emerald">ANTI-GAGAL</span>
+                <span className="pill-badge pill-indigo">Tahap: {stage}</span>
+              </div>
+              <p className="muted" style={{ fontStyle: "italic" }}>
+                “Sempurna di tahap ini, namun terprogram untuk terus bertumbuh.”
+              </p>
+              <div className="progress-wrap">
+                <div className="progress-label">
+                  <span>Total Suara Identitas</span>
+                  <span style={{ color: "#6ee7b7", fontWeight: 700 }}>{totalSuara} Suara</span>
+                </div>
+                <div className="progress-track">
+                  <div className="progress-fill" style={{ width: `${Math.max(8, pct)}%` }} />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="energy-box">
+            <div className="energy-head">
+              <span style={{ color: "var(--muted)", fontWeight: 700, textTransform: "uppercase" }}>Kondisi Energi Hari Ini</span>
+              <span
+                style={{
+                  fontWeight: 600,
+                  color: state.energy === "peak" ? "#6ee7b7" : state.energy === "low" ? "#fcd34d" : "#a5b4fc",
+                }}
+              >
+                {state.energy === "peak" ? "Versi Penuh" : state.energy === "low" ? "Versi Mikro" : "Standar"}
+              </span>
+            </div>
+            <div className="energy-grid">
+              <button className={`energy-btn ${state.energy === "peak" ? "active-peak" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "peak" }))}>
+                <span>⚡</span>
+                <span>Peak State</span>
+              </button>
+              <button className={`energy-btn ${state.energy === "normal" ? "active-normal" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "normal" }))}>
+                <span>🙂</span>
+                <span>Normal</span>
+              </button>
+              <button className={`energy-btn ${state.energy === "low" ? "active-low" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "low" }))}>
+                <span>🪫</span>
+                <span>Low Battery</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {state.energy === "low" && (
+          <div className="banner-low">
+            <span>🛡️</span>
+            <span>
+              <strong>Reduce the Scope, Stick to the Schedule:</strong> Semua tugas otomatis menyusut menjadi versi mikro 2–5 menit. Tetap hadir di hari yang berat jauh lebih berharga.
+            </span>
+          </div>
+        )}
+
+        <div className="compass-grid">
+          <div className="sub-box">
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+              <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#a5b4fc", textTransform: "uppercase" }}>🧭 Visi 10 Tahun</span>
+              <button onClick={editVision} style={{ background: "none", border: "none", color: "var(--muted)", fontSize: "0.72rem", textDecoration: "underline", cursor: "pointer" }}>
+                Edit
+              </button>
+            </div>
+            <p className="muted" style={{ color: "#e2e8f0" }}>
+              {state.vision}
+            </p>
+          </div>
+          <div className="sub-box">
+            <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#fcd34d", textTransform: "uppercase", display: "block", marginBottom: 4 }}>⏳ Fokus 1 Jam Ke Depan</span>
+            <p className="muted" style={{ color: "#cbd5e1" }}>
+              “Apa <strong>1 aksi kecil</strong> dalam 1 jam ke depan yang akan membuat diri saya 10 tahun lagi berterima kasih?”
+            </p>
+          </div>
+        </div>
+      </header>
+
+      {/* NAVIGASI TAB ATAS */}
+      <nav className="tabs-nav">
+        {TABS.map((t) => (
+          <button key={t.id} className={`tab-btn ${tab === t.id ? "active" : ""}`} onClick={() => setTab(t.id)}>
+            <span>{t.icon}</span>
+            <span>{t.label}</span>
+          </button>
+        ))}
+      </nav>
+
+      {/* TAB 1: MISI HARI INI */}
+      {tab === "misi" && (
+        <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+            <div>
+              <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Daftar Misi Anti-Gagal</h2>
+              <p className="muted">
+                Setiap tindakan kecil adalah <strong style={{ color: "#6ee7b7" }}>+1 suara</strong> untuk identitas yang ingin kamu wujudkan.
+              </p>
+            </div>
+            <button className="btn btn-emerald" onClick={() => setAddOpen(true)}>
+              + Tambah Misi Baru
+            </button>
+          </div>
+
+          <div className="grid-2">
+            {state.missions.map((m) => {
+              const target = state.energy === "peak" ? m.full : state.energy === "low" ? m.micro : m.standard || m.full;
+              return (
+                <div key={m.id} className={`glass-card mission-card ${m.doneToday ? "done" : ""}`}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 6 }}>
+                          <span className="pill-badge pill-indigo">🧬 {m.identity}</span>
+                          <span className="muted" style={{ fontSize: "0.74rem" }}>
+                            {m.suara} suara
+                          </span>
+                        </div>
+                        <h3 className={`mission-title ${m.doneToday ? "done" : ""}`}>{m.title}</h3>
+                      </div>
+                      <span className={`pill-badge ${state.energy === "peak" ? "pill-emerald" : state.energy === "low" ? "pill-amber" : "pill-indigo"}`}>
+                        {state.energy === "peak" ? "PENUH" : state.energy === "low" ? "MIKRO" : "STANDAR"}
+                      </span>
+                    </div>
+
+                    <div className="sub-box" style={{ fontSize: "0.84rem", color: "#e2e8f0" }}>
+                      {target}
+                    </div>
+
+                    {m.fun && (
+                      <p className="muted" style={{ color: "#c7d2fe", fontSize: "0.75rem" }}>
+                        🎲 Fun Pivot: {m.fun}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="mission-actions">
+                    <button className="btn btn-amber-soft" onClick={() => openTimer(m.title, 180, "Bersedialah tidak nyaman selama 3 menit pertama, sisanya akan mengalir.")}>
+                      ⏱ Start 3m
+                    </button>
+                    <button
+                      className="btn btn-indigo-soft"
+                      onClick={() => {
+                        setFunModal(m);
+                        setFunInput(m.fun || "");
+                      }}
+                    >
+                      🎲 Bikin Seru!
+                    </button>
+                    <button className={`btn ${m.doneToday ? "btn-emerald-soft" : "btn-emerald"}`} style={{ marginLeft: "auto" }} onClick={() => completeMission(m.id)}>
+                      {m.doneToday ? "✓ Selesai (+1 Lagi)" : "Selesai (+1 Suara)"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* TAB 2: ESTAFET KUSTODIAN */}
+      {tab === "estafet" && (
+        <section className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
+            <div>
+              <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Estafet Kustodian (Multiplayer Tomorrow)</h2>
+              <p className="muted">Kamu adalah penjaga sementara hari ini yang mewariskan kondisi ke pemain besok.</p>
+            </div>
+            {state.relayReady && <span className="pill-badge pill-emerald">✓ Estafet Siap!</span>}
+          </div>
+
+          <div className="sub-box" style={{ background: "rgba(99,102,241,0.12)", borderColor: "rgba(99,102,241,0.3)" }}>
+            <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#a5b4fc", textTransform: "uppercase" }}>Pesan dari Kustodian Kemarin</span>
+            <p style={{ fontSize: "0.86rem", marginTop: 4, lineHeight: 1.5 }}>“{state.yesterdayNote}”</p>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <h3 style={{ fontSize: "0.9rem", fontWeight: 700 }}>Tinggalkan Posisi Lebih Baik untuk Besok</h3>
+            {state.relayChecklist.map((r) => (
+              <label key={r.id} className="check-row">
+                <input
+                  type="checkbox"
+                  checked={r.done}
+                  onChange={() =>
+                    setState((p) => ({
+                      ...p,
+                      relayChecklist: p.relayChecklist.map((x) => (x.id === r.id ? { ...x, done: !x.done } : x)),
+                    }))
+                  }
+                />
+                <span style={{ textDecoration: r.done ? "line-through" : "none", color: r.done ? "var(--muted)" : "#e2e8f0" }}>{r.text}</span>
+              </label>
+            ))}
+          </div>
+
+          <div>
+            <label className="muted" style={{ display: "block", marginBottom: 6 }}>
+              Catatan Estafet untuk Diri Besok:
+            </label>
+            <textarea className="textarea" rows={3} placeholder="Contoh: Meja sudah rapi, sepatu lari di dekat pintu. Mulai cukup 3 menit saja!" value={tomorrowNote} onChange={(e) => setTomorrowNote(e.target.value)} />
+          </div>
+
+          <button
+            className="btn btn-indigo"
+            style={{ alignSelf: "flex-start" }}
+            onClick={() => {
+              setState((p) => ({
+                ...p,
+                yesterdayNote: tomorrowNote.trim() || p.yesterdayNote,
+                relayReady: true,
+              }));
+              setTomorrowNote("");
+              notify("Estafet Siap! Diri besok pasti berterima kasih padamu.");
+            }}
+          >
+            Mulai Estafet Besok
+          </button>
+        </section>
+      )}
+
+      {/* TAB 3: DEBUGGER PEMICU */}
+      {tab === "debugger" && (
+        <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div>
+              <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Peta Masalah → Solusi Sehat</h2>
+              <p className="muted">Setiap kebiasaan lama hanyalah solusi atas masalah yang berulang.</p>
+            </div>
+
+            {state.triggers.map((t) => (
+              <div key={t.id} className="sub-box grid-3" style={{ fontSize: "0.78rem" }}>
+                <div>
+                  <span style={{ color: "#fcd34d", fontWeight: 700, display: "block", fontSize: "0.68rem" }}>PEMICU BERULANG</span>
+                  {t.cue}
+                </div>
+                <div>
+                  <span style={{ color: "#fda4af", fontWeight: 700, display: "block", fontSize: "0.68rem" }}>KEBIASAAN LAMA</span>
+                  {t.old}
+                </div>
+                <div>
+                  <span style={{ color: "#6ee7b7", fontWeight: 700, display: "block", fontSize: "0.68rem" }}>SOLUSI SEHAT</span>
+                  {t.solution}
+                </div>
+              </div>
+            ))}
+
+            <form
+              className="grid-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!triggerForm.cue.trim()) return;
+                setState((p) => ({
+                  ...p,
+                  triggers: [...p.triggers, { id: "t_" + Date.now(), ...triggerForm }],
+                }));
+                setTriggerForm({ cue: "", old: "", solution: "" });
+                notify("Peta pemicu baru ditambahkan.");
+              }}
+            >
+              <input className="input" required placeholder="Pemicu (cth: pulang lelah)" value={triggerForm.cue} onChange={(e) => setTriggerForm({ ...triggerForm, cue: e.target.value })} />
+              <input className="input" required placeholder="Kebiasaan lama" value={triggerForm.old} onChange={(e) => setTriggerForm({ ...triggerForm, old: e.target.value })} />
+              <div style={{ display: "flex", gap: 6 }}>
+                <input className="input" required placeholder="Solusi sehat" value={triggerForm.solution} onChange={(e) => setTriggerForm({ ...triggerForm, solution: e.target.value })} />
+                <button className="btn btn-emerald" type="submit">
+                  +
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div className="grid-2">
+            <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <h3 style={{ fontSize: "0.95rem", fontWeight: 700 }}>Audit Friksi (Aturan 30 Detik)</h3>
+              <p className="muted">Tambahkan jarak 30 detik pada godaan buruk.</p>
+              {state.frictions.map((f) => (
+                <label key={f.id} className="check-row">
+                  <input
+                    type="checkbox"
+                    checked={f.done}
+                    onChange={() =>
+                      setState((p) => ({
+                        ...p,
+                        frictions: p.frictions.map((x) => (x.id === f.id ? { ...x, done: !x.done } : x)),
+                      }))
+                    }
+                  />
+                  <span style={{ textDecoration: f.done ? "line-through" : "none", color: f.done ? "var(--muted)" : "#e2e8f0" }}>{f.text}</span>
+                </label>
+              ))}
+            </div>
+
+            <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <h3 style={{ fontSize: "0.95rem", fontWeight: 700 }}>Lingkaran / Tribe Pendukung</h3>
+              <p className="muted">“Bergabunglah di grup di mana perilaku positif adalah hal normal.”</p>
+              {state.tribes.map((tr, i) => (
+                <div key={i} className="sub-box" style={{ background: "rgba(99,102,241,0.12)", color: "#c7d2fe", fontSize: "0.82rem" }}>
+                  👥 {tr}
+                </div>
+              ))}
+              <form
+                style={{ display: "flex", gap: 8 }}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!tribeInput.trim()) return;
+                  setState((p) => ({ ...p, tribes: [...p.tribes, tribeInput.trim()] }));
+                  setTribeInput("");
+                  notify("Lingkaran pendukung ditambahkan.");
+                }}
+              >
+                <input className="input" placeholder="Tambah komunitas/teman..." value={tribeInput} onChange={(e) => setTribeInput(e.target.value)} />
+                <button className="btn btn-indigo" type="submit">
+                  Tambah
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* TAB 4: BANGKIT & IDENTITAS */}
+      {tab === "identitas" && (
+        <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div>
+              <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Kartu Identitas (Max 3 Fokus Utama)</h2>
+              <p className="muted">Hindari menyebar energi ke terlalu banyak hal. Fokus bangun 3 identitas inti.</p>
+            </div>
+            <div className="grid-3">
+              {topIdentities.map(([name, suara]) => {
+                const level = Math.floor(suara / 5) + 1;
+                const progress = ((suara % 5) / 5) * 100;
+                return (
+                  <div key={name} className="sub-box" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <strong style={{ fontSize: "0.9rem" }}>{name}</strong>
+                      <span className="pill-badge pill-indigo">Lv. {level}</span>
+                    </div>
+                    <div className="muted" style={{ fontSize: "0.75rem" }}>
+                      {suara} Suara Identitas terkumpul
+                    </div>
+                    <div className="progress-track">
+                      <div className="progress-fill" style={{ width: `${Math.max(10, progress)}%` }} />
+                    </div>
+                    <div className="muted" style={{ fontSize: "0.72rem" }}>
+                      {5 - (suara % 5)} suara lagi menuju Lv. {level + 1}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="glass-card" style={{ borderColor: "rgba(245,158,11,0.3)", display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+              <div>
+                <h3 style={{ fontSize: "1rem", fontWeight: 700, color: "#fcd34d" }}>Protokol Bangkit Cepat (Get Back on Track)</h3>
+                <p className="muted">
+                  Jangan reset ke nol. Cukup ambil <strong>5 menit yang baik</strong> untuk kembali ke jalur.
+                </p>
+              </div>
+              <button className="btn btn-amber" onClick={() => openTimer("5 Menit Pemulihan Cepat", 300, "5 menit yang baik sudah cukup mengembalikan momentum!")}>
+                Mulai 5 Menit Pemulihan
+              </button>
+            </div>
+            <div className="grid-3">
+              <div className="sub-box">
+                <strong style={{ fontSize: "0.82rem" }}>1. 5 Menit Bersih-Bersih</strong>
+                <p className="muted">Rapikan 1 permukaan meja untuk reset visual.</p>
+              </div>
+              <div className="sub-box">
+                <strong style={{ fontSize: "0.82rem" }}>2. 5 Menit Gerak</strong>
+                <p className="muted">Jalan ringan atau peregangan untuk ubah energi.</p>
+              </div>
+              <div className="sub-box">
+                <strong style={{ fontSize: "0.82rem" }}>3. 5 Menit Tulis</strong>
+                <p className="muted">Tulis 3 kalimat refleksi tanpa menghakimi.</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h3 style={{ fontSize: "0.95rem", fontWeight: 700 }}>Prinsip: Sistem vs Target</h3>
+              <button onClick={() => setShowSystem((s) => !s)} style={{ background: "none", border: "none", color: "#6ee7b7", fontSize: "0.78rem", cursor: "pointer" }}>
+                {showSystem ? "Sembunyikan" : "Tampilkan"}
+              </button>
+            </div>
+            {showSystem && (
+              <div className="grid-2">
+                <div className="sub-box">
+                  <strong style={{ color: "#fda4af", fontSize: "0.82rem" }}>Target (Sekali Menang)</strong>
+                  <p className="muted">Pemenang dan yang kalah punya target yang sama.</p>
+                </div>
+                <div className="sub-box" style={{ background: "rgba(16,185,129,0.1)", borderColor: "rgba(16,185,129,0.28)" }}>
+                  <strong style={{ color: "#6ee7b7", fontSize: "0.82rem" }}>Sistem (Menang Berulang)</strong>
+                  <p className="muted" style={{ color: "#d1fae5" }}>
+                    Perbaiki kebiasaan kecil harian, maka hasil jangka panjang akan mengikuti.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* FOOTER */}
+      <footer className="footer">
+        <span>KUSTODIAN — Sistem To-Do Anti-Gagal (Data tersimpan otomatis)</span>
+        <button
+          onClick={() => {
+            localStorage.removeItem(STORAGE_KEY);
+            setState(DEFAULT_STATE);
+            notify("Data demo dikembalikan ke awal.");
+          }}
+          style={{ background: "none", border: "none", color: "var(--muted)", textDecoration: "underline", cursor: "pointer", fontSize: "0.75rem" }}
+        >
+          Reset Demo
+        </button>
+      </footer>
+
+      {/* BOTTOM NAV KHUSUS HP */}
+      <nav className="mobile-nav">
+        {TABS.map((t) => (
+          <button key={t.id} className={`mobile-nav-btn ${tab === t.id ? "active" : ""}`} onClick={() => setTab(t.id)}>
+            <span style={{ fontSize: "1.05rem" }}>{t.icon}</span>
+            <span>{t.short}</span>
+          </button>
+        ))}
+      </nav>
+
+      {/* MODAL TIMER */}
+      {timerModal && (
+        <div
+          className="modal-backdrop"
+          onClick={() => {
+            setTimerRun(false);
+            setTimerModal(null);
+          }}
+        >
+          <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ textAlign: "center" }}>
+            <span className="pill-badge pill-amber" style={{ alignSelf: "center" }}>
+              ⏱ Fokus Starter
+            </span>
+            <h3 style={{ fontSize: "1.1rem", fontWeight: 700 }}>{timerModal.title}</h3>
+            <p className="muted">“{timerModal.subtitle}”</p>
+            <div className="timer-display">{fmtTime(timerLeft)}</div>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
+              <button className="btn btn-amber" onClick={() => setTimerRun(!timerRun)}>
+                {timerRun ? "Jeda" : "Mulai"}
+              </button>
+              <button
+                className="btn btn-dark"
+                onClick={() => {
+                  setTimerRun(false);
+                  setTimerLeft(timerModal.seconds);
+                }}
+              >
+                Ulangi
+              </button>
+              <button
+                className="btn btn-emerald-soft"
+                onClick={() => {
+                  setTimerRun(false);
+                  setTimerModal(null);
+                  notify("Hambatan awal berhasil dilewati!");
+                }}
+              >
+                Selesai Demo
+              </button>
+              <button
+                className="btn btn-dark"
+                onClick={() => {
+                  setTimerRun(false);
+                  setTimerModal(null);
+                }}
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL FUN PIVOT */}
+      {funModal && (
+        <div className="modal-backdrop" onClick={() => setFunModal(null)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ fontSize: "1.05rem", fontWeight: 700 }}>🎲 Bikin Seru! ({funModal.title})</h3>
+            <p className="muted">“Bagaimana jika kebiasaan ini terasa menyenangkan?”</p>
+            <input className="input" value={funInput} onChange={(e) => setFunInput(e.target.value)} placeholder="Tulis versi yang paling seru..." />
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              {["Sambil putar playlist favorit", "Ganti lokasi ke kafe / luar", "Jadikan tantangan 5 menit"].map((s) => (
+                <button key={s} className="btn btn-dark" style={{ fontSize: "0.72rem" }} onClick={() => setFunInput(s)}>
+                  + {s}
+                </button>
+              ))}
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+              <button className="btn btn-dark" onClick={() => setFunModal(null)}>
+                Batal
+              </button>
+              <button
+                className="btn btn-indigo"
+                onClick={() => {
+                  setState((p) => ({
+                    ...p,
+                    missions: p.missions.map((m) => (m.id === funModal.id ? { ...m, fun: funInput.trim() } : m)),
+                  }));
+                  setFunModal(null);
+                  notify("Alternatif seru disimpan!");
+                }}
+              >
+                Simpan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL TAMBAH MISI */}
+      {addOpen && (
+        <div className="modal-backdrop" onClick={() => setAddOpen(false)}>
+          <form className="modal-box" onClick={(e) => e.stopPropagation()} onSubmit={submitMission}>
+            <h3 style={{ fontSize: "1.05rem", fontWeight: 700 }}>Tambah Misi Baru</h3>
+            <input className="input" required placeholder="Judul Misi (cth: Membaca Buku)" value={newMission.title} onChange={(e) => setNewMission({ ...newMission, title: e.target.value })} />
+            <input className="input" required placeholder="Identitas Target (cth: Pembelajar)" value={newMission.identity} onChange={(e) => setNewMission({ ...newMission, identity: e.target.value })} />
+            <input className="input" required placeholder="Versi Penuh (Peak State)" value={newMission.full} onChange={(e) => setNewMission({ ...newMission, full: e.target.value })} />
+            <input className="input" required placeholder="Versi Mikro 2–5 Menit (Wajib)" value={newMission.micro} onChange={(e) => setNewMission({ ...newMission, micro: e.target.value })} />
+            <input className="input" placeholder="Alternatif Seru (Fun Pivot)" value={newMission.fun} onChange={(e) => setNewMission({ ...newMission, fun: e.target.value })} />
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+              <button type="button" className="btn btn-dark" onClick={() => setAddOpen(false)}>
+                Batal
+              </button>
+              <button type="submit" className="btn btn-emerald">
+                Simpan Misi
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  );
+}
