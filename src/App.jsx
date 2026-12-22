@@ -10,6 +10,11 @@ const MODE_LABELS = {
   low: { label: "Less", badge: "pill-amber", desc: "Versi Mikro" },
 };
 
+// Format YYYY-MM-DD sesuai zona waktu lokal perangkat (WIB)
+function getLocalDateStr() {
+  return new Date().toLocaleDateString("en-CA");
+}
+
 /* ---------- KOMPONEN IKON SVG MODERN (ZERO DEPENDENCY) ---------- */
 function Icon({ name, size = 18, strokeWidth = 1.9, className = "" }) {
   const props = {
@@ -174,12 +179,23 @@ function OakSvg({ total }) {
 
 export default function App() {
   const [state, setState] = useState(() => {
+    const today = getLocalDateStr();
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       const parsed = raw ? JSON.parse(raw) : DEFAULT_STATE;
-      return { ...DEFAULT_STATE, ...parsed, history: parsed.history || [] };
+      const isNewDay = parsed.lastResetDate && parsed.lastResetDate !== today;
+
+      const missions = (parsed.missions || DEFAULT_STATE.missions).map((m) => (isNewDay && (m.doneToday || m.status === "Selesai" || m.status === "Versi Mikro") ? { ...m, doneToday: false, status: "Belum" } : m));
+
+      return {
+        ...DEFAULT_STATE,
+        ...parsed,
+        missions,
+        history: parsed.history || [],
+        lastResetDate: today,
+      };
     } catch {
-      return { ...DEFAULT_STATE, history: [] };
+      return { ...DEFAULT_STATE, history: [], lastResetDate: today };
     }
   });
 
@@ -203,6 +219,11 @@ export default function App() {
   const [triggerForm, setTriggerForm] = useState({ cue: "", old: "", solution: "" });
   const [tribeInput, setTribeInput] = useState("");
 
+  const notify = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(""), 3000);
+  };
+
   // Sinkronisasi awal: tarik data terbaru dari Google Sheets saat web dibuka
   useEffect(() => {
     fetchMissionsFromSheet()
@@ -216,6 +237,7 @@ export default function App() {
       });
   }, []);
 
+  // Simpan otomatis ke localStorage
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -224,6 +246,28 @@ export default function App() {
     }
   }, [state]);
 
+  // Auto-reset tiap pergantian hari (cek setiap 1 menit jika tab dibiarkan terbuka lewat 00:00)
+  useEffect(() => {
+    const checkDailyReset = () => {
+      const today = getLocalDateStr();
+      setState((prev) => {
+        if (prev.lastResetDate === today) return prev;
+        const resetMissions = prev.missions.map((m) => (m.doneToday || m.status === "Selesai" || m.status === "Versi Mikro" ? { ...m, doneToday: false, status: "Belum" } : m));
+        setToast("Hari baru! Misi yang sudah tercoret siap dikerjakan kembali.");
+        setTimeout(() => setToast(""), 3000);
+        return {
+          ...prev,
+          missions: resetMissions,
+          lastResetDate: today,
+        };
+      });
+    };
+
+    const interval = setInterval(checkDailyReset, 60 * 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Timer countdown
   useEffect(() => {
     if (!timerRun || !timerModal) return;
     const t = setInterval(() => {
@@ -239,11 +283,6 @@ export default function App() {
     }, 1000);
     return () => clearInterval(t);
   }, [timerRun, timerModal]);
-
-  const notify = (msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(""), 3000);
-  };
 
   const totalSuara = state.missions.reduce((sum, m) => sum + (m.suara || 0), 0);
   const stage = totalSuara >= 20 ? "Oak (Pohon Ek Kokoh)" : totalSuara >= 10 ? "Sapling (Tunas Ek)" : "Acorn (Biji Ek)";
@@ -266,7 +305,7 @@ export default function App() {
     const targetDone = currentMode === "peak" ? target.full : currentMode === "low" ? target.micro : target.standard || target.full;
 
     const now = new Date();
-    const dateStr = now.toISOString().slice(0, 10);
+    const dateStr = getLocalDateStr();
     const timeStr = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
 
     const nextSuara = (target.suara || 0) + 1;
@@ -288,8 +327,9 @@ export default function App() {
 
     setState((prev) => ({
       ...prev,
-      missions: prev.missions.map((m) => (m.id === id ? { ...m, suara: nextSuara, doneToday: true } : m)),
+      missions: prev.missions.map((m) => (m.id === id ? { ...m, suara: nextSuara, status: nextStatus, doneToday: true } : m)),
       history: [logEntry, ...(prev.history || [])],
+      lastResetDate: dateStr,
     }));
 
     updateVoteInSheet({
@@ -901,7 +941,7 @@ export default function App() {
         <button
           onClick={() => {
             localStorage.removeItem(STORAGE_KEY);
-            setState({ ...DEFAULT_STATE, history: [] });
+            setState({ ...DEFAULT_STATE, history: [], lastResetDate: getLocalDateStr() });
             notify("Data demo dikembalikan ke awal.");
           }}
           style={{ background: "none", border: "none", color: "var(--muted)", textDecoration: "underline", cursor: "pointer", fontSize: "0.75rem" }}
