@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { addMissionToSheet, fetchMissionsFromSheet, updateVoteInSheet } from "./api/sheetsApi";
+import MissionDetailModal from "./components/MissionDetailModal";
 import { DEFAULT_STATE } from "./data/seedData";
 
 const STORAGE_KEY = "kustodian_anti_gagal_react_v2";
@@ -247,6 +248,7 @@ export default function App() {
 
   const [editModal, setEditModal] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null); // { mission, permanent: boolean }
+  const [detailModal, setDetailModal] = useState(null); // Modal Detail Misi + 3 Grafik
 
   const [addOpen, setAddOpen] = useState(false);
   const [newMission, setNewMission] = useState({
@@ -268,15 +270,23 @@ export default function App() {
     setTimeout(() => setToast(""), 3000);
   };
 
-  // Sinkronisasi awal dari Google Sheets (abaikan misi yang sedang di Tempat Sampah)
+  // Sinkronisasi awal dari Google Sheets (abaikan Tempat Sampah & pertahankan edit lokal)
   useEffect(() => {
     fetchMissionsFromSheet()
       .then((sheetMissions) => {
         if (sheetMissions && sheetMissions.length > 0) {
           setState((prev) => {
             const trashIds = new Set((prev.trash || []).map((t) => t.id));
-            const filtered = sheetMissions.filter((sm) => !trashIds.has(sm.id));
-            return { ...prev, missions: filtered };
+            const localMap = new Map(prev.missions.map((m) => [m.id, m]));
+
+            const merged = sheetMissions
+              .filter((sm) => !trashIds.has(sm.id))
+              .map((sm) => {
+                const local = localMap.get(sm.id);
+                return local?.isEdited ? { ...sm, ...local } : sm;
+              });
+
+            return { ...prev, missions: merged };
           });
         }
       })
@@ -451,6 +461,7 @@ export default function App() {
               standard: editModal.standard.trim() || editModal.full.trim() || editModal.title.trim(),
               micro: editModal.micro.trim() || "Lakukan 2 menit saja",
               fun: editModal.fun.trim(),
+              isEdited: true,
             }
           : m,
       ),
@@ -643,7 +654,7 @@ export default function App() {
             <div>
               <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Daftar Misi Anti-Gagal</h2>
               <p className="muted">
-                Setiap tindakan kecil adalah <strong style={{ color: "#6ee7b7" }}>+1 suara</strong> untuk identitas yang ingin kamu wujudkan.
+                Setiap tindakan kecil adalah <strong style={{ color: "#6ee7b7" }}>+1 suara</strong> untuk identitas yang ingin kamu wujudkan. Klik judul misi untuk melihat detail & grafik.
               </p>
             </div>
             <button className="btn btn-emerald" style={{ display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => setAddOpen(true)}>
@@ -670,7 +681,9 @@ export default function App() {
                             {m.suara} suara
                           </span>
                         </div>
-                        <h3 className={`mission-title ${m.doneToday ? "done" : ""}`}>{m.title}</h3>
+                        <h3 className={`mission-title mission-clickable ${m.doneToday ? "done" : ""}`} onClick={() => setDetailModal(m)} title="Klik untuk melihat detail, teori, dan 3 grafik lintasan">
+                          {m.title}
+                        </h3>
                       </div>
 
                       {/* Tombol Edit & Hapus per Misi */}
@@ -1126,7 +1139,7 @@ export default function App() {
         </section>
       )}
 
-      {/* FOOTER (TANPA TOMBOL RESET DEMO) */}
+      {/* FOOTER */}
       <footer className="footer">
         <span>KUSTODIAN — Sistem To-Do Anti-Gagal (Data tersimpan otomatis)</span>
       </footer>
@@ -1219,7 +1232,7 @@ export default function App() {
                 onClick={() => {
                   setState((p) => ({
                     ...p,
-                    missions: p.missions.map((m) => (m.id === funModal.id ? { ...m, fun: funInput.trim() } : m)),
+                    missions: p.missions.map((m) => (m.id === funModal.id ? { ...m, fun: funInput.trim(), isEdited: true } : m)),
                   }));
                   setFunModal(null);
                   notify("Alternatif seru disimpan!");
@@ -1356,6 +1369,9 @@ export default function App() {
           </form>
         </div>
       )}
+
+      {/* MODAL DETAIL MISI + 3 GRAFIK */}
+      {detailModal && <MissionDetailModal mission={detailModal} onClose={() => setDetailModal(null)} onStartTimer={(m) => openTimer(m.title, 180, "Bersedialah tidak nyaman selama 3 menit pertama, sisanya akan mengalir.")} />}
 
       {toast && <div className="toast">{toast}</div>}
     </div>
