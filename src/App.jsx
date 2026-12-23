@@ -20,6 +20,37 @@ const REPEAT_OPTIONS = {
 
 const CATEGORIES = ["Kesehatan", "Karya", "Pikiran", "Finansial", "Sosial", "Lainnya"];
 
+// Style khusus agar kata & angka "SUARA" selalu menjadi fokus utama
+const SUARA_HERO_NUM_STYLE = {
+  fontSize: "clamp(2rem, 6vw, 2.85rem)",
+  fontWeight: 900,
+  lineHeight: 1,
+  letterSpacing: "-0.03em",
+  background: "linear-gradient(135deg, #6ee7b7 0%, #34d399 45%, #a5b4fc 100%)",
+  WebkitBackgroundClip: "text",
+  WebkitTextFillColor: "transparent",
+};
+
+const SUARA_HERO_LABEL_STYLE = {
+  fontSize: "0.78rem",
+  fontWeight: 800,
+  letterSpacing: "0.14em",
+  textTransform: "uppercase",
+  color: "#6ee7b7",
+};
+
+const SUARA_CARD_BADGE_STYLE = {
+  display: "inline-flex",
+  alignItems: "baseline",
+  gap: 5,
+  padding: "5px 11px",
+  borderRadius: 12,
+  background: "linear-gradient(135deg, rgba(16,185,129,0.22), rgba(99,102,241,0.16))",
+  border: "1px solid rgba(52,211,153,0.45)",
+  boxShadow: "0 4px 14px rgba(16,185,129,0.14)",
+  flexShrink: 0,
+};
+
 // Format YYYY-MM-DD sesuai zona waktu lokal perangkat (WIB)
 function getLocalDateStr() {
   return new Date().toLocaleDateString("en-CA");
@@ -32,6 +63,45 @@ function isMissionForToday(mission, todayStr) {
   if (type === "by_date") return mission.targetDate === todayStr;
   if (type === "once_today") return !mission.targetDate || mission.targetDate === todayStr;
   return true;
+}
+
+// Normalisasi objek JSON misi ke format KUSTODIAN
+function normalizeImportedMission(raw, index, defaultEnergy) {
+  const todayStr = getLocalDateStr();
+  const title = String(raw?.title || raw?.judul || raw?.name || "").trim();
+  if (!title) return null;
+
+  const rawRepeat = String(raw?.repeatType || raw?.repeat_type || raw?.schedule || "daily").toLowerCase();
+  const repeatType = ["daily", "once_today", "by_date"].includes(rawRepeat) ? rawRepeat : "daily";
+  const rawDate = String(raw?.targetDate || raw?.target_date || raw?.date || "").trim();
+  const targetDate = repeatType === "by_date" ? rawDate || todayStr : repeatType === "once_today" ? rawDate || todayStr : "";
+
+  const full = String(raw?.full || raw?.full_mode || raw?.peak || raw?.versi_penuh || title).trim();
+  const standard = String(raw?.standard || raw?.standard_mode || raw?.medium || raw?.versi_standar || full).trim();
+  const micro = String(raw?.micro || raw?.micro_mode || raw?.less || raw?.versi_mikro || "Lakukan 2 menit saja").trim();
+  const rawCategory = String(raw?.category || raw?.kategori || "Lainnya").trim();
+  const category = CATEGORIES.find((c) => c.toLowerCase() === rawCategory.toLowerCase()) || "Lainnya";
+  const rawMode = String(raw?.selectedMode || raw?.selected_mode || defaultEnergy || "normal").toLowerCase();
+  const selectedMode = ["peak", "normal", "low"].includes(rawMode) ? rawMode : "normal";
+
+  return {
+    id: `m_${Date.now()}_${index}_${Math.floor(Math.random() * 1000)}`,
+    title,
+    identity: String(raw?.identity || raw?.identitas || "Konsisten").trim() || "Konsisten",
+    category,
+    full,
+    standard,
+    micro,
+    fun: String(raw?.fun || raw?.fun_pivot || raw?.funPivot || "").trim(),
+    suara: Number.isFinite(Number(raw?.suara)) ? Math.max(0, Math.floor(Number(raw?.suara))) : 0,
+    selectedMode,
+    doneToday: false,
+    status: "Belum",
+    isDeleted: false,
+    deletedAt: null,
+    repeatType,
+    targetDate,
+  };
 }
 
 // Konversi baris Supabase -> format state React
@@ -257,6 +327,14 @@ function Icon({ name, size = 18, strokeWidth = 1.9, className = "" }) {
           <rect x="14" y="14" width="6" height="6" rx="1.5" />
         </svg>
       );
+    case "upload":
+      return (
+        <svg {...props}>
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" y1="3" x2="12" y2="15" />
+        </svg>
+      );
     case "calendar":
       return (
         <svg {...props}>
@@ -478,6 +556,9 @@ export default function App() {
   const [triggerForm, setTriggerForm] = useState({ cue: "", old: "", solution: "" });
   const [tribeInput, setTribeInput] = useState("");
 
+  // Ref Import JSON Misi
+  const missionJsonInputRef = useRef(null);
+
   // Artikel Interaktif
   const articleInputRef = useRef(null);
   const [articles, setArticles] = useState(() => {
@@ -493,7 +574,7 @@ export default function App() {
 
   const notify = (msg) => {
     setToast(msg);
-    setTimeout(() => setToast(""), 3000);
+    setTimeout(() => setToast(""), 3200);
   };
 
   useEffect(() => {
@@ -521,6 +602,66 @@ export default function App() {
   const closeArticleReader = () => {
     setActiveArticle(null);
     setArticleFullscreen(false);
+  };
+
+  // Import Misi dari File JSON (1 objek atau array banyak misi)
+  const handleImportMissionJson = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ""));
+        const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.missions) ? parsed.missions : [parsed];
+
+        const normalized = list.map((item, idx) => normalizeImportedMission(item, idx, state.energy)).filter(Boolean);
+
+        if (normalized.length === 0) {
+          notify("File JSON tidak berisi misi valid (minimal harus ada field 'title').");
+          return;
+        }
+
+        setState((prev) => ({
+          ...prev,
+          missions: [...prev.missions, ...normalized],
+        }));
+
+        const dbPayload = normalized.map((m) => ({
+          id: m.id,
+          title: m.title,
+          identity: m.identity,
+          category: m.category,
+          full_mode: m.full,
+          standard_mode: m.standard,
+          micro_mode: m.micro,
+          fun_pivot: m.fun,
+          suara: m.suara,
+          selected_mode: m.selectedMode,
+          done_today: false,
+          is_deleted: false,
+          repeat_type: m.repeatType,
+          target_date: m.repeatType === "daily" ? null : m.targetDate || getLocalDateStr(),
+        }));
+
+        const { error } = await supabase.from("missions").insert(dbPayload);
+        if (error) {
+          console.error("Gagal import misi JSON ke Supabase:", error);
+          notify(`${normalized.length} misi masuk lokal, gagal sync Supabase: ${error.message}`);
+          setSyncStatus("error");
+          return;
+        }
+
+        setSyncStatus("synced");
+        notify(`Berhasil mengimpor ${normalized.length} misi dari JSON ke Supabase!`);
+      } catch (err) {
+        console.error("Error parsing JSON:", err);
+        notify("Format file JSON tidak valid. Pastikan sintaks JSON benar.");
+      }
+    };
+    reader.onerror = () => notify("Gagal membaca file JSON.");
+    reader.readAsText(file);
+    e.target.value = "";
   };
 
   const handleUploadArticle = (e) => {
@@ -699,7 +840,6 @@ export default function App() {
     if (!target) return;
 
     const repeatType = target.repeatType || "daily";
-    // Cegah klik ganda untuk misi tipe "1 Hari 1 Kali"
     if (repeatType === "once_today" && target.doneToday) {
       notify("Misi ini bertipe 1 Hari 1 Kali dan sudah selesai.");
       return;
@@ -768,7 +908,7 @@ export default function App() {
     }
 
     setSyncStatus("synced");
-    notify(`+1 Suara (${modeInfo.label}) untuk "${target.identity}" tersimpan!`);
+    notify(`+1 SUARA (${modeInfo.label}) untuk "${target.identity}" tersimpan!`);
   };
 
   const submitMission = async (e) => {
@@ -975,13 +1115,13 @@ export default function App() {
     if (v && v.trim()) setState((prev) => ({ ...prev, vision: v.trim() }));
   };
 
+  // Tampilkan SEMUA identitas (tanpa batas 3)
   const identityMap = {};
   state.missions.forEach((m) => {
-    identityMap[m.identity] = (identityMap[m.identity] || 0) + (m.suara || 0);
+    const key = m.identity || "Konsisten";
+    identityMap[key] = (identityMap[key] || 0) + (m.suara || 0);
   });
-  const topIdentities = Object.entries(identityMap)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3);
+  const allIdentities = Object.entries(identityMap).sort((a, b) => b[1] - a[1]);
 
   const historyList = state.history || [];
   const trashList = state.trash || [];
@@ -1001,7 +1141,6 @@ export default function App() {
   });
   const missionBreakdown = Object.entries(missionBreakdownMap).sort((a, b) => b[1].suara - a[1].suara);
 
-  // Filter daftar misi: Hari Ini / Sudah Selesai / Semua & Jadwal
   const todayStr = getLocalDateStr();
   const missionsToday = state.missions.filter((m) => !m.doneToday && isMissionForToday(m, todayStr));
   const missionsDone = state.missions.filter((m) => m.doneToday);
@@ -1050,12 +1189,32 @@ export default function App() {
                   <p className="muted" style={{ fontStyle: "italic" }}>
                     “Sempurna di tahap ini, namun terprogram untuk terus bertumbuh.”
                   </p>
-                  <div className="progress-wrap">
-                    <div className="progress-label">
-                      <span>Total Suara Identitas</span>
-                      <span style={{ color: "#6ee7b7", fontWeight: 700 }}>{totalSuara} Suara</span>
+
+                  {/* HERO TOTAL SUARA */}
+                  <div
+                    style={{
+                      marginTop: 10,
+                      padding: "12px 14px",
+                      borderRadius: 14,
+                      background: "linear-gradient(135deg, rgba(16,185,129,0.16) 0%, rgba(99,102,241,0.14) 100%)",
+                      border: "1px solid rgba(52,211,153,0.38)",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+                      <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+                        <span style={SUARA_HERO_NUM_STYLE}>{totalSuara}</span>
+                        <div>
+                          <div style={SUARA_HERO_LABEL_STYLE}>SUARA IDENTITAS</div>
+                          <div className="muted" style={{ fontSize: "0.72rem" }}>
+                            Bukti nyata konsistensimu
+                          </div>
+                        </div>
+                      </div>
+                      <span className="pill-badge pill-emerald" style={{ fontSize: "0.72rem" }}>
+                        {Math.round(pct)}% ke tahap berikutnya
+                      </span>
                     </div>
-                    <div className="progress-track">
+                    <div className="progress-track" style={{ marginTop: 10, height: 8 }}>
                       <div className="progress-fill" style={{ width: `${Math.max(8, pct)}%` }} />
                     </div>
                   </div>
@@ -1195,13 +1354,23 @@ export default function App() {
             <div>
               <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Daftar Misi Anti-Gagal</h2>
               <p className="muted">
-                Setiap tindakan kecil adalah <strong style={{ color: "#6ee7b7" }}>+1 suara</strong> untuk identitasmu. Hari ini: <strong>{todayStr}</strong>
+                Setiap aksi memberi <strong style={{ color: "#6ee7b7", fontSize: "0.95rem", letterSpacing: "0.04em" }}>+1 SUARA</strong> untuk identitasmu. Hari ini: <strong>{todayStr}</strong>
               </p>
             </div>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               <button className="btn btn-dark" onClick={loadFromSupabase} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                 <Icon name="restore" size={15} /> Sinkron
               </button>
+              <button
+                type="button"
+                className="btn btn-indigo-soft"
+                onClick={() => missionJsonInputRef.current?.click()}
+                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                title="Upload file .json berisi 1 atau banyak misi sesuai template KUSTODIAN"
+              >
+                <Icon name="upload" size={15} /> Import JSON
+              </button>
+              <input ref={missionJsonInputRef} type="file" accept=".json,application/json" onChange={handleImportMissionJson} style={{ display: "none" }} />
               <button
                 className="btn btn-emerald"
                 style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
@@ -1246,7 +1415,7 @@ export default function App() {
                 return (
                   <div key={m.id} className={`glass-card mission-card ${m.doneToday ? "done" : ""}`}>
                     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
                         <div style={{ minWidth: 0, flex: 1 }}>
                           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 6 }}>
                             <span className="pill-badge pill-indigo" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
@@ -1257,22 +1426,26 @@ export default function App() {
                               <Icon name={rType === "by_date" ? "calendar" : rType === "once_today" ? "check" : "relay"} size={11} />
                               {rType === "by_date" && m.targetDate ? m.targetDate : rInfo.short}
                             </span>
-                            <span className="muted" style={{ fontSize: "0.74rem" }}>
-                              {m.suara} suara
-                            </span>
                           </div>
                           <h3 className={`mission-title mission-clickable ${m.doneToday ? "done" : ""}`} onClick={() => setDetailModal(m)} title="Klik untuk melihat detail, teori, dan 3 grafik lintasan">
                             {m.title}
                           </h3>
                         </div>
 
-                        <div className="mission-icon-actions">
-                          <button type="button" className="icon-action-btn" title="Edit semua detail misi" onClick={() => openEditMission(m)}>
-                            <Icon name="edit" size={15} />
-                          </button>
-                          <button type="button" className="icon-action-btn danger" title="Pindahkan ke Tempat Sampah" onClick={() => setDeleteConfirm({ mission: m, permanent: false })}>
-                            <Icon name="trash" size={15} />
-                          </button>
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+                          {/* BADGE SUARA BESAR & ELEGAN */}
+                          <div style={SUARA_CARD_BADGE_STYLE}>
+                            <span style={{ fontSize: "1.35rem", fontWeight: 900, lineHeight: 1, color: "#6ee7b7" }}>{m.suara || 0}</span>
+                            <span style={{ fontSize: "0.66rem", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: "#d1fae5" }}>SUARA</span>
+                          </div>
+                          <div className="mission-icon-actions">
+                            <button type="button" className="icon-action-btn" title="Edit semua detail misi" onClick={() => openEditMission(m)}>
+                              <Icon name="edit" size={15} />
+                            </button>
+                            <button type="button" className="icon-action-btn danger" title="Pindahkan ke Tempat Sampah" onClick={() => setDeleteConfirm({ mission: m, permanent: false })}>
+                              <Icon name="trash" size={15} />
+                            </button>
+                          </div>
                         </div>
                       </div>
 
@@ -1336,10 +1509,10 @@ export default function App() {
                           </>
                         ) : m.doneToday ? (
                           <>
-                            <Icon name="check" size={14} /> Selesai (+1 Lagi)
+                            <Icon name="check" size={14} /> Selesai (+1 SUARA)
                           </>
                         ) : (
-                          "Selesai (+1 Suara)"
+                          "Selesai (+1 SUARA)"
                         )}
                       </button>
                     </div>
@@ -1357,7 +1530,10 @@ export default function App() {
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
               <div>
-                <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Asal-Usul {totalSuara} Suara Identitas</h2>
+                <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+                  <span style={SUARA_HERO_NUM_STYLE}>{totalSuara}</span>
+                  <span style={{ fontSize: "1.1rem", fontWeight: 800, letterSpacing: "0.06em", color: "#f8fafc" }}>SUARA IDENTITAS</span>
+                </div>
                 <p className="muted">Riwayat tersinkron langsung ke Supabase (Desktop &amp; HP).</p>
               </div>
               <button className="btn btn-dark" onClick={loadFromSupabase} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
@@ -1370,8 +1546,11 @@ export default function App() {
                 <span className="pill-badge pill-emerald" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                   <Icon name="zap" size={12} /> Mode Peak
                 </span>
-                <div style={{ fontSize: "1.5rem", fontWeight: 800, marginTop: 6 }}>{modeStats.peak} Suara</div>
-                <p className="muted" style={{ fontSize: "0.75rem" }}>
+                <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 8 }}>
+                  <span style={{ fontSize: "2rem", fontWeight: 900, lineHeight: 1, color: "#6ee7b7" }}>{modeStats.peak}</span>
+                  <span style={{ fontSize: "0.75rem", fontWeight: 800, letterSpacing: "0.1em", color: "#a7f3d0" }}>SUARA</span>
+                </div>
+                <p className="muted" style={{ fontSize: "0.75rem", marginTop: 4 }}>
                   Versi penuh saat energi tinggi
                 </p>
               </div>
@@ -1379,8 +1558,11 @@ export default function App() {
                 <span className="pill-badge pill-indigo" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                   <Icon name="activity" size={12} /> Mode Medium
                 </span>
-                <div style={{ fontSize: "1.5rem", fontWeight: 800, marginTop: 6 }}>{modeStats.normal} Suara</div>
-                <p className="muted" style={{ fontSize: "0.75rem" }}>
+                <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 8 }}>
+                  <span style={{ fontSize: "2rem", fontWeight: 900, lineHeight: 1, color: "#a5b4fc" }}>{modeStats.normal}</span>
+                  <span style={{ fontSize: "0.75rem", fontWeight: 800, letterSpacing: "0.1em", color: "#c7d2fe" }}>SUARA</span>
+                </div>
+                <p className="muted" style={{ fontSize: "0.75rem", marginTop: 4 }}>
                   Versi standar saat energi normal
                 </p>
               </div>
@@ -1388,8 +1570,11 @@ export default function App() {
                 <span className="pill-badge pill-amber" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                   <Icon name="battery-low" size={12} /> Mode Less
                 </span>
-                <div style={{ fontSize: "1.5rem", fontWeight: 800, marginTop: 6 }}>{modeStats.low} Suara</div>
-                <p className="muted" style={{ fontSize: "0.75rem" }}>
+                <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 8 }}>
+                  <span style={{ fontSize: "2rem", fontWeight: 900, lineHeight: 1, color: "#fcd34d" }}>{modeStats.low}</span>
+                  <span style={{ fontSize: "0.75rem", fontWeight: 800, letterSpacing: "0.1em", color: "#fde68a" }}>SUARA</span>
+                </div>
+                <p className="muted" style={{ fontSize: "0.75rem", marginTop: 4 }}>
                   Versi mikro 2–5 menit
                 </p>
               </div>
@@ -1400,14 +1585,17 @@ export default function App() {
                 <h3 style={{ fontSize: "0.9rem", fontWeight: 700, marginBottom: 8 }}>Rincian Suara per Misi</h3>
                 <div className="grid-2">
                   {missionBreakdown.map(([title, info]) => (
-                    <div key={title} className="sub-box" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                      <div>
+                    <div key={title} className="sub-box" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+                      <div style={{ minWidth: 0 }}>
                         <strong style={{ fontSize: "0.86rem" }}>{title}</strong>
                         <div className="muted" style={{ fontSize: "0.72rem" }}>
                           Identitas: {info.identity}
                         </div>
                       </div>
-                      <span className="pill-badge pill-emerald">{info.suara} Suara</span>
+                      <div style={SUARA_CARD_BADGE_STYLE}>
+                        <span style={{ fontSize: "1.2rem", fontWeight: 900, color: "#6ee7b7" }}>{info.suara}</span>
+                        <span style={{ fontSize: "0.62rem", fontWeight: 800, letterSpacing: "0.08em", color: "#d1fae5" }}>SUARA</span>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1419,7 +1607,7 @@ export default function App() {
             <h3 style={{ fontSize: "1rem", fontWeight: 700 }}>Riwayat Penyelesaian Misi</h3>
             {historyList.length === 0 ? (
               <div className="sub-box muted" style={{ fontSize: "0.85rem" }}>
-                Belum ada riwayat di Supabase. Klik <strong>Selesai (+1 Suara)</strong> pada misi mana saja untuk langsung menyimpannya di sini.
+                Belum ada riwayat di Supabase. Klik <strong>Selesai (+1 SUARA)</strong> pada misi mana saja untuk langsung menyimpannya di sini.
               </div>
             ) : (
               historyList.map((item) => {
@@ -1441,7 +1629,10 @@ export default function App() {
                         {item.targetDone}
                       </p>
                     </div>
-                    <span className="pill-badge pill-emerald">+{item.suara} Suara</span>
+                    <div style={SUARA_CARD_BADGE_STYLE}>
+                      <span style={{ fontSize: "1.1rem", fontWeight: 900, color: "#6ee7b7" }}>+{item.suara}</span>
+                      <span style={{ fontSize: "0.62rem", fontWeight: 800, letterSpacing: "0.08em", color: "#d1fae5" }}>SUARA</span>
+                    </div>
                   </div>
                 );
               })
@@ -1606,37 +1797,53 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 5: IDENTITAS */}
+      {/* TAB 5: IDENTITAS (MENAMPILKAN SEMUA IDENTITAS) */}
       {tab === "identitas" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div>
-              <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Kartu Identitas (Max 3 Fokus Utama)</h2>
-              <p className="muted">Hindari menyebar energi ke terlalu banyak hal. Fokus bangun 3 identitas inti.</p>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+              <div>
+                <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Semua Kartu Identitas ({allIdentities.length})</h2>
+                <p className="muted">
+                  Seluruh identitas yang sedang kamu bangun beserta total <strong style={{ color: "#6ee7b7" }}>SUARA</strong> masing-masing.
+                </p>
+              </div>
+              <div style={SUARA_CARD_BADGE_STYLE}>
+                <span style={{ fontSize: "1.35rem", fontWeight: 900, color: "#6ee7b7" }}>{totalSuara}</span>
+                <span style={{ fontSize: "0.66rem", fontWeight: 800, letterSpacing: "0.08em", color: "#d1fae5" }}>TOTAL SUARA</span>
+              </div>
             </div>
-            <div className="grid-3">
-              {topIdentities.map(([name, suara]) => {
-                const level = Math.floor(suara / 5) + 1;
-                const progress = ((suara % 5) / 5) * 100;
-                return (
-                  <div key={name} className="sub-box" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <strong style={{ fontSize: "0.9rem" }}>{name}</strong>
-                      <span className="pill-badge pill-indigo">Lv. {level}</span>
+
+            {allIdentities.length === 0 ? (
+              <div className="sub-box muted" style={{ textAlign: "center", padding: "20px 16px" }}>
+                Belum ada identitas. Tambahkan misi pertamamu di tab <strong>Misi</strong>.
+              </div>
+            ) : (
+              <div className="grid-3">
+                {allIdentities.map(([name, suara]) => {
+                  const level = Math.floor(suara / 5) + 1;
+                  const progress = ((suara % 5) / 5) * 100;
+                  return (
+                    <div key={name} className="sub-box" style={{ display: "flex", flexDirection: "column", gap: 8, borderColor: "rgba(52,211,153,0.28)" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+                        <strong style={{ fontSize: "0.95rem", color: "#f8fafc" }}>{name}</strong>
+                        <span className="pill-badge pill-indigo">Lv. {level}</span>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "baseline", gap: 7, marginTop: 2 }}>
+                        <span style={{ fontSize: "2.1rem", fontWeight: 900, lineHeight: 1, color: "#6ee7b7" }}>{suara}</span>
+                        <span style={{ fontSize: "0.74rem", fontWeight: 800, letterSpacing: "0.1em", color: "#d1fae5" }}>SUARA</span>
+                      </div>
+                      <div className="progress-track">
+                        <div className="progress-fill" style={{ width: `${Math.max(10, progress)}%` }} />
+                      </div>
+                      <div className="muted" style={{ fontSize: "0.72rem" }}>
+                        {5 - (suara % 5)} suara lagi menuju Lv. {level + 1}
+                      </div>
                     </div>
-                    <div className="muted" style={{ fontSize: "0.75rem" }}>
-                      {suara} Suara Identitas terkumpul
-                    </div>
-                    <div className="progress-track">
-                      <div className="progress-fill" style={{ width: `${Math.max(10, progress)}%` }} />
-                    </div>
-                    <div className="muted" style={{ fontSize: "0.72rem" }}>
-                      {5 - (suara % 5)} suara lagi menuju Lv. {level + 1}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className="glass-card" style={{ borderColor: "rgba(245,158,11,0.3)", display: "flex", flexDirection: "column", gap: 12 }}>
@@ -1711,20 +1918,23 @@ export default function App() {
               <div className="grid-2">
                 {trashList.map((m) => (
                   <div key={m.id} className="sub-box" style={{ display: "flex", flexDirection: "column", gap: 10, borderColor: "rgba(251, 113, 133, 0.28)" }}>
-                    <div>
-                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 6 }}>
-                        <span className="pill-badge pill-indigo">{m.identity}</span>
-                        {m.category && <span className="pill-badge pill-category">{m.category}</span>}
-                        <span className="muted" style={{ fontSize: "0.72rem" }}>
-                          {m.suara || 0} suara
-                        </span>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+                      <div>
+                        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 6 }}>
+                          <span className="pill-badge pill-indigo">{m.identity}</span>
+                          {m.category && <span className="pill-badge pill-category">{m.category}</span>}
+                        </div>
+                        <h3 style={{ fontSize: "0.98rem", fontWeight: 700, color: "#f8fafc" }}>{m.title}</h3>
+                        {m.deletedAt && (
+                          <p className="muted" style={{ fontSize: "0.72rem", marginTop: 4 }}>
+                            Dihapus: {m.deletedAt}
+                          </p>
+                        )}
                       </div>
-                      <h3 style={{ fontSize: "0.98rem", fontWeight: 700, color: "#f8fafc" }}>{m.title}</h3>
-                      {m.deletedAt && (
-                        <p className="muted" style={{ fontSize: "0.72rem", marginTop: 4 }}>
-                          Dihapus: {m.deletedAt}
-                        </p>
-                      )}
+                      <div style={SUARA_CARD_BADGE_STYLE}>
+                        <span style={{ fontSize: "1.15rem", fontWeight: 900, color: "#6ee7b7" }}>{m.suara || 0}</span>
+                        <span style={{ fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.08em", color: "#d1fae5" }}>SUARA</span>
+                      </div>
                     </div>
 
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 8, paddingTop: 8, borderTop: "1px solid var(--border)" }}>
