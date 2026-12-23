@@ -746,17 +746,80 @@ body {
   border-color: rgba(245, 158, 11, 0.45);
 }
 
-/* Agar 7 item navigasi tetap rapi & bisa di-scroll ringan di HP */
+/* Navigasi mobile: 5 tombol rapi (4 utama + Lainnya) */
+.mobile-nav-only {
+  display: none;
+}
+
+.mobile-more-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(2px);
+}
+
+.mobile-more-popover {
+  position: fixed;
+  bottom: 72px;
+  right: 12px;
+  z-index: 41;
+  min-width: 180px;
+  background: rgba(15, 23, 42, 0.98);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.mobile-more-item {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+}
+
+.mobile-more-item:hover {
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.mobile-more-item.active {
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.14);
+}
+
 @media (max-width: 639px) {
   .mobile-nav {
-    display: flex;
-    overflow-x: auto;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
     gap: 2px;
+    padding: 6px 8px max(8px, env(safe-area-inset-bottom));
   }
-  .mobile-nav-btn {
-    flex: 1 0 auto;
-    min-width: 56px;
+  .desktop-nav-only {
+    display: none;
+  }
+  .mobile-nav-only {
+    display: flex;
+  }
+}
+
+@media (min-width: 640px) {
+  .mobile-more-backdrop,
+  .mobile-more-popover {
+    display: none;
   }
 }
 

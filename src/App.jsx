@@ -330,6 +330,7 @@ export default function App() {
   });
 
   const [tab, setTab] = useState("home");
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [showSystem, setShowSystem] = useState(true);
 
@@ -1373,13 +1374,57 @@ export default function App() {
       </footer>
 
       {/* NAVIGASI UTAMA */}
+      {moreMenuOpen && (
+        <>
+          <div className="mobile-more-backdrop" onClick={() => setMoreMenuOpen(false)} />
+          <div className="mobile-more-popover">
+            {NAV_ITEMS.filter((item) => ["estafet", "debugger", "sampah"].includes(item.id)).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`mobile-more-item ${tab === item.id ? "active" : ""}`}
+                onClick={() => {
+                  setTab(item.id);
+                  setMoreMenuOpen(false);
+                }}
+              >
+                <Icon name={item.icon} size={18} strokeWidth={tab === item.id ? 2.2 : 1.75} />
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
       <nav className="mobile-nav">
-        {NAV_ITEMS.map((item) => (
-          <button key={item.id} className={`mobile-nav-btn ${tab === item.id ? "active" : ""}`} onClick={() => setTab(item.id)}>
-            <Icon name={item.icon} size={18} strokeWidth={tab === item.id ? 2.2 : 1.75} />
-            <span>{item.label}</span>
-          </button>
-        ))}
+        {NAV_ITEMS.map((item) => {
+          const isPrimary = ["home", "misi", "riwayat", "identitas"].includes(item.id);
+          return (
+            <button
+              key={item.id}
+              className={`mobile-nav-btn ${tab === item.id ? "active" : ""} ${isPrimary ? "" : "desktop-nav-only"}`}
+              onClick={() => {
+                setTab(item.id);
+                setMoreMenuOpen(false);
+              }}
+            >
+              <Icon name={item.icon} size={18} strokeWidth={tab === item.id ? 2.2 : 1.75} />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          className={`mobile-nav-btn mobile-nav-only ${["estafet", "debugger", "sampah"].includes(tab) || moreMenuOpen ? "active" : ""}`}
+          onClick={() => setMoreMenuOpen((prev) => !prev)}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="1.5" />
+            <circle cx="19" cy="12" r="1.5" />
+            <circle cx="5" cy="12" r="1.5" />
+          </svg>
+          <span>Lainnya</span>
+        </button>
       </nav>
 
       {/* MODAL TIMER */}
