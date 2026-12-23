@@ -12,11 +12,26 @@ const MODE_LABELS = {
   low: { label: "Less", badge: "pill-amber", desc: "Versi Mikro" },
 };
 
+const REPEAT_OPTIONS = {
+  daily: { label: "Repeat Terus (Harian)", short: "Repeat Harian", badge: "pill-emerald" },
+  once_today: { label: "1 Hari 1 Kali", short: "1x Saja", badge: "pill-amber" },
+  by_date: { label: "Sesuai Tanggal", short: "Terjadwal", badge: "pill-indigo" },
+};
+
 const CATEGORIES = ["Kesehatan", "Karya", "Pikiran", "Finansial", "Sosial", "Lainnya"];
 
 // Format YYYY-MM-DD sesuai zona waktu lokal perangkat (WIB)
 function getLocalDateStr() {
   return new Date().toLocaleDateString("en-CA");
+}
+
+// Cek apakah sebuah misi aktif untuk tanggal hari ini
+function isMissionForToday(mission, todayStr) {
+  const type = mission.repeatType || "daily";
+  if (type === "daily") return true;
+  if (type === "by_date") return mission.targetDate === todayStr;
+  if (type === "once_today") return !mission.targetDate || mission.targetDate === todayStr;
+  return true;
 }
 
 // Konversi baris Supabase -> format state React
@@ -36,6 +51,8 @@ function mapMissionFromDb(row) {
     status: row.done_today ? (row.selected_mode === "low" ? "Versi Mikro" : "Selesai") : "Belum",
     isDeleted: Boolean(row.is_deleted),
     deletedAt: row.deleted_at || null,
+    repeatType: row.repeat_type || "daily",
+    targetDate: row.target_date || "",
   };
 }
 
@@ -240,6 +257,13 @@ function Icon({ name, size = 18, strokeWidth = 1.9, className = "" }) {
           <rect x="14" y="14" width="6" height="6" rx="1.5" />
         </svg>
       );
+    case "calendar":
+      return (
+        <svg {...props}>
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <path d="M16 2v4M8 2v4M3 10h18" />
+        </svg>
+      );
     case "maximize":
       return (
         <svg {...props}>
@@ -397,7 +421,13 @@ export default function App() {
       const parsed = raw ? JSON.parse(raw) : DEFAULT_STATE;
       const isNewDay = parsed.lastResetDate && parsed.lastResetDate !== today;
 
-      const missions = (parsed.missions || DEFAULT_STATE.missions).map((m) => (isNewDay && (m.doneToday || m.status === "Selesai" || m.status === "Versi Mikro") ? { ...m, doneToday: false, status: "Belum" } : m));
+      const missions = (parsed.missions || DEFAULT_STATE.missions).map((m) => {
+        const repeatType = m.repeatType || "daily";
+        if (isNewDay && repeatType === "daily" && (m.doneToday || m.status === "Selesai" || m.status === "Versi Mikro")) {
+          return { ...m, repeatType, doneToday: false, status: "Belum" };
+        }
+        return { ...m, repeatType, targetDate: m.targetDate || "" };
+      });
 
       return {
         ...DEFAULT_STATE,
@@ -413,6 +443,7 @@ export default function App() {
   });
 
   const [tab, setTab] = useState("home");
+  const [missionFilter, setMissionFilter] = useState("today"); // today | done | all
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [showSystem, setShowSystem] = useState(true);
@@ -427,8 +458,8 @@ export default function App() {
   const [funInput, setFunInput] = useState("");
 
   const [editModal, setEditModal] = useState(null);
-  const [deleteConfirm, setDeleteConfirm] = useState(null); // { mission, permanent: boolean }
-  const [detailModal, setDetailModal] = useState(null); // Modal Detail Misi + 3 Grafik
+  const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [detailModal, setDetailModal] = useState(null);
 
   const [addOpen, setAddOpen] = useState(false);
   const [newMission, setNewMission] = useState({
@@ -439,13 +470,15 @@ export default function App() {
     standard: "",
     micro: "",
     fun: "",
+    repeatType: "daily",
+    targetDate: getLocalDateStr(),
   });
 
   const [tomorrowNote, setTomorrowNote] = useState("");
   const [triggerForm, setTriggerForm] = useState({ cue: "", old: "", solution: "" });
   const [tribeInput, setTribeInput] = useState("");
 
-  // Artikel Interaktif (Upload HTML + Otomatis Tema Gelap + Sinkron Supabase)
+  // Artikel Interaktif
   const articleInputRef = useRef(null);
   const [articles, setArticles] = useState(() => {
     try {
@@ -463,7 +496,6 @@ export default function App() {
     setTimeout(() => setToast(""), 3000);
   };
 
-  // Simpan cache artikel ke localStorage
   useEffect(() => {
     try {
       localStorage.setItem(ARTICLES_STORAGE_KEY, JSON.stringify(articles));
@@ -472,7 +504,6 @@ export default function App() {
     }
   }, [articles]);
 
-  // Kunci scroll halaman belakang saat artikel dibuka fullscreen
   useEffect(() => {
     if (!activeArticle) return;
     const prevOverflow = document.body.style.overflow;
@@ -555,7 +586,6 @@ export default function App() {
     notify("Artikel dihapus dari Supabase.");
   };
 
-  // Sinkronisasi awal dari Supabase (Misi + Tempat Sampah + Riwayat + Artikel)
   const loadFromSupabase = async () => {
     try {
       const [missionsRes, historyRes, articlesRes] = await Promise.all([
@@ -593,29 +623,30 @@ export default function App() {
     loadFromSupabase();
   }, []);
 
-  // Simpan cache otomatis ke localStorage
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {}
   }, [state]);
 
-  // Auto-reset tiap pergantian hari (cek setiap 1 menit)
+  // Auto-reset tiap pergantian hari (hanya mereset misi tipe 'daily')
   useEffect(() => {
     const checkDailyReset = () => {
       const today = getLocalDateStr();
       setState((prev) => {
         if (prev.lastResetDate === today) return prev;
-        const resetMissions = prev.missions.map((m) => (m.doneToday || m.status === "Selesai" || m.status === "Versi Mikro" ? { ...m, doneToday: false, status: "Belum" } : m));
+        const resetMissions = prev.missions.map((m) => ((m.repeatType || "daily") === "daily" && (m.doneToday || m.status === "Selesai" || m.status === "Versi Mikro") ? { ...m, doneToday: false, status: "Belum" } : m));
+
         supabase
           .from("missions")
           .update({ done_today: false })
           .eq("done_today", true)
+          .eq("repeat_type", "daily")
           .then(({ error }) => {
             if (error) console.error("Gagal reset harian di Supabase:", error);
           });
 
-        setToast("Hari baru! Misi yang sudah tercoret siap dikerjakan kembali.");
+        setToast("Hari baru! Misi repeat harian siap dikerjakan kembali.");
         setTimeout(() => setToast(""), 3000);
         return { ...prev, missions: resetMissions, lastResetDate: today };
       });
@@ -625,7 +656,6 @@ export default function App() {
     return () => clearInterval(interval);
   }, []);
 
-  // Timer countdown
   useEffect(() => {
     if (!timerRun || !timerModal) return;
     const t = setInterval(() => {
@@ -667,6 +697,13 @@ export default function App() {
   const completeMission = async (id) => {
     const target = state.missions.find((m) => m.id === id);
     if (!target) return;
+
+    const repeatType = target.repeatType || "daily";
+    // Cegah klik ganda untuk misi tipe "1 Hari 1 Kali"
+    if (repeatType === "once_today" && target.doneToday) {
+      notify("Misi ini bertipe 1 Hari 1 Kali dan sudah selesai.");
+      return;
+    }
 
     const currentMode = target.selectedMode || state.energy || "normal";
     const modeInfo = MODE_LABELS[currentMode] || MODE_LABELS.normal;
@@ -738,6 +775,10 @@ export default function App() {
     e.preventDefault();
     if (!newMission.title.trim()) return;
 
+    const todayStr = getLocalDateStr();
+    const repeatType = newMission.repeatType || "daily";
+    const targetDate = repeatType === "by_date" ? newMission.targetDate || todayStr : repeatType === "once_today" ? todayStr : null;
+
     const newItem = {
       id: "m_" + Date.now(),
       title: newMission.title.trim(),
@@ -751,10 +792,22 @@ export default function App() {
       selectedMode: state.energy || "normal",
       status: "Belum",
       doneToday: false,
+      repeatType,
+      targetDate: targetDate || "",
     };
 
     setState((prev) => ({ ...prev, missions: [...prev.missions, newItem] }));
-    setNewMission({ title: "", identity: "", category: "Lainnya", full: "", standard: "", micro: "", fun: "" });
+    setNewMission({
+      title: "",
+      identity: "",
+      category: "Lainnya",
+      full: "",
+      standard: "",
+      micro: "",
+      fun: "",
+      repeatType: "daily",
+      targetDate: todayStr,
+    });
     setAddOpen(false);
 
     const { error } = await supabase.from("missions").insert({
@@ -770,6 +823,8 @@ export default function App() {
       selected_mode: newItem.selectedMode,
       done_today: false,
       is_deleted: false,
+      repeat_type: newItem.repeatType,
+      target_date: targetDate,
     });
 
     if (error) {
@@ -793,12 +848,17 @@ export default function App() {
       standard: m.standard || m.full || "",
       micro: m.micro || "",
       fun: m.fun || "",
+      repeatType: m.repeatType || "daily",
+      targetDate: m.targetDate || getLocalDateStr(),
     });
   };
 
   const submitEditMission = async (e) => {
     e.preventDefault();
     if (!editModal || !editModal.title.trim()) return;
+
+    const repeatType = editModal.repeatType || "daily";
+    const targetDate = repeatType === "by_date" ? editModal.targetDate || getLocalDateStr() : repeatType === "once_today" ? editModal.targetDate || getLocalDateStr() : null;
 
     const updated = {
       title: editModal.title.trim(),
@@ -808,6 +868,8 @@ export default function App() {
       standard: editModal.standard.trim() || editModal.full.trim() || editModal.title.trim(),
       micro: editModal.micro.trim() || "Lakukan 2 menit saja",
       fun: editModal.fun.trim(),
+      repeatType,
+      targetDate: targetDate || "",
     };
 
     setState((prev) => ({
@@ -827,6 +889,8 @@ export default function App() {
         standard_mode: updated.standard,
         micro_mode: updated.micro,
         fun_pivot: updated.fun,
+        repeat_type: updated.repeatType,
+        target_date: targetDate,
       })
       .eq("id", editId);
 
@@ -841,7 +905,6 @@ export default function App() {
     notify("Perubahan misi tersimpan di Supabase!");
   };
 
-  // Soft delete -> pindah ke Tempat Sampah
   const moveMissionToTrash = async (mission) => {
     const deletedAt = new Date().toLocaleString("id-ID", {
       day: "2-digit",
@@ -869,7 +932,6 @@ export default function App() {
     notify(`"${mission.title}" dipindahkan ke Tempat Sampah.`);
   };
 
-  // Pulihkan dari Tempat Sampah
   const restoreMission = async (id) => {
     const item = (state.trash || []).find((t) => t.id === id);
     if (!item) return;
@@ -891,7 +953,6 @@ export default function App() {
     notify(`"${item.title}" berhasil dipulihkan ke Daftar Misi!`);
   };
 
-  // Hapus permanen dari Tempat Sampah
   const deletePermanently = async (mission) => {
     setState((prev) => ({
       ...prev,
@@ -940,7 +1001,12 @@ export default function App() {
   });
   const missionBreakdown = Object.entries(missionBreakdownMap).sort((a, b) => b[1].suara - a[1].suara);
 
-  // Navbar bawah ringkas: 4 fitur utama + "dll"
+  // Filter daftar misi: Hari Ini / Sudah Selesai / Semua & Jadwal
+  const todayStr = getLocalDateStr();
+  const missionsToday = state.missions.filter((m) => !m.doneToday && isMissionForToday(m, todayStr));
+  const missionsDone = state.missions.filter((m) => m.doneToday);
+  const displayedMissions = missionFilter === "today" ? missionsToday : missionFilter === "done" ? missionsDone : state.missions;
+
   const PRIMARY_NAV = [
     { id: "home", icon: "home", label: "Home" },
     { id: "misi", icon: "target", label: "Misi" },
@@ -948,7 +1014,6 @@ export default function App() {
     { id: "identitas", icon: "identity", label: "Identitas" },
   ];
 
-  // Fitur lainnya yang dimasukkan ke dalam menu "dll"
   const MORE_NAV = [
     { id: "estafet", icon: "relay", label: "Estafet", desc: "Checklist & catatan untuk diri besok" },
     { id: "debugger", icon: "debugger", label: "Debugger", desc: "Pemicu, aturan friksi & tribe pendukung" },
@@ -1130,104 +1195,159 @@ export default function App() {
             <div>
               <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Daftar Misi Anti-Gagal</h2>
               <p className="muted">
-                Setiap tindakan kecil adalah <strong style={{ color: "#6ee7b7" }}>+1 suara</strong> untuk identitas yang ingin kamu wujudkan. Klik judul misi untuk melihat detail &amp; grafik.
+                Setiap tindakan kecil adalah <strong style={{ color: "#6ee7b7" }}>+1 suara</strong> untuk identitasmu. Hari ini: <strong>{todayStr}</strong>
               </p>
             </div>
             <div style={{ display: "flex", gap: 8 }}>
               <button className="btn btn-dark" onClick={loadFromSupabase} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                 <Icon name="restore" size={15} /> Sinkron
               </button>
-              <button className="btn btn-emerald" style={{ display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => setAddOpen(true)}>
+              <button
+                className="btn btn-emerald"
+                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                onClick={() => {
+                  setNewMission((prev) => ({ ...prev, targetDate: getLocalDateStr() }));
+                  setAddOpen(true);
+                }}
+              >
                 <Icon name="plus" size={15} /> Tambah Misi Baru
               </button>
             </div>
           </div>
 
-          <div className="grid-2">
-            {state.missions.map((m) => {
-              const mode = m.selectedMode || state.energy || "normal";
-              const target = mode === "peak" ? m.full : mode === "low" ? m.micro : m.standard || m.full;
-
-              return (
-                <div key={m.id} className={`glass-card mission-card ${m.doneToday ? "done" : ""}`}>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-                      <div style={{ minWidth: 0, flex: 1 }}>
-                        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 6 }}>
-                          <span className="pill-badge pill-indigo" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                            <Icon name="identity" size={12} /> {m.identity}
-                          </span>
-                          {m.category && <span className="pill-badge pill-category">{m.category}</span>}
-                          <span className="muted" style={{ fontSize: "0.74rem" }}>
-                            {m.suara} suara
-                          </span>
-                        </div>
-                        <h3 className={`mission-title mission-clickable ${m.doneToday ? "done" : ""}`} onClick={() => setDetailModal(m)} title="Klik untuk melihat detail, teori, dan 3 grafik lintasan">
-                          {m.title}
-                        </h3>
-                      </div>
-
-                      <div className="mission-icon-actions">
-                        <button type="button" className="icon-action-btn" title="Edit semua detail misi" onClick={() => openEditMission(m)}>
-                          <Icon name="edit" size={15} />
-                        </button>
-                        <button type="button" className="icon-action-btn danger" title="Pindahkan ke Tempat Sampah" onClick={() => setDeleteConfirm({ mission: m, permanent: false })}>
-                          <Icon name="trash" size={15} />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="mission-mode-group">
-                      <button type="button" className={`mission-mode-btn ${mode === "peak" ? "active-peak" : ""}`} onClick={() => setMissionMode(m.id, "peak")}>
-                        <Icon name="zap" size={13} /> Peak
-                      </button>
-                      <button type="button" className={`mission-mode-btn ${mode === "normal" ? "active-normal" : ""}`} onClick={() => setMissionMode(m.id, "normal")}>
-                        <Icon name="activity" size={13} /> Medium
-                      </button>
-                      <button type="button" className={`mission-mode-btn ${mode === "low" ? "active-low" : ""}`} onClick={() => setMissionMode(m.id, "low")}>
-                        <Icon name="battery-low" size={13} /> Less
-                      </button>
-                    </div>
-
-                    <div className="sub-box" style={{ fontSize: "0.84rem", color: "#e2e8f0" }}>
-                      {target}
-                    </div>
-
-                    {m.fun && (
-                      <p className="muted" style={{ display: "flex", alignItems: "center", gap: 6, color: "#c7d2fe", fontSize: "0.75rem" }}>
-                        <Icon name="sparkles" size={13} /> Fun Pivot: {m.fun}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="mission-actions">
-                    <button className="btn btn-amber-soft" style={{ display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => openTimer(m.title, 180, "Bersedialah tidak nyaman selama 3 menit pertama, sisanya akan mengalir.")}>
-                      <Icon name="clock" size={14} /> Start 3m
-                    </button>
-                    <button
-                      className="btn btn-indigo-soft"
-                      style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-                      onClick={() => {
-                        setFunModal(m);
-                        setFunInput(m.fun || "");
-                      }}
-                    >
-                      <Icon name="sparkles" size={14} /> Bikin Seru!
-                    </button>
-                    <button className={`btn ${m.doneToday ? "btn-emerald-soft" : "btn-emerald"}`} style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => completeMission(m.id)}>
-                      {m.doneToday ? (
-                        <>
-                          <Icon name="check" size={14} /> Selesai (+1 Lagi)
-                        </>
-                      ) : (
-                        "Selesai (+1 Suara)"
-                      )}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+          {/* Sub-Tab Filter: Hari Ini / Sudah Selesai / Semua & Jadwal */}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <button type="button" className={`btn ${missionFilter === "today" ? "btn-emerald" : "btn-dark"}`} onClick={() => setMissionFilter("today")} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <Icon name="target" size={14} /> Hari Ini ({missionsToday.length})
+            </button>
+            <button type="button" className={`btn ${missionFilter === "done" ? "btn-indigo" : "btn-dark"}`} onClick={() => setMissionFilter("done")} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <Icon name="check" size={14} /> Sudah Selesai ({missionsDone.length})
+            </button>
+            <button type="button" className={`btn ${missionFilter === "all" ? "btn-amber" : "btn-dark"}`} onClick={() => setMissionFilter("all")} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <Icon name="calendar" size={14} /> Semua &amp; Jadwal ({state.missions.length})
+            </button>
           </div>
+
+          {displayedMissions.length === 0 ? (
+            <div className="glass-card" style={{ textAlign: "center", padding: "28px 16px" }}>
+              <p className="muted" style={{ fontSize: "0.9rem" }}>
+                {missionFilter === "today" ? "Semua misi hari ini sudah selesai atau belum ada misi terjadwal untuk hari ini." : missionFilter === "done" ? "Belum ada misi yang diselesaikan." : "Belum ada misi aktif."}
+              </p>
+            </div>
+          ) : (
+            <div className="grid-2">
+              {displayedMissions.map((m) => {
+                const mode = m.selectedMode || state.energy || "normal";
+                const target = mode === "peak" ? m.full : mode === "low" ? m.micro : m.standard || m.full;
+                const rType = m.repeatType || "daily";
+                const rInfo = REPEAT_OPTIONS[rType] || REPEAT_OPTIONS.daily;
+                const isOnceAndDone = rType === "once_today" && m.doneToday;
+
+                return (
+                  <div key={m.id} className={`glass-card mission-card ${m.doneToday ? "done" : ""}`}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 6 }}>
+                            <span className="pill-badge pill-indigo" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                              <Icon name="identity" size={12} /> {m.identity}
+                            </span>
+                            {m.category && <span className="pill-badge pill-category">{m.category}</span>}
+                            <span className={`pill-badge ${rInfo.badge}`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                              <Icon name={rType === "by_date" ? "calendar" : rType === "once_today" ? "check" : "relay"} size={11} />
+                              {rType === "by_date" && m.targetDate ? m.targetDate : rInfo.short}
+                            </span>
+                            <span className="muted" style={{ fontSize: "0.74rem" }}>
+                              {m.suara} suara
+                            </span>
+                          </div>
+                          <h3 className={`mission-title mission-clickable ${m.doneToday ? "done" : ""}`} onClick={() => setDetailModal(m)} title="Klik untuk melihat detail, teori, dan 3 grafik lintasan">
+                            {m.title}
+                          </h3>
+                        </div>
+
+                        <div className="mission-icon-actions">
+                          <button type="button" className="icon-action-btn" title="Edit semua detail misi" onClick={() => openEditMission(m)}>
+                            <Icon name="edit" size={15} />
+                          </button>
+                          <button type="button" className="icon-action-btn danger" title="Pindahkan ke Tempat Sampah" onClick={() => setDeleteConfirm({ mission: m, permanent: false })}>
+                            <Icon name="trash" size={15} />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="mission-mode-group">
+                        <button type="button" className={`mission-mode-btn ${mode === "peak" ? "active-peak" : ""}`} onClick={() => setMissionMode(m.id, "peak")}>
+                          <Icon name="zap" size={13} /> Peak
+                        </button>
+                        <button type="button" className={`mission-mode-btn ${mode === "normal" ? "active-normal" : ""}`} onClick={() => setMissionMode(m.id, "normal")}>
+                          <Icon name="activity" size={13} /> Medium
+                        </button>
+                        <button type="button" className={`mission-mode-btn ${mode === "low" ? "active-low" : ""}`} onClick={() => setMissionMode(m.id, "low")}>
+                          <Icon name="battery-low" size={13} /> Less
+                        </button>
+                      </div>
+
+                      <div className="sub-box" style={{ fontSize: "0.84rem", color: "#e2e8f0" }}>
+                        {target}
+                      </div>
+
+                      {m.fun && (
+                        <p className="muted" style={{ display: "flex", alignItems: "center", gap: 6, color: "#c7d2fe", fontSize: "0.75rem" }}>
+                          <Icon name="sparkles" size={13} /> Fun Pivot: {m.fun}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="mission-actions">
+                      <button
+                        className="btn btn-amber-soft"
+                        style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                        onClick={() => openTimer(m.title, 180, "Bersedialah tidak nyaman selama 3 menit pertama, sisanya akan mengalir.")}
+                      >
+                        <Icon name="clock" size={14} /> Start 3m
+                      </button>
+                      <button
+                        className="btn btn-indigo-soft"
+                        style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                        onClick={() => {
+                          setFunModal(m);
+                          setFunInput(m.fun || "");
+                        }}
+                      >
+                        <Icon name="sparkles" size={14} /> Bikin Seru!
+                      </button>
+                      <button
+                        disabled={isOnceAndDone}
+                        className={`btn ${m.doneToday ? "btn-emerald-soft" : "btn-emerald"}`}
+                        style={{
+                          marginLeft: "auto",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          opacity: isOnceAndDone ? 0.6 : 1,
+                          cursor: isOnceAndDone ? "not-allowed" : "pointer",
+                        }}
+                        onClick={() => completeMission(m.id)}
+                      >
+                        {isOnceAndDone ? (
+                          <>
+                            <Icon name="check" size={14} /> Tuntas (1x)
+                          </>
+                        ) : m.doneToday ? (
+                          <>
+                            <Icon name="check" size={14} /> Selesai (+1 Lagi)
+                          </>
+                        ) : (
+                          "Selesai (+1 Suara)"
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </section>
       )}
 
@@ -1867,6 +1987,23 @@ export default function App() {
               </label>
             </div>
 
+            <div className="grid-2" style={{ gap: 10 }}>
+              <label className="form-field">
+                <span>Tipe Jadwal</span>
+                <select className="input" value={editModal.repeatType || "daily"} onChange={(e) => setEditModal({ ...editModal, repeatType: e.target.value })}>
+                  <option value="daily">Repeat Terus (Harian)</option>
+                  <option value="once_today">1 Hari 1 Kali</option>
+                  <option value="by_date">Sesuai Tanggal</option>
+                </select>
+              </label>
+              {editModal.repeatType === "by_date" && (
+                <label className="form-field">
+                  <span>Pilih Tanggal</span>
+                  <input type="date" className="input" required value={editModal.targetDate || getLocalDateStr()} onChange={(e) => setEditModal({ ...editModal, targetDate: e.target.value })} />
+                </label>
+              )}
+            </div>
+
             <label className="form-field">
               <span>Mode Peak (Versi Penuh)</span>
               <input className="input" required value={editModal.full} onChange={(e) => setEditModal({ ...editModal, full: e.target.value })} />
@@ -1946,6 +2083,14 @@ export default function App() {
                 ))}
               </select>
             </div>
+            <div className="grid-2" style={{ gap: 10 }}>
+              <select className="input" value={newMission.repeatType} onChange={(e) => setNewMission({ ...newMission, repeatType: e.target.value })}>
+                <option value="daily">Repeat Terus (Harian)</option>
+                <option value="once_today">1 Hari 1 Kali</option>
+                <option value="by_date">Sesuai Tanggal</option>
+              </select>
+              {newMission.repeatType === "by_date" && <input type="date" className="input" required value={newMission.targetDate} onChange={(e) => setNewMission({ ...newMission, targetDate: e.target.value })} />}
+            </div>
             <input className="input" required placeholder="Mode Peak (Versi Penuh)" value={newMission.full} onChange={(e) => setNewMission({ ...newMission, full: e.target.value })} />
             <input className="input" placeholder="Mode Medium (Versi Standar)" value={newMission.standard} onChange={(e) => setNewMission({ ...newMission, standard: e.target.value })} />
             <input className="input" required placeholder="Mode Less (Versi Mikro 2–5 Menit)" value={newMission.micro} onChange={(e) => setNewMission({ ...newMission, micro: e.target.value })} />
@@ -1965,7 +2110,7 @@ export default function App() {
       {/* MODAL DETAIL MISI + 3 GRAFIK */}
       {detailModal && <MissionDetailModal mission={detailModal} onClose={() => setDetailModal(null)} onStartTimer={(m) => openTimer(m.title, 180, "Bersedialah tidak nyaman selama 3 menit pertama, sisanya akan mengalir.")} />}
 
-      {/* MODAL PEMBACA ARTIKEL (FULLSCREEN DI DALAM WEB, TANPA PINDAH TAB) */}
+      {/* MODAL PEMBACA ARTIKEL (FULLSCREEN DI DALAM WEB) */}
       {activeArticle && (
         <div
           className="modal-backdrop"
