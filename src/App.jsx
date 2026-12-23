@@ -98,6 +98,8 @@ const DARK_THEME_OVERRIDE = `
   html, body {
     background-color: #0f172a !important;
     color: #e2e8f0 !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
   }
   body, main, article, section, header, footer {
     border-color: #334155 !important;
@@ -227,6 +229,33 @@ function Icon({ name, size = 18, strokeWidth = 1.9, className = "" }) {
       return (
         <svg {...props}>
           <path d="M12 2l2.4 7.4L22 12l-7.6 2.6L12 22l-2.4-7.4L2 12l7.6-2.6L12 2z" />
+        </svg>
+      );
+    case "more":
+      return (
+        <svg {...props}>
+          <rect x="4" y="4" width="6" height="6" rx="1.5" />
+          <rect x="14" y="4" width="6" height="6" rx="1.5" />
+          <rect x="4" y="14" width="6" height="6" rx="1.5" />
+          <rect x="14" y="14" width="6" height="6" rx="1.5" />
+        </svg>
+      );
+    case "maximize":
+      return (
+        <svg {...props}>
+          <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+          <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+          <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+          <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+        </svg>
+      );
+    case "minimize":
+      return (
+        <svg {...props}>
+          <path d="M8 3v3a2 2 0 0 1-2 2H3" />
+          <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+          <path d="M3 16h3a2 2 0 0 1 2 2v3" />
+          <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
         </svg>
       );
     case "trash":
@@ -384,6 +413,7 @@ export default function App() {
   });
 
   const [tab, setTab] = useState("home");
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [showSystem, setShowSystem] = useState(true);
   const [syncStatus, setSyncStatus] = useState("loading"); // loading | synced | error
@@ -426,6 +456,7 @@ export default function App() {
     }
   });
   const [activeArticle, setActiveArticle] = useState(null);
+  const [articleFullscreen, setArticleFullscreen] = useState(false);
 
   const notify = (msg) => {
     setToast(msg);
@@ -440,6 +471,26 @@ export default function App() {
       notify("Penyimpanan browser penuh. Hapus beberapa artikel lama.");
     }
   }, [articles]);
+
+  // Kunci scroll halaman belakang saat artikel dibuka fullscreen
+  useEffect(() => {
+    if (!activeArticle) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [activeArticle]);
+
+  const openArticleReader = (article) => {
+    setActiveArticle(article);
+    setArticleFullscreen(window.innerWidth <= 768);
+  };
+
+  const closeArticleReader = () => {
+    setActiveArticle(null);
+    setArticleFullscreen(false);
+  };
 
   const handleUploadArticle = (e) => {
     const file = e.target.files?.[0];
@@ -467,7 +518,7 @@ export default function App() {
       };
 
       setArticles((prev) => [newArticle, ...prev]);
-      setActiveArticle(newArticle);
+      openArticleReader(newArticle);
 
       const { error } = await supabase.from("articles").insert({
         id: newArticle.id,
@@ -492,7 +543,7 @@ export default function App() {
   const handleDeleteArticle = async (id, e) => {
     e.stopPropagation();
     setArticles((prev) => prev.filter((item) => item.id !== id));
-    if (activeArticle?.id === id) setActiveArticle(null);
+    if (activeArticle?.id === id) closeArticleReader();
 
     const { error } = await supabase.from("articles").delete().eq("id", id);
     if (error) {
@@ -502,11 +553,6 @@ export default function App() {
     }
 
     notify("Artikel dihapus dari Supabase.");
-  };
-
-  const handleOpenArticleTab = (article) => {
-    const blob = new Blob([article.html], { type: "text/html;charset=utf-8" });
-    window.open(URL.createObjectURL(blob), "_blank", "noopener,noreferrer");
   };
 
   // Sinkronisasi awal dari Supabase (Misi + Tempat Sampah + Riwayat + Artikel)
@@ -561,7 +607,6 @@ export default function App() {
       setState((prev) => {
         if (prev.lastResetDate === today) return prev;
         const resetMissions = prev.missions.map((m) => (m.doneToday || m.status === "Selesai" || m.status === "Versi Mikro" ? { ...m, doneToday: false, status: "Belum" } : m));
-        // Reset status done_today di Supabase juga
         supabase
           .from("missions")
           .update({ done_today: false })
@@ -648,7 +693,6 @@ export default function App() {
       time: timeStr,
     };
 
-    // Update UI langsung (optimistic)
     setState((prev) => ({
       ...prev,
       missions: prev.missions.map((m) => (m.id === id ? { ...m, suara: nextSuara, status: nextStatus, doneToday: true } : m)),
@@ -656,7 +700,6 @@ export default function App() {
       lastResetDate: dateStr,
     }));
 
-    // Simpan ke Supabase (missions + history_logs)
     const [updateRes, logRes] = await Promise.all([
       supabase
         .from("missions")
@@ -897,15 +940,27 @@ export default function App() {
   });
   const missionBreakdown = Object.entries(missionBreakdownMap).sort((a, b) => b[1].suara - a[1].suara);
 
-  const NAV_ITEMS = [
+  // Navbar bawah ringkas: 4 fitur utama + "dll"
+  const PRIMARY_NAV = [
     { id: "home", icon: "home", label: "Home" },
     { id: "misi", icon: "target", label: "Misi" },
     { id: "riwayat", icon: "history", label: "Riwayat" },
-    { id: "estafet", icon: "relay", label: "Estafet" },
-    { id: "debugger", icon: "debugger", label: "Debugger" },
     { id: "identitas", icon: "identity", label: "Identitas" },
-    { id: "sampah", icon: "trash", label: trashList.length > 0 ? `Sampah (${trashList.length})` : "Sampah" },
   ];
+
+  // Fitur lainnya yang dimasukkan ke dalam menu "dll"
+  const MORE_NAV = [
+    { id: "estafet", icon: "relay", label: "Estafet", desc: "Checklist & catatan untuk diri besok" },
+    { id: "debugger", icon: "debugger", label: "Debugger", desc: "Pemicu, aturan friksi & tribe pendukung" },
+    {
+      id: "sampah",
+      icon: "trash",
+      label: trashList.length > 0 ? `Sampah (${trashList.length})` : "Sampah",
+      desc: "Misi yang dihapus sementara & pemulihan",
+    },
+  ];
+
+  const isMoreTabActive = MORE_NAV.some((item) => item.id === tab);
 
   return (
     <div className="app-container">
@@ -1037,9 +1092,9 @@ export default function App() {
                     className="sub-box"
                     role="button"
                     tabIndex={0}
-                    onClick={() => setActiveArticle(art)}
+                    onClick={() => openArticleReader(art)}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") setActiveArticle(art);
+                      if (e.key === "Enter" || e.key === " ") openArticleReader(art);
                     }}
                     style={{
                       cursor: "pointer",
@@ -1275,7 +1330,7 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 3: ESTAFET */}
+      {/* TAB 3: ESTAFET (di dalam menu "dll") */}
       {tab === "estafet" && (
         <section className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
@@ -1335,7 +1390,7 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 4: DEBUGGER */}
+      {/* TAB 4: DEBUGGER (di dalam menu "dll") */}
       {tab === "debugger" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -1517,7 +1572,7 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 6: TEMPAT SAMPAH */}
+      {/* TAB 6: TEMPAT SAMPAH (di dalam menu "dll") */}
       {tab === "sampah" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -1573,15 +1628,114 @@ export default function App() {
         <span>KUSTODIAN — Sistem To-Do Anti-Gagal (Terhubung ke Supabase)</span>
       </footer>
 
-      {/* NAVIGASI UTAMA */}
+      {/* NAVIGASI UTAMA (5 ITEM: 4 UTAMA + "dll") */}
       <nav className="mobile-nav">
-        {NAV_ITEMS.map((item) => (
-          <button key={item.id} className={`mobile-nav-btn ${tab === item.id ? "active" : ""}`} onClick={() => setTab(item.id)}>
+        {PRIMARY_NAV.map((item) => (
+          <button
+            key={item.id}
+            className={`mobile-nav-btn ${tab === item.id ? "active" : ""}`}
+            onClick={() => {
+              setTab(item.id);
+              setMoreMenuOpen(false);
+            }}
+          >
             <Icon name={item.icon} size={18} strokeWidth={tab === item.id ? 2.2 : 1.75} />
             <span>{item.label}</span>
           </button>
         ))}
+
+        <button className={`mobile-nav-btn ${isMoreTabActive || moreMenuOpen ? "active" : ""}`} onClick={() => setMoreMenuOpen((prev) => !prev)} style={{ position: "relative" }}>
+          <Icon name="more" size={18} strokeWidth={isMoreTabActive || moreMenuOpen ? 2.2 : 1.75} />
+          <span>dll</span>
+          {trashList.length > 0 && (
+            <span
+              style={{
+                position: "absolute",
+                top: 4,
+                right: "22%",
+                minWidth: 16,
+                height: 16,
+                padding: "0 4px",
+                borderRadius: 999,
+                background: "#fb7185",
+                color: "#fff",
+                fontSize: "0.62rem",
+                fontWeight: 700,
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {trashList.length}
+            </span>
+          )}
+        </button>
       </nav>
+
+      {/* POPUP MENU "dll" */}
+      {moreMenuOpen && (
+        <div className="modal-backdrop" onClick={() => setMoreMenuOpen(false)} style={{ alignItems: "flex-end", paddingBottom: 80 }}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 420, gap: 10 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h3 style={{ fontSize: "1rem", fontWeight: 700 }}>Menu Lainnya (dll)</h3>
+              <button type="button" className="btn btn-dark" onClick={() => setMoreMenuOpen(false)} style={{ padding: "5px 10px", fontSize: "0.75rem" }}>
+                Tutup
+              </button>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {MORE_NAV.map((item) => {
+                const active = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="sub-box"
+                    onClick={() => {
+                      setTab(item.id);
+                      setMoreMenuOpen(false);
+                    }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 12,
+                      textAlign: "left",
+                      cursor: "pointer",
+                      borderColor: active ? "rgba(52, 211, 153, 0.6)" : "var(--border)",
+                      background: active ? "rgba(16, 185, 129, 0.14)" : undefined,
+                      width: "100%",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: 10,
+                        background: active ? "rgba(16, 185, 129, 0.2)" : "rgba(148, 163, 184, 0.12)",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        color: active ? "#6ee7b7" : "#cbd5e1",
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Icon name={item.icon} size={18} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <strong style={{ fontSize: "0.9rem", color: "#f8fafc", display: "block" }}>{item.label}</strong>
+                      <span className="muted" style={{ fontSize: "0.74rem" }}>
+                        {item.desc}
+                      </span>
+                    </div>
+                    <span className="muted" style={{ fontSize: "0.85rem" }}>
+                      →
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* MODAL TIMER */}
       {timerModal && (
@@ -1760,7 +1914,7 @@ export default function App() {
                 </>
               ) : (
                 <>
-                  Misi <strong>"{deleteConfirm.mission.title}"</strong> belum terhapus permanen dan masih bisa dipulihkan kapan saja dari menu <strong>Sampah</strong>.
+                  Misi <strong>"{deleteConfirm.mission.title}"</strong> belum terhapus permanen dan masih bisa dipulihkan kapan saja dari menu <strong>dll → Sampah</strong>.
                 </>
               )}
             </p>
@@ -1811,16 +1965,30 @@ export default function App() {
       {/* MODAL DETAIL MISI + 3 GRAFIK */}
       {detailModal && <MissionDetailModal mission={detailModal} onClose={() => setDetailModal(null)} onStartTimer={(m) => openTimer(m.title, 180, "Bersedialah tidak nyaman selama 3 menit pertama, sisanya akan mengalir.")} />}
 
-      {/* MODAL PEMBACA ARTIKEL */}
+      {/* MODAL PEMBACA ARTIKEL (FULLSCREEN DI DALAM WEB, TANPA PINDAH TAB) */}
       {activeArticle && (
-        <div className="modal-backdrop" onClick={() => setActiveArticle(null)} style={{ padding: 12 }}>
+        <div
+          className="modal-backdrop"
+          onClick={articleFullscreen ? undefined : closeArticleReader}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 9999,
+            padding: articleFullscreen ? 0 : 12,
+            background: articleFullscreen ? "#0f172a" : "rgba(2, 6, 23, 0.85)",
+          }}
+        >
           <div
             className="modal-box"
             onClick={(e) => e.stopPropagation()}
             style={{
               width: "100%",
-              maxWidth: 1120,
-              height: "90dvh",
+              maxWidth: articleFullscreen ? "100vw" : 1120,
+              height: articleFullscreen ? "100dvh" : "90dvh",
+              maxHeight: articleFullscreen ? "100dvh" : "90dvh",
+              borderRadius: articleFullscreen ? 0 : undefined,
+              border: articleFullscreen ? "none" : undefined,
+              margin: 0,
               padding: 0,
               overflow: "hidden",
               display: "flex",
@@ -1831,19 +1999,19 @@ export default function App() {
             <div
               style={{
                 display: "flex",
-                flexWrap: "wrap",
                 justifyContent: "space-between",
                 alignItems: "center",
                 gap: 8,
-                padding: "12px 16px",
+                padding: articleFullscreen ? "8px 12px" : "12px 16px",
                 borderBottom: "1px solid var(--border)",
                 background: "#0b1220",
+                flexShrink: 0,
               }}
             >
-              <div style={{ minWidth: 0, flex: "1 1 200px" }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
                 <h3
                   style={{
-                    fontSize: "0.98rem",
+                    fontSize: articleFullscreen ? "0.9rem" : "0.98rem",
                     fontWeight: 700,
                     whiteSpace: "nowrap",
                     overflow: "hidden",
@@ -1852,20 +2020,35 @@ export default function App() {
                 >
                   {activeArticle.title}
                 </h3>
-                <span className="muted" style={{ fontSize: "0.72rem" }}>
-                  {activeArticle.fileName} • Tema Gelap Otomatis
-                </span>
+                {!articleFullscreen && (
+                  <span className="muted" style={{ fontSize: "0.72rem" }}>
+                    {activeArticle.fileName} • Tema Gelap Otomatis
+                  </span>
+                )}
               </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button type="button" className="btn btn-indigo-soft" onClick={() => handleOpenArticleTab(activeArticle)}>
-                  Layar Penuh ↗
+              <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                <button type="button" className="btn btn-indigo-soft" onClick={() => setArticleFullscreen((prev) => !prev)} style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "6px 10px", fontSize: "0.78rem" }}>
+                  <Icon name={articleFullscreen ? "minimize" : "maximize"} size={14} />
+                  <span>{articleFullscreen ? "Normal" : "Full"}</span>
                 </button>
-                <button type="button" className="btn btn-dark" onClick={() => setActiveArticle(null)}>
+                <button type="button" className="btn btn-dark" onClick={closeArticleReader} style={{ padding: "6px 12px", fontSize: "0.78rem" }}>
                   Tutup
                 </button>
               </div>
             </div>
-            <iframe title={activeArticle.title} srcDoc={activeArticle.html} sandbox="allow-scripts allow-downloads allow-same-origin" style={{ flex: 1, width: "100%", border: 0, background: "#0f172a" }} />
+            <iframe
+              title={activeArticle.title}
+              srcDoc={activeArticle.html}
+              sandbox="allow-scripts allow-downloads allow-same-origin"
+              style={{
+                flex: 1,
+                width: "100%",
+                height: "100%",
+                border: 0,
+                display: "block",
+                background: "#0f172a",
+              }}
+            />
           </div>
         </div>
       )}
