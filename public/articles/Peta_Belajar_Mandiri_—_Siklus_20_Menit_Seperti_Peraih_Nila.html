@@ -1,0 +1,2255 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="briefing">
+  <title>Peta Belajar Mandiri — Siklus 20 Menit Seperti Peraih Nilai Tertinggi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js" defer></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces: warm stone-white paper */
+      --background: #faf9f5;
+      --surface-container-low: #ffffff;
+      --surface-container: #f1efe8;
+      --surface-container-high: #e6e2d6;
+
+      /* Ink */
+      --on-surface: #17181a;
+      --on-surface-variant: #56585c;
+
+      /* Rules */
+      --outline: #17181a;
+      --outline-variant: #dedad0;
+
+      /* Accents */
+      --primary: #17181a;
+      --on-primary: #faf9f5;
+      --primary-container: #f2b705;
+      --on-primary-container: #17181a;
+      --secondary: #1f4e5f;
+      --tertiary: #785008;
+      --tertiary-container: #f5e6c4;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #1f4e5f;
+      --data-2: #d99000;
+      --data-3: #2b6e52;
+      --data-4: #b84a39;
+      --data-context: #c4bfb2;
+
+      /* Fonts */
+      --font-headline: 'Source Serif 4', serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 0.25rem;
+
+      /* Style effects */
+      --section-rule: 1.5px solid var(--outline);
+      --card-border: 1px solid var(--outline-variant);
+      --badge-radius: 2px;
+      --heading-tracking: -0.02em;
+      --label-tracking: 0.08em;
+
+      /* Shared semantic & focus tokens */
+      --positive: #2b6e52;
+      --positive-bg: #e7f2ec;
+      --warning: #785008;
+      --warning-bg: #f5e6c4;
+      --error-bg: #fbeae8;
+      --focus: #1f4e5f;
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.35rem, 1.4rem + 3.4vw, 3.85rem);
+      --headline-size: clamp(1.65rem, 1.2rem + 1.8vw, 2.35rem);
+      --subhead-size: clamp(1.15rem, 1.05rem + 0.5vw, 1.4rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: clamp(0.72rem, 0.7rem + 0.12vw, 0.78rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 5.5rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+    button, input, select, textarea { font-family: inherit; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2.5px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Briefing treatments */
+    .dossier-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--section-rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-lg);
+    }
+    .dossier-bar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .dossier-pill {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.6875rem;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      padding: 0.22rem 0.55rem;
+      border-radius: var(--badge-radius);
+      display: inline-block;
+    }
+    .dossier-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Typography */
+    .hero-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--display-size);
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.07;
+      margin: 0;
+      color: var(--on-surface);
+      max-width: 22ch;
+    }
+    .standfirst {
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.45;
+      color: var(--secondary);
+      margin: var(--space-md) 0 0;
+      max-width: 62ch;
+    }
+    .section-heading {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--headline-size);
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.12;
+      margin: 0 0 var(--space-sm);
+      color: var(--on-surface);
+      max-width: 30ch;
+    }
+    .section-lead {
+      font-family: var(--font-body);
+      font-weight: 500;
+      font-size: var(--body-size);
+      color: var(--secondary);
+      margin: 0 0 var(--space-lg);
+      max-width: 65ch;
+    }
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+    }
+    .prose + .prose {
+      margin-top: var(--space-md);
+    }
+
+    /* Quick jump / orientation strip */
+    .toc-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-lg);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--outline-variant);
+    }
+    .toc-link {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      text-decoration: none;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .toc-link:hover {
+      background: var(--surface-container);
+      border-color: var(--outline);
+    }
+    .toc-num {
+      color: var(--secondary);
+      font-weight: 600;
+    }
+
+    /* Figure Cards */
+    .figure-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+    .figure-card--compact {
+      padding: var(--space-md) var(--space-lg);
+    }
+    .figure-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-lg);
+    }
+    .stat-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-xs);
+    }
+    .stat-value {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: clamp(2rem, 1.5rem + 1.5vw, 2.75rem);
+      line-height: 1.05;
+      font-variant-numeric: lining-nums tabular-nums;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs);
+    }
+    .stat-value--accent { color: var(--secondary); }
+    .stat-value--amber { color: var(--tertiary); }
+    .stat-note {
+      font-size: 0.9375rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: 0.55rem 1.05rem;
+      border-radius: var(--rounded);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--secondary);
+      border-color: var(--secondary);
+    }
+    .btn-secondary {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border-color: var(--outline-variant);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-container);
+      border-color: var(--outline);
+    }
+    .btn-gold {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary-container);
+    }
+    .btn-gold:hover:not(:disabled) {
+      background: var(--tertiary-container);
+      border-color: var(--tertiary);
+    }
+    .btn-danger-outline {
+      background: var(--surface-container-low);
+      color: var(--error);
+      border-color: var(--outline-variant);
+    }
+    .btn-danger-outline:hover:not(:disabled) {
+      background: var(--error-bg);
+      border-color: var(--error);
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Segmented controls */
+    .seg-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      background: var(--surface-container);
+      padding: var(--space-xs);
+      border-radius: var(--rounded);
+      border: var(--card-border);
+    }
+    .seg-btn {
+      min-height: 44px;
+      padding: 0.45rem 0.9rem;
+      border: 1px solid transparent;
+      border-radius: var(--rounded);
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .seg-btn:hover { color: var(--on-surface); }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border-color: var(--outline-variant);
+    }
+
+    /* Narrative asymmetric split */
+    .split-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .split-layout--wide-right {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    }
+
+    /* Chart styling */
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .chart-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: var(--space-xs) 0 0;
+    }
+    .chart-box {
+      width: 100%;
+      min-height: 280px;
+      position: relative;
+    }
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+    .svg-grid { stroke: var(--outline-variant); stroke-width: 1; stroke-dasharray: 3 4; }
+    .svg-axis { stroke: var(--outline); stroke-width: 1.5; }
+    .svg-tick {
+      fill: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 11px;
+    }
+    .svg-curve-passive {
+      fill: none;
+      stroke: var(--data-4);
+      stroke-width: 2.5;
+      stroke-dasharray: 6 4;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+    .svg-curve-active {
+      fill: none;
+      stroke: var(--data-1);
+      stroke-width: 3.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+    .svg-curve-context {
+      fill: none;
+      stroke: var(--data-context);
+      stroke-width: 1.75;
+    }
+    .svg-dot-active { fill: var(--data-1); }
+    .svg-dot-passive { fill: var(--data-4); }
+    .svg-label-active {
+      fill: var(--secondary);
+      font-family: var(--font-label);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .svg-label-passive {
+      fill: var(--data-4);
+      font-family: var(--font-label);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .svg-area-gap {
+      fill: var(--primary-container);
+      opacity: 0.16;
+    }
+    .chart-source {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: var(--space-sm) 0 0;
+      padding-top: var(--space-sm);
+      border-top: 1px solid var(--outline-variant);
+    }
+
+    /* Inline key callout */
+    .aside-box {
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-md) var(--space-lg);
+      border-radius: 0 0 var(--rounded) var(--rounded);
+    }
+    .aside-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--secondary);
+      margin: 0 0 var(--space-xs);
+    }
+
+    /* Magnet vs Window simulator */
+    .excerpt-list {
+      display: grid;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .excerpt-line {
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+      background: var(--background);
+      font-size: 0.95rem;
+      line-height: 1.5;
+      transition: background-color var(--dur-short) var(--ease-out),
+                  border-color var(--dur-short) var(--ease-out),
+                  opacity var(--dur-short) var(--ease-out);
+    }
+    .excerpt-line.is-dimmed {
+      opacity: 0.48;
+      color: var(--on-surface-variant);
+    }
+    .excerpt-line.is-magnet-hit {
+      background: var(--tertiary-container);
+      border-color: var(--tertiary);
+      color: var(--on-surface);
+      font-weight: 500;
+      opacity: 1;
+    }
+    .excerpt-tag {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      display: inline-block;
+      margin-bottom: 2px;
+      color: var(--tertiary);
+      font-weight: 600;
+    }
+
+    /* 4-Step Loop Interactive Diagram */
+    .loop-explorer {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .loop-steps-nav {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .loop-step-btn {
+      text-align: left;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: start;
+      padding: var(--space-md);
+      min-height: 64px;
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .loop-step-btn:hover {
+      border-color: var(--outline);
+    }
+    .loop-step-btn[aria-selected="true"] {
+      border-color: var(--outline);
+      background: var(--surface-container);
+      box-shadow: inset 4px 0 0 var(--primary-container);
+    }
+    .index-badge {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--secondary);
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      padding: 0.25rem 0.5rem;
+      border-radius: var(--badge-radius);
+    }
+    .loop-step-btn[aria-selected="true"] .index-badge {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary-container);
+    }
+    .step-btn-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1.15rem;
+      color: var(--on-surface);
+      display: block;
+      margin-bottom: 2px;
+    }
+    .step-btn-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    /* Wheel SVG in detail card */
+    .wheel-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .wheel-node {
+      cursor: pointer;
+      transition: opacity var(--dur-micro) var(--ease-out);
+    }
+    .wheel-circle {
+      fill: var(--surface-container);
+      stroke: var(--outline-variant);
+      stroke-width: 1.5;
+    }
+    .wheel-node.is-active .wheel-circle {
+      fill: var(--primary-container);
+      stroke: var(--outline);
+      stroke-width: 2;
+    }
+    .wheel-num {
+      font-family: var(--font-label);
+      font-size: 12px;
+      font-weight: 600;
+      fill: var(--on-surface);
+    }
+    .wheel-caption {
+      font-family: var(--font-body);
+      font-size: 10.5px;
+      font-weight: 600;
+      fill: var(--on-surface-variant);
+    }
+    .wheel-node.is-active .wheel-caption {
+      fill: var(--on-surface);
+    }
+    .wheel-arc {
+      fill: none;
+      stroke: var(--secondary);
+      stroke-width: 2;
+    }
+    .wheel-arc-return {
+      fill: none;
+      stroke: var(--tertiary);
+      stroke-width: 2.25;
+      stroke-dasharray: 4 3;
+    }
+    .wheel-center-text {
+      font-family: var(--font-label);
+      font-size: 10px;
+      fill: var(--secondary);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* Case study timeline */
+    .case-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+    .case-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .case-card--ledger {
+      background: var(--surface-container);
+      border-color: var(--outline);
+    }
+    .case-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-xs);
+      margin-bottom: var(--space-xs);
+    }
+    .case-card-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1.05rem;
+      margin: 0;
+    }
+
+    /* Receipts & 20-hour calculator */
+    .calc-controls {
+      display: grid;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      margin-bottom: var(--space-md);
+    }
+    .range-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    input[type="range"] {
+      flex: 1 1 200px;
+      accent-color: var(--secondary);
+      min-height: 44px;
+      cursor: pointer;
+    }
+    .calc-readout-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .bar-compare {
+      display: grid;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .bar-row {
+      display: grid;
+      gap: 4px;
+    }
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .bar-track {
+      height: 10px;
+      background: var(--surface-container-high);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .bar-fill-story {
+      height: 100%;
+      background: var(--data-2);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .bar-fill-context {
+      height: 100%;
+      background: var(--data-1);
+    }
+
+    /* Exam strategy fork table */
+    .fork-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+    .fork-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+    .fork-card--urgent {
+      border-top: 3px solid var(--tertiary);
+    }
+    .fork-card--long {
+      border-top: 3px solid var(--secondary);
+    }
+
+    /* Interactive Practice Lab & Gap Ledger */
+    .lab-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+    .field-label {
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .field-hint {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-weight: 400;
+    }
+    .text-input, .text-area {
+      width: 100%;
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: 0.65rem 0.85rem;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      transition: border-color var(--dur-micro) var(--ease-out);
+    }
+    .text-input { min-height: 44px; }
+    .text-area { min-height: 92px; resize: vertical; }
+    .text-input:focus, .text-area:focus {
+      border-color: var(--outline);
+    }
+
+    .step-block {
+      padding: var(--space-md) 0;
+      border-top: 1px solid var(--outline-variant);
+    }
+    .step-block:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+    .step-block-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+    .step-block-title {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1.15rem;
+      margin: 0;
+    }
+
+    .timer-display {
+      font-family: var(--font-label);
+      font-size: 1.65rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      background: var(--surface-container);
+      padding: 0.3rem 0.75rem;
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+    }
+    .timer-display.is-running {
+      background: var(--tertiary-container);
+      color: var(--tertiary);
+      border-color: var(--tertiary);
+    }
+    .timer-display.is-done {
+      background: var(--error-bg);
+      color: var(--error);
+      border-color: var(--error);
+    }
+
+    .blind-cover {
+      background: var(--surface-container);
+      border: 1px dashed var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-sm);
+    }
+
+    .status-banner {
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-top: var(--space-sm);
+      display: none;
+    }
+    .status-banner.is-visible { display: block; }
+    .status-banner--ok {
+      background: var(--positive-bg);
+      color: var(--positive);
+      border: 1px solid var(--positive);
+    }
+    .status-banner--err {
+      background: var(--error-bg);
+      color: var(--error);
+      border: 1px solid var(--error);
+    }
+
+    /* Gap Ledger List */
+    .ledger-summary {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .ledger-mini-stat {
+      background: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+    }
+    .ledger-mini-val {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.5rem;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .ledger-list {
+      display: grid;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .ledger-item {
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      background: var(--background);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .ledger-item.is-mastered {
+      opacity: 0.65;
+      background: var(--surface-container);
+    }
+    .ledger-item-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      align-items: center;
+    }
+    .ledger-topic-tag {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: var(--tertiary-container);
+      color: var(--tertiary);
+      padding: 0.15rem 0.45rem;
+      border-radius: var(--badge-radius);
+    }
+    .ledger-item.is-mastered .ledger-topic-tag {
+      background: var(--positive-bg);
+      color: var(--positive);
+    }
+    .ledger-date {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+    }
+    .ledger-gap-text {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+    .ledger-item.is-mastered .ledger-gap-text {
+      text-decoration: line-through;
+    }
+    .ledger-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      margin-top: var(--space-xs);
+    }
+    .btn-sm {
+      min-height: 44px;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.8125rem;
+    }
+    .empty-state {
+      background: var(--surface-container);
+      border: 1px dashed var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+      text-align: left;
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--section-rule);
+      padding-top: var(--space-lg);
+      margin-top: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.9rem;
+    }
+    .source-footer p {
+      max-width: 72ch;
+      margin: 0 0 var(--space-sm);
+    }
+
+    /* Utility */
+    .is-hidden { display: none !important; }
+
+    /* Responsive breakpoints */
+    @media (max-width: 860px) {
+      .split-layout,
+      .split-layout--wide-right,
+      .loop-explorer,
+      .lab-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md) var(--space-md) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .figure-card {
+        padding: var(--space-md);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HEADER / PEMBUKA -->
+    <header>
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill">Peta Otodidak</span>
+          <span class="dossier-meta">Sistem Belajar Mandiri · 4 Langkah · 20 Menit/Malam</span>
+        </div>
+        <span class="dossier-meta">Edisi Praktik Indonesia</span>
+      </div>
+
+      <h1 class="hero-title">Cara Belajar Mandiri Seperti Peraih Nilai Tertinggi</h1>
+      <p class="standfirst">
+        Sekitar dua pertiga dari materi yang Anda pelajari hari ini akan lenyap sebelum besok malam. Sekolah melatih Anda cara duduk dan diajar — bukan cara mengajar diri sendiri.
+      </p>
+
+      <nav class="toc-strip" aria-label="Navigasi bagian">
+        <a class="toc-link" href="#kurva-lupa"><span class="toc-num">01</span> Kurva Lupa &amp; Bukti</a>
+        <a class="toc-link" href="#otak-magnet"><span class="toc-num">02</span> Jendela vs. Magnet</a>
+        <a class="toc-link" href="#siklus-empat-langkah"><span class="toc-num">03</span> Peta Langkah 0–3</a>
+        <a class="toc-link" href="#demonstrasi-nyata"><span class="toc-num">04</span> 2 Demonstrasi Langsung</a>
+        <a class="toc-link" href="#bukti-angka"><span class="toc-num">05</span> Aturan 20 Jam</a>
+        <a class="toc-link" href="#ruang-praktik"><span class="toc-num">06</span> Praktik &amp; Buku Celah</a>
+      </nav>
+    </header>
+
+    <!-- BAGIAN 01: KURVA LUPA & BUKTI ILMIAH -->
+    <section id="kurva-lupa" aria-labelledby="h-kurva">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill">01 · Masalah Utama</span>
+          <span class="dossier-meta">Ebbinghaus 1885 &amp; Replikasi 2015 · Roediger &amp; Karpicke</span>
+        </div>
+      </div>
+
+      <h2 class="section-heading" id="h-kurva">Membaca Ulang Terasa Nyaman, Tetapi Memori Menguap 67% dalam Sehari</h2>
+      <p class="section-lead">
+        Masalahnya bukan pada jam belajar Anda. Masalahnya adalah kebiasaan membaca ulang dan menstabilo justru makanan favorit kurva lupa.
+      </p>
+
+      <div class="split-layout--wide-right split-layout">
+        <div>
+          <p class="prose">
+            Pada tahun 1885, psikolog Hermann Ebbinghaus menggambar kurva lupa dengan tangan: sekitar <strong>dua pertiga materi baru hilang dalam 24 jam</strong> apabila informasi hanya masuk sekali dan tidak pernah ditarik keluar. Pada tahun 2015, para ilmuwan mengulang eksperimen yang sama dan menemukan pola yang persis serupa.
+          </p>
+          <p class="prose">
+            Mengapa siswa yang belajar setengah durasi Anda bisa menulis jawaban ujian lebih cepat saat kertas soal dibagikan? Peneliti Roediger dan Karpicke menguji hal ini secara langsung: kelompok yang melakukan <strong>uji diri (produksi aktif)</strong> mengingat jauh lebih banyak satu minggu kemudian dibandingkan kelompok yang hanya membaca ulang — padahal kelompok pembaca ulang justru merasa <em>lebih percaya diri</em> saat keluar ruangan.
+          </p>
+          <div class="aside-box" style="margin-top: var(--space-lg);">
+            <p class="aside-title">Jebakan Rasa Lancar</p>
+            <p class="prose">
+              Membaca ulang, menstabilo, dan menonton video materi dua kali terasa produktif karena mulus tanpa hambatan. Padahal rasa mulus itulah penipuannya: <strong>belajar yang sesungguhnya memiliki rasa canggung saat memaksa otak menarik jawaban dari ingatan kosong.</strong>
+            </p>
+          </div>
+        </div>
+
+        <div class="figure-card">
+          <div class="chart-header">
+            <div>
+              <h3 class="chart-title">Retensi Ingatan Setelah Belajar</h3>
+              <p class="chart-sub">Persentase materi tersisa (0–7 hari) · Bandingkan metode</p>
+            </div>
+            <div class="seg-group" role="group" aria-label="Pilih mode tampilan grafik">
+              <button type="button" class="seg-btn" id="btn-curve-both" aria-pressed="true" onclick="setCurveView('both')">Bandingkan</button>
+              <button type="button" class="seg-btn" id="btn-curve-passive" aria-pressed="false" onclick="setCurveView('passive')">Hanya Pasif</button>
+              <button type="button" class="seg-btn" id="btn-curve-active" aria-pressed="false" onclick="setCurveView('active')">Produksi Buta</button>
+            </div>
+          </div>
+
+          <div class="chart-box" style="min-height: 280px;">
+            <svg class="chart-svg" viewBox="0 0 540 270" role="img" aria-labelledby="svg-curve-title">
+              <title id="svg-curve-title">Grafik perbandingan kurva lupa membaca ulang vs produksi aktif selama 7 hari</title>
+              <!-- Horizontal gridlines -->
+              <line class="svg-grid" x1="48" y1="30" x2="510" y2="30"></line>
+              <line class="svg-grid" x1="48" y1="78" x2="510" y2="78"></line>
+              <line class="svg-grid" x1="48" y1="126" x2="510" y2="126"></line>
+              <line class="svg-grid" x1="48" y1="174" x2="510" y2="174"></line>
+              <line class="svg-axis" x1="48" y1="222" x2="510" y2="222"></line>
+
+              <!-- Y-axis ticks -->
+              <text class="svg-tick" x="40" y="34" text-anchor="end">100%</text>
+              <text class="svg-tick" x="40" y="82" text-anchor="end">75%</text>
+              <text class="svg-tick" x="40" y="130" text-anchor="end">50%</text>
+              <text class="svg-tick" x="40" y="178" text-anchor="end">25%</text>
+              <text class="svg-tick" x="40" y="226" text-anchor="end">0%</text>
+
+              <!-- X-axis ticks (Days 0, 1, 3, 5, 7) -->
+              <text class="svg-tick" x="54" y="242" text-anchor="middle">Hari 0</text>
+              <text class="svg-tick" x="150" y="242" text-anchor="middle">Hari 1 (24 jam)</text>
+              <text class="svg-tick" x="270" y="242" text-anchor="middle">Hari 3</text>
+              <text class="svg-tick" x="390" y="242" text-anchor="middle">Hari 5</text>
+              <text class="svg-tick" x="496" y="242" text-anchor="middle">Hari 7</text>
+
+              <!-- Area shading showing retention advantage -->
+              <path id="curve-gap-area" class="svg-area-gap" d="M 54,30 C 90,44 120,66 150,76 C 210,88 330,96 496,104 L 496,192 C 330,182 210,170 150,158 C 110,148 80,100 54,30 Z"></path>
+
+              <!-- Passive curve: drops to ~33% at Day 1, ~16% by Day 7 -->
+              <path id="curve-passive" class="svg-curve-passive" d="M 54,30 C 85,105 115,146 150,158 C 210,174 330,184 496,192"></path>
+              <!-- Active retrieval curve: stays much higher (~76% Day 1, ~61% Day 7) -->
+              <path id="curve-active" class="svg-curve-active" d="M 54,30 C 90,46 120,68 150,76 C 220,88 340,97 496,104"></path>
+
+              <!-- Key markers -->
+              <g id="markers-passive">
+                <circle class="svg-dot-passive" cx="150" cy="158" r="5"></circle>
+                <text class="svg-label-passive" x="158" y="150">~33% tersisa (2/3 hilang)</text>
+                <circle class="svg-dot-passive" cx="496" cy="192" r="4.5"></circle>
+                <text class="svg-label-passive" x="496" y="210" text-anchor="end">Baca ulang (sewa sesaat)</text>
+              </g>
+              <g id="markers-active">
+                <circle class="svg-dot-active" cx="150" cy="76" r="5"></circle>
+                <text class="svg-label-active" x="158" y="66">Dipanggil ulang aktif</text>
+                <circle class="svg-dot-active" cx="496" cy="104" r="5"></circle>
+                <text class="svg-label-active" x="496" y="92" text-anchor="end">Produksi buta (milik Anda)</text>
+              </g>
+            </svg>
+          </div>
+          <p class="chart-source">
+            Catatan: Ilustrasi pola konseptual berdasarkan kurva lupa Ebbinghaus (1885; replikasi 2015) serta perbedaan retensi 1 minggu pada uji produksi vs. membaca ulang oleh Roediger &amp; Karpicke.
+          </p>
+        </div>
+      </div>
+
+      <div class="figure-grid">
+        <div class="figure-card figure-card--compact">
+          <p class="stat-kicker">Bukti 01 · Kurva Lupa</p>
+          <p class="stat-value">~2/3 Lenyap</p>
+          <p class="stat-note">Materi baru hilang dalam satu hari jika hanya dibaca tanpa dikeluarkan kembali.</p>
+        </div>
+        <div class="figure-card figure-card--compact">
+          <p class="stat-kicker">Bukti 02 · Batas Mahir</p>
+          <p class="stat-value stat-value--accent">20 Jam</p>
+          <p class="stat-note">Latihan terarah cukup untuk naik dari nol ke tingkat mahir — bukan 10.000 jam.</p>
+        </div>
+        <div class="figure-card figure-card--compact">
+          <p class="stat-kicker">Bukti 03 · Biaya Sistem</p>
+          <p class="stat-value stat-value--amber">Pulpen + Kertas</p>
+          <p class="stat-note">Tanpa bimbel mahal atau meja khusus; cukup selembar kertas kosong dan internet biasa.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAGIAN 02: JENDELA VS MAGNET -->
+    <section id="otak-magnet" aria-labelledby="h-magnet">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill">02 · Prinsip Pembuka</span>
+          <span class="dossier-meta">Langkah Nol · Mengubah Cara Otak Membaca</span>
+        </div>
+      </div>
+
+      <h2 class="section-heading" id="h-magnet">Otak Tanpa Pertanyaan Adalah Jendela; Otak dengan Pertanyaan Adalah Magnet</h2>
+      <p class="section-lead">
+        Setiap ruang kelas di dunia berjalan dengan urutan: pelajaran dulu, ujian belakangan. Para pembelajar otodidak membalik urutan itu sebelum membuka satu halaman pun.
+      </p>
+
+      <div class="figure-card">
+        <div class="chart-header">
+          <div>
+            <h3 class="chart-title">Simulasi Membaca Bab Fisika: Apa yang Terlihat oleh Otak Anda?</h3>
+            <p class="chart-sub">Target pertanyaan uji: "Mengapa kawat tipis di pemanas berpijar, sedangkan kabel tebalnya tidak?"</p>
+          </div>
+          <div class="seg-group" role="group" aria-label="Pilih mode otak">
+            <button type="button" class="seg-btn" id="btn-mode-window" aria-pressed="true" onclick="setBrainMode('window')">Mode Jendela (Sekolah)</button>
+            <button type="button" class="seg-btn" id="btn-mode-magnet" aria-pressed="false" onclick="setBrainMode('magnet')">Mode Magnet (Langkah 0)</button>
+          </div>
+        </div>
+
+        <p id="brain-mode-desc" class="prose" style="margin-bottom: var(--space-md);">
+          <strong>Mode Jendela aktif:</strong> Anda membuka bab "Listrik" tanpa target soal. Semua kalimat terasa sama pentingnya — informasi lewat begitu saja seperti angin menembus jendela terbuka.
+        </p>
+
+        <div class="excerpt-list" id="excerpt-list">
+          <div class="excerpt-line" data-hit="false">
+            <span class="excerpt-tag is-hidden">Latar Belakang</span>
+            Arus listrik dalam kehidupan sehari-hari berasal dari berbagai sumber pembangkit menuju jaringan rumah tangga melalui kabel tembaga berisolasi karet.
+          </div>
+          <div class="excerpt-line" data-hit="true">
+            <span class="excerpt-tag is-hidden">Menyala: Kunci 1 — Hambatan</span>
+            Penghantar berpenampang sempit (kawat tipis) memiliki hambatan listrik jauh lebih tinggi dibandingkan kabel tebal dengan bahan yang sama.
+          </div>
+          <div class="excerpt-line" data-hit="false">
+            <span class="excerpt-tag is-hidden">Latar Belakang</span>
+            Satuan kuat arus diberi nama ampere sebagai penghormatan kepada fisikawan Prancis André-Marie Ampère pada abad ke-19.
+          </div>
+          <div class="excerpt-line" data-hit="true">
+            <span class="excerpt-tag is-hidden">Menyala: Kunci 2 — Energi Jadi Panas</span>
+            Ketika kuat arus yang sama dipaksa melewati hambatan tinggi pada kawat tipis, energi listrik dilepaskan secara intens menjadi panas hingga memijar.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAGIAN 03: PETA SIKLUS 4 LANGKAH -->
+    <section id="siklus-empat-langkah" aria-labelledby="h-siklus">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill">03 · Mesin Inti</span>
+          <span class="dossier-meta">Siklus 0 → 1 → 2 → 3 → 0 · Berulang Otomatis</span>
+        </div>
+      </div>
+
+      <h2 class="section-heading" id="h-siklus">Empat Langkah yang Mengubah Tangga Belajar Menjadi Roda Penggerak Otomatis</h2>
+      <p class="section-lead">
+        Perhatikan mengapa peta ini dimulai dari Langkah 0 dan mengapa Langkah 3 langsung menyambung kembali ke Langkah 0 untuk besok malam.
+      </p>
+
+      <div class="loop-explorer">
+        <div class="loop-steps-nav" role="tablist" aria-label="Pilih langkah siklus belajar">
+          <button type="button" class="loop-step-btn" role="tab" id="tab-step-0" aria-selected="true" onclick="selectLoopStep(0)">
+            <span class="index-badge">00</span>
+            <span>
+              <span class="step-btn-title">Tetapkan Tes Sebelum Pelajaran</span>
+              <span class="step-btn-sub">1 pertanyaan spesifik · Sebelum membuka buku</span>
+            </span>
+          </button>
+
+          <button type="button" class="loop-step-btn" role="tab" id="tab-step-1" aria-selected="false" onclick="selectLoopStep(1)">
+            <span class="index-badge">01</span>
+            <span>
+              <span class="step-btn-title">Berburu dengan Timer Ketat</span>
+              <span class="step-btn-sub">Maksimal 10 menit · Lompati, geser, ekstrak</span>
+            </span>
+          </button>
+
+          <button type="button" class="loop-step-btn" role="tab" id="tab-step-2" aria-selected="false" onclick="selectLoopStep(2)">
+            <span class="index-badge">02</span>
+            <span>
+              <span class="step-btn-title">Produksi Secara Buta</span>
+              <span class="step-btn-sub">Buku ditutup · Ajarkan ke kertas kosong atau suara</span>
+            </span>
+          </button>
+
+          <button type="button" class="loop-step-btn" role="tab" id="tab-step-3" aria-selected="false" onclick="selectLoopStep(3)">
+            <span class="index-badge">03</span>
+            <span>
+              <span class="step-btn-title">Catat Setiap Celah (Buku Celah)</span>
+              <span class="step-btn-sub">Maks. 3 baris tanpa malu · Menjadi Langkah 00 besok</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="figure-card" id="loop-detail-panel" role="tabpanel" aria-labelledby="tab-step-0">
+          <div class="wheel-wrap">
+            <svg width="310" height="190" viewBox="0 0 310 190" role="img" aria-label="Diagram siklus 4 langkah berulang dari 03 ke 00">
+              <!-- Connecting arcs -->
+              <path class="wheel-arc" d="M 88,42 L 210,42"></path>
+              <path class="wheel-arc" d="M 244,68 L 244,122"></path>
+              <path class="wheel-arc" d="M 210,148 L 88,148"></path>
+              <path class="wheel-arc-return" d="M 60,122 L 60,68"></path>
+
+              <text class="wheel-center-text" x="155" y="92" text-anchor="middle">Roda Otomatis</text>
+              <text class="wheel-caption" x="155" y="108" text-anchor="middle">Celah kemarin = Tes malam ini</text>
+
+              <!-- Node 00 -->
+              <g class="wheel-node is-active" id="wheel-node-0" onclick="selectLoopStep(0)">
+                <rect class="wheel-circle" x="22" y="18" width="76" height="48" rx="6"></rect>
+                <text class="wheel-num" x="60" y="38" text-anchor="middle">00</text>
+                <text class="wheel-caption" x="60" y="54" text-anchor="middle">Tes Dulu</text>
+              </g>
+
+              <!-- Node 01 -->
+              <g class="wheel-node" id="wheel-node-1" onclick="selectLoopStep(1)">
+                <rect class="wheel-circle" x="212" y="18" width="76" height="48" rx="6"></rect>
+                <text class="wheel-num" x="250" y="38" text-anchor="middle">01</text>
+                <text class="wheel-caption" x="250" y="54" text-anchor="middle">Berburu 10m</text>
+              </g>
+
+              <!-- Node 02 -->
+              <g class="wheel-node" id="wheel-node-2" onclick="selectLoopStep(2)">
+                <rect class="wheel-circle" x="212" y="124" width="76" height="48" rx="6"></rect>
+                <text class="wheel-num" x="250" y="144" text-anchor="middle">02</text>
+                <text class="wheel-caption" x="250" y="160" text-anchor="middle">Produksi Buta</text>
+              </g>
+
+              <!-- Node 03 -->
+              <g class="wheel-node" id="wheel-node-3" onclick="selectLoopStep(3)">
+                <rect class="wheel-circle" x="22" y="124" width="76" height="48" rx="6"></rect>
+                <text class="wheel-num" x="60" y="144" text-anchor="middle">03</text>
+                <text class="wheel-caption" x="60" y="160" text-anchor="middle">Buku Celah</text>
+              </g>
+            </svg>
+          </div>
+
+          <div id="loop-detail-body">
+            <p class="stat-kicker" id="detail-kicker">Langkah 00 · Sebelum Menyentuh Buku</p>
+            <h3 class="chart-title" id="detail-title" style="margin-bottom: var(--space-sm);">Tetapkan Tes Sebelum Pelajaran Dimulai</h3>
+            <p class="prose" id="detail-text">
+              Jangan pernah menulis rencana samar seperti "belajar biologi". Ambil satu pertanyaan dari bagian belakang bab — jenis pertanyaan yang benar-benar keluar di ujian — yang belum bisa Anda jawab malam ini. Satu pertanyaan itulah seluruh tugas Anda malam ini.
+            </p>
+            <div class="aside-box" style="margin-top: var(--space-md);">
+              <p class="aside-title">Mengapa Langkah Ini Berdaya Ungkit Tertinggi</p>
+              <p class="prose" id="detail-why">
+                Saat otak memegang satu pertanyaan, seluruh bacaan tersaring otomatis. Kalimat yang menjawab pertanyaan langsung menyala; sisanya tidak membebani ingatan.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAGIAN 04: DUA DEMONSTRASI LANGSUNG -->
+    <section id="demonstrasi-nyata" aria-labelledby="h-demo">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill">04 · Pembuktian Mesin</span>
+          <span class="dossier-meta">Bab Sekolah vs. Keterampilan Dunia Nyata</span>
+        </div>
+      </div>
+
+      <h2 class="section-heading" id="h-demo">Topiknya Berganti, Mesinnya Tetap Sama Persis</h2>
+      <p class="section-lead">
+        Baik fisika sekolah, bahasa Inggris lisan, pemrograman, gitar, maupun memasak — keempat langkah berjalan secara mekanis tanpa bergantung pada bakat atau hari Senin.
+      </p>
+
+      <div class="seg-group" role="group" aria-label="Pilih studi kasus demonstrasi">
+        <button type="button" class="seg-btn" id="btn-case-school" aria-pressed="true" onclick="setDemoCase('school')">Kasus A: Bab Sekolah (Listrik)</button>
+        <button type="button" class="seg-btn" id="btn-case-skill" aria-pressed="false" onclick="setDemoCase('skill')">Kasus B: Keterampilan Hidup (Bahasa Inggris)</button>
+      </div>
+
+      <div class="case-steps" id="demo-case-container">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- BAGIAN 05: ATURAN 20 JAM & PERCABANGAN UJIAN -->
+    <section id="bukti-angka" aria-labelledby="h-angka">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill">05 · Kalkulator &amp; Strategi</span>
+          <span class="dossier-meta">Aturan 20 Jam Josh Kaufman · Rencana Jangka Panjang vs. Ujian Jumat</span>
+        </div>
+      </div>
+
+      <h2 class="section-heading" id="h-angka">Anda Tidak Butuh 10.000 Jam untuk Cukup Mahir — Cukup 20 Jam Pertama</h2>
+      <p class="section-lead">
+        Angka 10.000 jam adalah syarat untuk level juara dunia. Riset Josh Kaufman membuktikan bahwa 20 jam latihan terfokus membawa siapa pun dari nol menjadi benar-benar cakap.
+      </p>
+
+      <div class="split-layout">
+        <div class="figure-card">
+          <h3 class="chart-title">Simulasi Mencapai 20 Jam Pertama</h3>
+          <p class="chart-sub" style="margin-bottom: var(--space-md);">Geser durasi siklus malam Anda (desain standar = 20 menit/malam)</p>
+
+          <div class="calc-controls">
+            <div class="field-group" style="margin-bottom: 0;">
+              <label class="field-label" for="minutes-slider">
+                <span>Durasi siklus belajar per malam</span>
+                <span class="field-hint"><strong id="minutes-label-val">20</strong> menit/malam</span>
+              </label>
+              <div class="range-row">
+                <input type="range" id="minutes-slider" min="10" max="60" step="5" value="20" oninput="syncMinutesFromSlider(this.value)">
+                <input type="number" id="minutes-number" class="text-input" style="width: 88px;" min="10" max="60" step="5" value="20" aria-label="Durasi siklus dalam menit" oninput="syncMinutesFromNumber(this.value)">
+              </div>
+            </div>
+          </div>
+
+          <div class="calc-readout-grid">
+            <div>
+              <p class="stat-kicker">Total Hari Menuju 20 Jam</p>
+              <p class="stat-value stat-value--accent" id="calc-days-out">60 malam</p>
+            </div>
+            <div>
+              <p class="stat-kicker">Perkiraan Durasi Kalender</p>
+              <p class="stat-value" id="calc-months-out">2,0 bulan</p>
+            </div>
+          </div>
+
+          <div class="bar-compare">
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span>20 Jam Pertama (Cakap Nyata)</span>
+                <span id="calc-pct-label">1 siklus/hari = 2 bulan</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill-story" id="calc-bar-fill" style="width: 67%;"></div>
+              </div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span>Rencana "Mulai Senin Depan" yang Terlalu Besar</span>
+                <span>Sering gagal sebelum hari ke-3</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill-context" style="width: 12%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fork-grid" style="margin-top: 0;">
+          <div class="fork-card fork-card--long">
+            <p class="stat-kicker">Jalur 01 · Ujian Masih Berbulan-bulan</p>
+            <h3 class="chart-title" style="margin-bottom: var(--space-xs);">Satu Siklus Setiap Malam</h3>
+            <p class="prose">
+              Jalankan satu siklus 20 menit per malam. Alih-alih menjadi musuh Anda, kurva lupa justru bekerja menguatkan ingatan secara majemuk karena setiap celah diperbaiki sebelum hilang permanen.
+            </p>
+          </div>
+          <div class="fork-card fork-card--urgent">
+            <p class="stat-kicker">Jalur 02 · Ujian Hari Jumat Ini</p>
+            <h3 class="chart-title" style="margin-bottom: var(--space-xs);">Jalankan Siklus Hanya pada Buku Celah</h3>
+            <p class="prose">
+              Belajar panik selalu mengulang bab yang sudah Anda kuasai karena terasa aman. Buku celah langsung menunjuk materi yang masih bolong — itulah satu-satunya selisih nilai di kertas ujian.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAGIAN 06: RUANG PRAKTIK & BUKU CELAH INTERAKTIF -->
+    <section id="ruang-praktik" aria-labelledby="h-praktik">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill">06 · Praktik Langsung</span>
+          <span class="dossier-meta">Lembar Kerja Siklus Pertama · Tersimpan Otomatis</span>
+        </div>
+      </div>
+
+      <h2 class="section-heading" id="h-praktik">Jalankan Siklus 20 Menit Pertama Anda Malam Ini</h2>
+      <p class="section-lead">
+        Tidak ada kata "mulai hari Senin". Pilih contoh cepat atau isi topik Anda sendiri, nyalakan timer 10 menit, uji produksi buta, dan simpan celahnya ke Buku Celah untuk Langkah 00 besok.
+      </p>
+
+      <div class="lab-grid">
+        <!-- Kolom Kiri: Workbench Siklus 0-3 -->
+        <div class="figure-card">
+          <div class="chart-header">
+            <div>
+              <h3 class="chart-title">Meja Kerja Siklus 0–3</h3>
+              <p class="chart-sub">Isi berurutan · Celah yang disimpan otomatis memutar siklus ke hari berikutnya</p>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="loadPreset('listrik')">Muat Contoh: Listrik</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="loadPreset('inggris')">Muat Contoh: Inggris</button>
+            </div>
+          </div>
+
+          <!-- Step 0 -->
+          <div class="step-block">
+            <div class="step-block-header">
+              <h4 class="step-block-title"><span class="index-badge">00</span> Tetapkan Tes Malam Ini</h4>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="input-topic">
+                <span>Topik atau Bab</span>
+                <span class="field-hint">Mis. Listrik Seri &amp; Paralel, SQL Join, Gitar</span>
+              </label>
+              <input type="text" id="input-topic" class="text-input" placeholder="Contoh: Fisika — Rangkaian Listrik" oninput="saveDraftState()">
+            </div>
+            <div class="field-group" style="margin-bottom: 0;">
+              <label class="field-label" for="input-question">
+                <span>Satu Pertanyaan yang Belum Bisa Anda Jawab</span>
+                <span class="field-hint">Jadikan ini satu-satunya tugas malam ini</span>
+              </label>
+              <input type="text" id="input-question" class="text-input" placeholder="Contoh: Mengapa kawat pemanas tipis menyala merah sedangkan kabelnya dingin?" oninput="saveDraftState()">
+            </div>
+          </div>
+
+          <!-- Step 1 -->
+          <div class="step-block">
+            <div class="step-block-header">
+              <h4 class="step-block-title"><span class="index-badge">01</span> Berburu dengan Timer (Maks. 10 Menit)</h4>
+              <span class="timer-display" id="hunt-timer-display" aria-live="polite">10:00</span>
+            </div>
+            <div class="btn-row" style="margin-bottom: var(--space-md);">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-timer-toggle" onclick="toggleHuntTimer()">
+                <i data-lucide="play" style="width:16px;height:16px;" aria-hidden="true"></i>
+                <span id="timer-btn-label">Mulai Timer 10 Menit</span>
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="resetHuntTimer()">Reset 10:00</button>
+            </div>
+            <div class="field-group" style="margin-bottom: 0;">
+              <label class="field-label" for="input-hunt-notes">
+                <span>Catatan Berburu Cepat (Akan disembunyikan saat Langkah 02)</span>
+                <span class="field-hint">Ekstrak intinya saja</span>
+              </label>
+              <textarea id="input-hunt-notes" class="text-area" placeholder="Tulis poin jawaban mentah yang baru saja Anda temukan…" oninput="saveDraftState()"></textarea>
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="step-block">
+            <div class="step-block-header">
+              <h4 class="step-block-title"><span class="index-badge">02</span> Produksi Secara Buta</h4>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-blind" onclick="toggleBlindMode()">
+                <i data-lucide="eye-off" style="width:16px;height:16px;" aria-hidden="true"></i>
+                <span id="blind-btn-label">Tutup Catatan (Mode Buta)</span>
+              </button>
+            </div>
+            <div id="blind-cover-notice" class="blind-cover is-hidden">
+              Catatan Langkah 01 disembunyikan. Jelaskan sekarang seolah kepada sepupu yang belum tahu apa-apa — jangan mengintip!
+            </div>
+            <div class="field-group" style="margin-bottom: 0;">
+              <label class="field-label" for="input-blind-output">
+                <span>Penjelasan Buta Anda (atau ucapkan keras-keras lalu ringkas)</span>
+                <span class="field-hint">Analogi sederhana lebih baik daripada hafalan</span>
+              </label>
+              <textarea id="input-blind-output" class="text-area" placeholder="Contoh: Bayangkan arus sebagai kerumunan orang lewat koridor sempit…" oninput="saveDraftState()"></textarea>
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="step-block">
+            <div class="step-block-header">
+              <h4 class="step-block-title"><span class="index-badge">03</span> Catat Celah (Maks. 3 Baris)</h4>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="input-gap-line">
+                <span>Bagian Mana yang Macet Saat Menjelaskan Buta?</span>
+                <span class="field-hint">Tanpa rasa malu — ini target Langkah 00 besok</span>
+              </label>
+              <textarea id="input-gap-line" class="text-area" style="min-height: 74px;" placeholder="Contoh: Masih ragu kapan aturan arus sama berlaku: seri saja atau paralel juga?" oninput="saveDraftState()"></textarea>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-gold" onclick="saveGapToLedger()">
+                <i data-lucide="plus" style="width:16px;height:16px;" aria-hidden="true"></i>
+                Simpan ke Buku Celah &amp; Siapkan Besok
+              </button>
+            </div>
+            <div id="lab-status" class="status-banner" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <!-- Kolom Kanan: Buku Celah (Gap Ledger) -->
+        <div class="figure-card">
+          <div class="chart-header">
+            <div>
+              <h3 class="chart-title">Buku Celah (Gap Ledger)</h3>
+              <p class="chart-sub">Celah kemarin otomatis menjadi pertanyaan Langkah 00 hari ini</p>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportLedgerTxt()">
+                <i data-lucide="download" style="width:16px;height:16px;" aria-hidden="true"></i>
+                Ekspor .txt
+              </button>
+            </div>
+          </div>
+
+          <div class="ledger-summary">
+            <div class="ledger-mini-stat">
+              <p class="stat-kicker">Siklus Selesai</p>
+              <p class="ledger-mini-val" id="stat-total-loops">0</p>
+            </div>
+            <div class="ledger-mini-stat">
+              <p class="stat-kicker">Menuju 20 Jam (60 Siklus)</p>
+              <p class="ledger-mini-val" id="stat-20hr-pct">0%</p>
+            </div>
+          </div>
+
+          <div id="ledger-container">
+            <!-- Populated by JS (empty state or ledger list) -->
+          </div>
+
+          <div style="margin-top: var(--space-lg); padding-top: var(--space-md); border-top: 1px solid var(--outline-variant); display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); flex-wrap: wrap;">
+            <span class="field-hint">Data tersimpan di ruang kerja artefak Anda.</span>
+            <button type="button" class="btn btn-danger-outline btn-sm" id="btn-reset-ledger" onclick="handleResetLedger(this)">Hapus Semua Data</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PENUTUP & CATATAN SUMBER -->
+    <footer class="source-footer">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill">Penutup &amp; Sumber</span>
+          <span class="dossier-meta">Jejak Referensi</span>
+        </div>
+      </div>
+      <p>
+        <strong>Dalam dua minggu menjalankan siklus ini</strong>, pertanyaan "siapa yang mengajarimu?" akan berhenti masuk akal — karena di tengah latihan bab fisika, akor gitar, atau percakapan bahasa asing, Anda akan sadar bahwa pengajarnya selama ini adalah diri Anda sendiri.
+      </p>
+      <p>
+        <strong>Sumber materi:</strong> Disusun dari transkrip video YouTube <em>"How to Become Dangerously Self-Educated (Like a Topper)"</em> oleh kanal Vellora, mencakup kurva lupa Hermann Ebbinghaus (1885; replikasi ilmuwan tahun 2015), eksperimen praktik pengujian Henry Roediger &amp; Jeffrey Karpicke, konsep <em>Protégé Effect</em>, serta konsep 20 jam pertama oleh Josh Kaufman.
+      </p>
+    </footer>
+
+  </main>
+
+  <api-shim></api-shim>
+
+  <script>
+    const LOOP_STEPS_DATA = [
+      {
+        num: `00`,
+        kicker: `Langkah 00 · Sebelum Menyentuh Buku`,
+        title: `Tetapkan Tes Sebelum Pelajaran Dimulai`,
+        text: `Jangan pernah menulis rencana samar seperti "belajar biologi". Ambil satu pertanyaan dari bagian belakang bab — jenis pertanyaan yang benar-benar keluar di ujian — yang belum bisa Anda jawab malam ini. Satu pertanyaan itulah seluruh tugas Anda malam ini.`,
+        why: `Saat otak memegang satu pertanyaan, seluruh bacaan tersaring otomatis. Kalimat yang menjawab pertanyaan langsung menyala; sisanya tidak membebani ingatan.`
+      },
+      {
+        num: `01`,
+        kicker: `Langkah 01 · Batas Waktu Ketat`,
+        title: `Berburu Jawaban dengan Timer Maksimal 10 Menit`,
+        text: `Buka buku teks, kuliah gratis, atau satu video. Anda tidak sedang duduk mengikuti kelas; Anda sedang menyaring sumber demi satu jawaban. Lompati bagian tak relevan, geser cepat, jeda, ekstrak intinya, lalu keluar.`,
+        why: `Batas waktu 10 menit bukan kompromi — itu desain mekanis. Tenggat menjaga otak tetap berada dalam mode berburu, sedangkan waktu terbuka tanpa batas mengembalikan Anda menjadi jendela pasif.`
+      },
+      {
+        num: `02`,
+        kicker: `Langkah 02 · Lebih dari 100 Tahun Bukti Ilmiah`,
+        title: `Produksi Secara Buta (Kertas Kosong atau Suara)`,
+        text: `Tutup buku, jeda video, balikkan semua catatan. Ambil selembar kertas kosong atau ucapkan keras-keras seolah mengajar orang yang sama sekali tidak tahu — tembok bisa, sepupu yang lebih muda lebih baik (Protégé Effect).`,
+        why: `Semua yang Anda tonton hanyalah pinjaman; semua yang sanggup Anda ajarkan barulah milik Anda. Rasa macet saat mencoba menarik jawaban adalah momen di mana pembelajaran sesungguhnya terjadi.`
+      },
+      {
+        num: `03`,
+        kicker: `Langkah 03 · Roda Berputar Sendiri`,
+        title: `Catat Setiap Celah di Buku Celah (Maks. 3 Baris)`,
+        text: `Di tengah penjelasan buta, Anda pasti menemukan titik yang tidak bisa dijelaskan. Itu bukan kegagalan — itu adalah kurva lupa pribadi Anda yang tercetak di atas kertas malam ini saat masih gratis diperbaiki, bukan saat ujian.`,
+        why: `Tulis celah itu dalam tiga baris tanpa rasa malu. Buku celah tersebut otomatis menjadi Langkah 00 besok malam — tanpa perlu perencana rumit atau menunggu hari Senin.`
+      }
+    ];
+
+    const DEMO_CASES = {
+      school: [
+        {
+          step: `00 · Tes Dulu`,
+          title: `Mengapa kawat tipis berpijar?`,
+          body: `Pertanyaan spesifik sebelum belajar bab Listrik: Mengapa kawat tipis di dalam pemanas menyala merah membara, sedangkan kabel tebal colokannya tetap dingin?`
+        },
+        {
+          step: `01 · Berburu 10 Menit`,
+          title: `Hambatan & Energi Panas`,
+          body: `Kawat tipis punya hambatan jauh lebih tinggi. Arus listrik yang sama dipaksa lewat ruang sempit sehingga energi berubah menjadi panas.`
+        },
+        {
+          step: `02 · Produksi Buta`,
+          title: `Analogi Kerumunan Koridor`,
+          body: `"Arus itu kerumunan orang melewati lorong. Lorong sempit + jumlah orang sama = saling dorong makin keras = panas." Celah muncul: aturan "arus sama" berlaku di seri atau paralel?`
+        },
+        {
+          step: `03 · Buku Celah → Besok`,
+          title: `Arus Sama Hanya di Seri?`,
+          body: `Ditulis bertanggal hari ini: "Pastikan apakah aturan arus sama hanya berlaku pada rangkaian seri." Tugas Langkah 00 besok sudah menulis dirinya sendiri.`,
+          isLedger: true
+        }
+      ],
+      skill: [
+        {
+          step: `00 · Tes Dulu`,
+          title: `Bukan "Fasih", Tapi 1 Situasi`,
+          body: `Target bahasa Inggris lisan malam ini: sanggup memesan makanan di restoran dan bertahan menjawab satu pertanyaan lanjutan dari pelayan.`
+        },
+        {
+          step: `01 · Berburu 10 Menit`,
+          title: `8 Frasa Inti Saja`,
+          body: `Alih-alih menghafal tata bahasa lengkap, berburu hanya 8 frasa praktis yang benar-benar dipakai saat memesan dan menanggapi pelayan.`
+        },
+        {
+          step: `02 · Produksi Buta`,
+          title: `Dialog di Depan Cermin`,
+          body: `Letakkan ponsel di rak, lalu perankan dialognya keras-keras secara buta ke cermin. Celah langsung terasa: kata yang hendak diucapkan ternyata tidak tersedia di kepala.`
+        },
+        {
+          step: `03 · Buku Celah → Besok`,
+          title: `Kosakata yang Hilang`,
+          body: `Kata yang macet saat berbicara di cermin langsung dicatat ke Buku Celah. Besok malam, satu kata itulah yang menjadi target Langkah 00 Anda.`,
+          isLedger: true
+        }
+      ]
+    };
+
+    const PRESET_TOPICS = {
+      listrik: {
+        topic: `Fisika — Bab Listrik`,
+        question: `Mengapa kawat tipis di dalam pemanas menyala merah, sedangkan kabel tebalnya tidak?`,
+        huntNotes: `Kawat tipis berpenampang kecil memiliki hambatan listrik lebih tinggi. Saat kuat arus yang sama dipaksa melewati hambatan tinggi, energi listrik dilepaskan menjadi panas.`,
+        blindOutput: `Bayangkan arus listrik seperti kerumunan orang berjalan melewati koridor. Saat koridor menyempit (kawat tipis) tetapi jumlah orang sama, mereka saling berdesakan lebih keras — gesekan itulah panasnya. Namun saya ragu: apakah "arus selalu sama" berlaku di rangkaian paralel juga?`,
+        gapLine: `Cek ulang perbedaan rangkaian seri vs paralel: di mana aturan "kuat arus sama" sebenarnya berlaku?`
+      },
+      inggris: {
+        topic: `Bahasa Inggris Lisan — Restoran`,
+        question: `Bagaimana memesan makanan dan menjawab 1 pertanyaan lanjutan pelayan (tingkat pedas atau lauk pendamping)?`,
+        huntNotes: `1. "Could I have..." 2. "For here or to go?" 3. "Medium spicy, please." 4. "No ice, thank you." 5. "Could I get the bill?"`,
+        blindOutput: `"Hi, could I have the grilled chicken? Yes, for here. Medium spicy please." Ketika membayangkan pelayan bertanya "Would you like any side dish with that?", saya macet tidak tahu cara sopan menjawab "cukup ini saja dulu".`,
+        gapLine: `Cari dan latih frasa sopan untuk menolak tambahan lauk saat pelayan bertanya balik (mis. "That'll be all for now, thank you").`
+      }
+    };
+
+    let appState = {
+      draft: {
+        topic: ``,
+        question: ``,
+        huntNotes: ``,
+        blindOutput: ``,
+        gapLine: ``
+      },
+      ledger: [],
+      completedLoops: 0
+    };
+
+    let timerSecondsLeft = 600;
+    let timerIntervalId = null;
+    let isBlindHidden = false;
+
+    function formatDateId() {
+      const now = new Date();
+      return now.toLocaleDateString(`id-ID`, {
+        day: `numeric`,
+        month: `short`,
+        year: `numeric`
+      });
+    }
+
+    function setCurveView(mode) {
+      const btnBoth = document.getElementById(`btn-curve-both`);
+      const btnPassive = document.getElementById(`btn-curve-passive`);
+      const btnActive = document.getElementById(`btn-curve-active`);
+      const curvePassive = document.getElementById(`curve-passive`);
+      const curveActive = document.getElementById(`curve-active`);
+      const markersPassive = document.getElementById(`markers-passive`);
+      const markersActive = document.getElementById(`markers-active`);
+      const areaGap = document.getElementById(`curve-gap-area`);
+
+      if (btnBoth) btnBoth.setAttribute(`aria-pressed`, String(mode === `both`));
+      if (btnPassive) btnPassive.setAttribute(`aria-pressed`, String(mode === `passive`));
+      if (btnActive) btnActive.setAttribute(`aria-pressed`, String(mode === `active`));
+
+      const showPassive = mode === `both` || mode === `passive`;
+      const showActive = mode === `both` || mode === `active`;
+
+      if (curvePassive) curvePassive.style.opacity = showPassive ? `1` : `0.15`;
+      if (markersPassive) markersPassive.style.opacity = showPassive ? `1` : `0.15`;
+      if (curveActive) curveActive.style.opacity = showActive ? `1` : `0.15`;
+      if (markersActive) markersActive.style.opacity = showActive ? `1` : `0.15`;
+      if (areaGap) areaGap.style.opacity = mode === `both` ? `0.16` : `0`;
+    }
+
+    function setBrainMode(mode) {
+      const btnWin = document.getElementById(`btn-mode-window`);
+      const btnMag = document.getElementById(`btn-mode-magnet`);
+      const desc = document.getElementById(`brain-mode-desc`);
+      const list = document.getElementById(`excerpt-list`);
+
+      if (btnWin) btnWin.setAttribute(`aria-pressed`, String(mode === `window`));
+      if (btnMag) btnMag.setAttribute(`aria-pressed`, String(mode === `magnet`));
+
+      if (desc) {
+        if (mode === `window`) {
+          desc.innerHTML = `<strong>Mode Jendela aktif:</strong> Anda membuka bab "Listrik" tanpa target soal. Semua kalimat terasa sama pentingnya — informasi lewat begitu saja seperti angin menembus jendela terbuka.`;
+        } else {
+          desc.innerHTML = `<strong>Mode Magnet aktif (Langkah 0):</strong> Karena Anda membawa 1 pertanyaan spesifik, dua kalimat inti langsung menyala sendiri sementara informasi sampingan otomatis disaring.`;
+        }
+      }
+
+      if (list) {
+        const items = list.querySelectorAll(`.excerpt-line`);
+        items.forEach(function (el) {
+          const isHit = el.getAttribute(`data-hit`) === `true`;
+          const tag = el.querySelector(`.excerpt-tag`);
+          el.classList.remove(`is-dimmed`, `is-magnet-hit`);
+          if (mode === `magnet`) {
+            if (isHit) {
+              el.classList.add(`is-magnet-hit`);
+              if (tag) tag.classList.remove(`is-hidden`);
+            } else {
+              el.classList.add(`is-dimmed`);
+              if (tag) tag.classList.add(`is-hidden`);
+            }
+          } else {
+            if (tag) tag.classList.add(`is-hidden`);
+          }
+        });
+      }
+    }
+
+    function selectLoopStep(index) {
+      const data = LOOP_STEPS_DATA[index];
+      if (!data) return;
+
+      for (let i = 0; i < LOOP_STEPS_DATA.length; i++) {
+        const tab = document.getElementById(`tab-step-` + i);
+        const node = document.getElementById(`wheel-node-` + i);
+        if (tab) tab.setAttribute(`aria-selected`, String(i === index));
+        if (node) {
+          if (i === index) node.classList.add(`is-active`);
+          else node.classList.remove(`is-active`);
+        }
+      }
+
+      const kicker = document.getElementById(`detail-kicker`);
+      const title = document.getElementById(`detail-title`);
+      const text = document.getElementById(`detail-text`);
+      const why = document.getElementById(`detail-why`);
+      const panel = document.getElementById(`loop-detail-panel`);
+
+      if (kicker) kicker.textContent = data.kicker;
+      if (title) title.textContent = data.title;
+      if (text) text.textContent = data.text;
+      if (why) why.textContent = data.why;
+      if (panel) panel.setAttribute(`aria-labelledby`, `tab-step-` + index);
+    }
+
+    function setDemoCase(caseKey) {
+      const btnSchool = document.getElementById(`btn-case-school`);
+      const btnSkill = document.getElementById(`btn-case-skill`);
+      const container = document.getElementById(`demo-case-container`);
+      const items = DEMO_CASES[caseKey];
+
+      if (btnSchool) btnSchool.setAttribute(`aria-pressed`, String(caseKey === `school`));
+      if (btnSkill) btnSkill.setAttribute(`aria-pressed`, String(caseKey === `skill`));
+      if (!container || !items) return;
+
+      container.innerHTML = items.map(function (item) {
+        const cardClass = item.isLedger ? `case-card case-card--ledger` : `case-card`;
+        return `<article class="${cardClass}">
+          <div class="case-card-head">
+            <span class="index-badge">${escapeHtml(item.step)}</span>
+          </div>
+          <h3 class="case-card-title">${escapeHtml(item.title)}</h3>
+          <p style="margin:0; font-size:0.9375rem;">${escapeHtml(item.body)}</p>
+        </article>`;
+      }).join(``);
+    }
+
+    function update20HourCalculator(minutes) {
+      const m = Math.min(60, Math.max(10, Number(minutes) || 20));
+      const daysNeeded = Math.ceil((20 * 60) / m);
+      const monthsNeeded = (daysNeeded / 30).toFixed(1).replace(`.`, `,`);
+      const barPct = Math.min(100, Math.round((m / 30) * 67));
+
+      const lbl = document.getElementById(`minutes-label-val`);
+      const daysOut = document.getElementById(`calc-days-out`);
+      const monthsOut = document.getElementById(`calc-months-out`);
+      const pctLabel = document.getElementById(`calc-pct-label`);
+      const barFill = document.getElementById(`calc-bar-fill`);
+
+      if (lbl) lbl.textContent = String(m);
+      if (daysOut) daysOut.textContent = `${daysNeeded} malam`;
+      if (monthsOut) monthsOut.textContent = `${monthsNeeded} bulan`;
+      if (pctLabel) pctLabel.textContent = `${m} menit/hari = ${daysNeeded} malam`;
+      if (barFill) barFill.style.width = `${barPct}%`;
+    }
+
+    function syncMinutesFromSlider(val) {
+      const numEl = document.getElementById(`minutes-number`);
+      if (numEl) numEl.value = val;
+      update20HourCalculator(val);
+    }
+
+    function syncMinutesFromNumber(val) {
+      const clamped = Math.min(60, Math.max(10, Number(val) || 20));
+      const sliderEl = document.getElementById(`minutes-slider`);
+      if (sliderEl) sliderEl.value = String(clamped);
+      update20HourCalculator(clamped);
+    }
+
+    function formatTimer(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      const mm = m < 10 ? `0` + m : String(m);
+      const ss = s < 10 ? `0` + s : String(s);
+      return `${mm}:${ss}`;
+    }
+
+    function renderTimer() {
+      const disp = document.getElementById(`hunt-timer-display`);
+      const lbl = document.getElementById(`timer-btn-label`);
+      if (!disp) return;
+      disp.textContent = formatTimer(timerSecondsLeft);
+      disp.classList.remove(`is-running`, `is-done`);
+      if (timerSecondsLeft === 0) {
+        disp.classList.add(`is-done`);
+        if (lbl) lbl.textContent = `Waktu Habis — Lanjut ke Langkah 02`;
+      } else if (timerIntervalId !== null) {
+        disp.classList.add(`is-running`);
+        if (lbl) lbl.textContent = `Jeda Timer`;
+      } else {
+        if (lbl) lbl.textContent = timerSecondsLeft < 600 ? `Lanjutkan Timer` : `Mulai Timer 10 Menit`;
+      }
+    }
+
+    function toggleHuntTimer() {
+      if (timerIntervalId !== null) {
+        clearInterval(timerIntervalId);
+        timerIntervalId = null;
+        renderTimer();
+        return;
+      }
+      if (timerSecondsLeft <= 0) {
+        timerSecondsLeft = 600;
+      }
+      timerIntervalId = setInterval(function () {
+        if (timerSecondsLeft > 0) {
+          timerSecondsLeft -= 1;
+          renderTimer();
+        } else {
+          clearInterval(timerIntervalId);
+          timerIntervalId = null;
+          renderTimer();
+        }
+      }, 1000);
+      renderTimer();
+    }
+
+    function resetHuntTimer() {
+      if (timerIntervalId !== null) {
+        clearInterval(timerIntervalId);
+        timerIntervalId = null;
+      }
+      timerSecondsLeft = 600;
+      renderTimer();
+    }
+
+    function toggleBlindMode() {
+      isBlindHidden = !isBlindHidden;
+      const notesEl = document.getElementById(`input-hunt-notes`);
+      const coverEl = document.getElementById(`blind-cover-notice`);
+      const btnLabel = document.getElementById(`blind-btn-label`);
+
+      if (notesEl) {
+        if (isBlindHidden) notesEl.classList.add(`is-hidden`);
+        else notesEl.classList.remove(`is-hidden`);
+      }
+      if (coverEl) {
+        if (isBlindHidden) coverEl.classList.remove(`is-hidden`);
+        else coverEl.classList.add(`is-hidden`);
+      }
+      if (btnLabel) {
+        btnLabel.textContent = isBlindHidden ? `Buka Kembali Catatan` : `Tutup Catatan (Mode Buta)`;
+      }
+    }
+
+    function showLabStatus(msg, isError) {
+      const box = document.getElementById(`lab-status`);
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove(`status-banner--ok`, `status-banner--err`, `is-visible`);
+      box.classList.add(`is-visible`, isError ? `status-banner--err` : `status-banner--ok`);
+    }
+
+    function clearLabStatus() {
+      const box = document.getElementById(`lab-status`);
+      if (!box) return;
+      box.classList.remove(`is-visible`);
+      box.textContent = ``;
+    }
+
+    function loadPreset(key) {
+      const preset = PRESET_TOPICS[key];
+      if (!preset) return;
+      const topicEl = document.getElementById(`input-topic`);
+      const qEl = document.getElementById(`input-question`);
+      const huntEl = document.getElementById(`input-hunt-notes`);
+      const blindEl = document.getElementById(`input-blind-output`);
+      const gapEl = document.getElementById(`input-gap-line`);
+
+      if (topicEl) topicEl.value = preset.topic;
+      if (qEl) qEl.value = preset.question;
+      if (huntEl) huntEl.value = preset.huntNotes;
+      if (blindEl) blindEl.value = preset.blindOutput;
+      if (gapEl) gapEl.value = preset.gapLine;
+
+      clearLabStatus();
+      saveDraftState();
+    }
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (err) {
+          /* Ignore transient host persistence errors silently */
+        }
+      }
+    }
+
+    function saveDraftState() {
+      const topicEl = document.getElementById(`input-topic`);
+      const qEl = document.getElementById(`input-question`);
+      const huntEl = document.getElementById(`input-hunt-notes`);
+      const blindEl = document.getElementById(`input-blind-output`);
+      const gapEl = document.getElementById(`input-gap-line`);
+
+      appState.draft = {
+        topic: topicEl ? topicEl.value : ``,
+        question: qEl ? qEl.value : ``,
+        huntNotes: huntEl ? huntEl.value : ``,
+        blindOutput: blindEl ? blindEl.value : ``,
+        gapLine: gapEl ? gapEl.value : ``
+      };
+      persistState();
+    }
+
+    function saveGapToLedger() {
+      const topicEl = document.getElementById(`input-topic`);
+      const qEl = document.getElementById(`input-question`);
+      const gapEl = document.getElementById(`input-gap-line`);
+      const huntEl = document.getElementById(`input-hunt-notes`);
+      const blindEl = document.getElementById(`input-blind-output`);
+
+      const topic = topicEl ? topicEl.value.trim() : ``;
+      const question = qEl ? qEl.value.trim() : ``;
+      const gapText = gapEl ? gapEl.value.trim() : ``;
+
+      if (!gapText) {
+        showLabStatus(`Tuliskan minimal satu celah pada Langkah 03 sebelum menyimpan ke Buku Celah.`, true);
+        if (gapEl) gapEl.focus();
+        return;
+      }
+
+      const entry = {
+        id: `gap_` + Date.now(),
+        topic: topic || `Topik Umum`,
+        sourceQuestion: question || `Siklus latihan mandiri`,
+        gap: gapText,
+        date: formatDateId(),
+        mastered: false
+      };
+
+      appState.ledger.unshift(entry);
+      appState.completedLoops += 1;
+
+      if (gapEl) gapEl.value = ``;
+      if (huntEl) huntEl.value = ``;
+      if (blindEl) blindEl.value = ``;
+      if (isBlindHidden) toggleBlindMode();
+      resetHuntTimer();
+
+      saveDraftState();
+      renderLedger();
+      showLabStatus(`Tersimpan ke Buku Celah! Klik "Jadikan Langkah 00" kapan saja untuk memulai putaran berikutnya.`, false);
+    }
+
+    function promoteGapToStepZero(id) {
+      const item = appState.ledger.find(function (g) { return g.id === id; });
+      if (!item) return;
+
+      const topicEl = document.getElementById(`input-topic`);
+      const qEl = document.getElementById(`input-question`);
+      if (topicEl) topicEl.value = item.topic;
+      if (qEl) qEl.value = item.gap;
+
+      saveDraftState();
+      showLabStatus(`Celah dari tanggal ${item.date} telah dimuat menjadi Langkah 00 Anda sekarang.`, false);
+      if (qEl) qEl.focus();
+    }
+
+    function toggleGapMastered(id) {
+      const item = appState.ledger.find(function (g) { return g.id === id; });
+      if (!item) return;
+      item.mastered = !item.mastered;
+      persistState();
+      renderLedger();
+    }
+
+    function deleteGapItem(id) {
+      appState.ledger = appState.ledger.filter(function (g) { return g.id !== id; });
+      persistState();
+      renderLedger();
+    }
+
+    function handleResetLedger(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Klik sekali lagi untuk hapus`;
+        setTimeout(function () {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Hapus Semua Data`;
+          }
+        }, 4000);
+        return;
+      }
+
+      btn.dataset.armed = `false`;
+      btn.textContent = `Hapus Semua Data`;
+      appState = {
+        draft: { topic: ``, question: ``, huntNotes: ``, blindOutput: ``, gapLine: `` },
+        ledger: [],
+        completedLoops: 0
+      };
+
+      const ids = [`input-topic`, `input-question`, `input-hunt-notes`, `input-blind-output`, `input-gap-line`];
+      ids.forEach(function (elId) {
+        const el = document.getElementById(elId);
+        if (el) el.value = ``;
+      });
+      resetHuntTimer();
+      clearLabStatus();
+      persistState();
+      renderLedger();
+    }
+
+    function exportLedgerTxt() {
+      if (!appState.ledger.length) {
+        showLabStatus(`Buku Celah masih kosong. Simpan minimal satu celah terlebih dahulu untuk diekspor.`, true);
+        return;
+      }
+
+      const lines = [
+        `BUKU CELAH BELAJAR MANDIRI (GAP LEDGER)`,
+        `Total Siklus Selesai: ${appState.completedLoops}`,
+        `----------------------------------------`
+      ];
+
+      appState.ledger.forEach(function (item, idx) {
+        const status = item.mastered ? `[DIKUASAI]` : `[TARGET BESOK]`;
+        lines.push(`${idx + 1}. ${status} ${item.topic} (${item.date})`);
+        lines.push(`   Celah / Langkah 00 Berikutnya: ${item.gap}`);
+      });
+
+      const content = lines.join(`\n`);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: content,
+          contentType: `text/plain`,
+          encoding: `UTF-8`,
+          filename: `buku-celah-belajar-mandiri.txt`
+        });
+        showLabStatus(`Buku Celah berhasil diunduh sebagai buku-celah-belajar-mandiri.txt.`, false);
+      } else {
+        showLabStatus(`Fitur unduhan hanya tersedia di lingkungan Gemini Notebook.`, true);
+      }
+    }
+
+    function renderLedger() {
+      const container = document.getElementById(`ledger-container`);
+      const totalEl = document.getElementById(`stat-total-loops`);
+      const pctEl = document.getElementById(`stat-20hr-pct`);
+
+      const total = appState.completedLoops || 0;
+      const pct = Math.min(100, Math.round((total / 60) * 100));
+
+      if (totalEl) totalEl.textContent = String(total);
+      if (pctEl) pctEl.textContent = `${pct}%`;
+
+      if (!container) return;
+
+      if (!appState.ledger.length) {
+        container.innerHTML = `<div class="empty-state">
+          <p class="aside-title" style="margin-bottom: var(--space-xs);">Buku Celah Masih Kosong</p>
+          <p style="margin:0; font-size:0.9375rem; color: var(--on-surface-variant);">
+            Belum ada celah yang tercatat. Selesaikan siklus pertama Anda di sebelah kiri (atau muat contoh cepat), lalu tekan <strong>Simpan ke Buku Celah</strong> untuk memulai putaran otomatis besok.
+          </p>
+        </div>`;
+        return;
+      }
+
+      container.innerHTML = `<div class="ledger-list">` + appState.ledger.map(function (item) {
+        const cls = item.mastered ? `ledger-item is-mastered` : `ledger-item`;
+        const masterLabel = item.mastered ? `Buka Lagi` : `Tandai Dikuasai`;
+        return `<article class="${cls}">
+          <div class="ledger-item-top">
+            <span class="ledger-topic-tag">${escapeHtml(item.topic)}</span>
+            <span class="ledger-date">${escapeHtml(item.date)}</span>
+          </div>
+          <p class="ledger-gap-text">${escapeHtml(item.gap)}</p>
+          <div class="ledger-actions">
+            <button type="button" class="btn btn-primary btn-sm" onclick="promoteGapToStepZero('${escapeHtml(item.id)}')">Jadikan Langkah 00</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="toggleGapMastered('${escapeHtml(item.id)}')">${masterLabel}</button>
+            <button type="button" class="btn btn-danger-outline btn-sm" onclick="deleteGapItem('${escapeHtml(item.id)}')">Hapus</button>
+          </div>
+        </article>`;
+      }).join(``) + `</div>`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || ``)
+        .replace(/&/g, `&amp;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`)
+        .replace(/"/g, `&quot;`)
+        .replace(/'/g, `&#39;`);
+    }
+
+    function applyStateToInputs() {
+      const d = appState.draft || {};
+      const topicEl = document.getElementById(`input-topic`);
+      const qEl = document.getElementById(`input-question`);
+      const huntEl = document.getElementById(`input-hunt-notes`);
+      const blindEl = document.getElementById(`input-blind-output`);
+      const gapEl = document.getElementById(`input-gap-line`);
+
+      if (topicEl && d.topic) topicEl.value = d.topic;
+      if (qEl && d.question) qEl.value = d.question;
+      if (huntEl && d.huntNotes) huntEl.value = d.huntNotes;
+      if (blindEl && d.blindOutput) blindEl.value = d.blindOutput;
+      if (gapEl && d.gapLine) gapEl.value = d.gapLine;
+    }
+
+    async function initApp() {
+      setDemoCase(`school`);
+      selectLoopStep(0);
+      update20HourCalculator(20);
+      renderTimer();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            appState = {
+              draft: saved.draft || appState.draft,
+              ledger: Array.isArray(saved.ledger) ? saved.ledger : [],
+              completedLoops: typeof saved.completedLoops === `number` ? saved.completedLoops : 0
+            };
+            applyStateToInputs();
+          }
+        } catch (err) {
+          /* Start fresh if state retrieval fails */
+        }
+      }
+
+      renderLedger();
+
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>

@@ -1,0 +1,2507 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="figure">
+  <title>Waktu Adalah Pengali: Cara Kerja Sistem Kebiasaan Menurut James Clear</title>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f7f7f7;
+      --surface-container: #f2f2f2;
+      --surface-container-high: #ececec;
+
+      /* Ink */
+      --on-surface: #121212;
+      --on-surface-variant: #5f5f5f;
+
+      /* Rules */
+      --outline: #8a8a8a;
+      --outline-variant: #e3e3e3;
+
+      /* Accents */
+      --primary: #121212;
+      --on-primary: #ffffff;
+      --primary-container: #e8e8e8;
+      --on-primary-container: #121212;
+      --secondary: #1f5fa8;
+      --tertiary: #b43c0b;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #e8590c;
+      --data-2: #2f6db5;
+      --data-3: #1b8a6b;
+      --data-4: #8e5bb5;
+      --data-context: #c4c4c4;
+
+      /* Fonts */
+      --font-headline: 'Schibsted Grotesk', sans-serif;
+      --font-body: 'Newsreader', serif;
+      --font-label: 'Roboto Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0;
+      --rounded-full: 0.25rem;
+
+      /* Style effects */
+      --ink-rule: 1px solid var(--on-surface);
+      --hairline: 1px solid var(--outline-variant);
+      --grid-dash: 2 3;
+      --story-stroke: 3px;
+      --compare-stroke: 2px;
+      --context-stroke: 1.4px;
+      --bar-height: 6px;
+      --highlight-1: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-1) 15%, var(--background)) 60%);
+      --highlight-2: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-2) 15%, var(--background)) 60%);
+      --highlight-3: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-3) 15%, var(--background)) 60%);
+
+      /* Semantic */
+      --positive: #1b8a6b;
+      --warning: #b43c0b;
+      --focus: #1f5fa8;
+      --positive-tint: color-mix(in srgb, var(--positive) 10%, var(--background));
+      --warning-tint: color-mix(in srgb, var(--warning) 10%, var(--background));
+
+      /* Narrative type scale */
+      --display-size: clamp(2.4rem, 1.4rem + 3.8vw, 4.25rem);
+      --headline-size: clamp(1.65rem, 1.2rem + 1.8vw, 2.35rem);
+      --subhead-size: clamp(1.2rem, 1.05rem + 0.55vw, 1.45rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.15vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 5.5rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1040px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Reading column vs breakout figure width */
+    .prose-col {
+      max-width: 65ch;
+      width: 100%;
+    }
+
+    .figure-block {
+      width: 100%;
+      margin-top: var(--space-lg);
+      margin-bottom: var(--space-xl);
+    }
+
+    /* Header / Masthead */
+    .article-header {
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--ink-rule);
+      margin-bottom: var(--space-xl);
+    }
+
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+      margin: 0 0 var(--space-sm);
+    }
+
+    h1.display-title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md);
+      max-width: 22ch;
+    }
+
+    .deck {
+      font-family: var(--font-body);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.35rem);
+      line-height: 1.48;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-lg);
+      max-width: 58ch;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-lg);
+      align-items: center;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Quick chapter jump strip */
+    .chapter-nav {
+      margin-top: var(--space-lg);
+      padding-top: var(--space-md);
+      border-top: var(--hairline);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs) var(--space-md);
+      align-items: center;
+    }
+    .chapter-nav-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      margin-right: var(--space-xs);
+    }
+    .chapter-link {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--secondary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      background: transparent;
+      border: 0;
+      padding: var(--space-xs) 0;
+      cursor: pointer;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+    }
+    .chapter-link:hover {
+      color: var(--on-surface);
+    }
+
+    /* Sections */
+    .story-section {
+      padding-top: var(--space-2xl);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--hairline);
+    }
+    .story-section:last-of-type {
+      border-bottom: none;
+    }
+
+    .section-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-xs);
+    }
+
+    h2.section-heading {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md);
+      max-width: 30ch;
+    }
+
+    h3.subhead {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+      color: var(--on-surface);
+      margin: var(--space-lg) 0 var(--space-sm);
+    }
+
+    p {
+      margin: 0 0 var(--space-md);
+    }
+
+    /* Color-keyed inline text highlights */
+    .hl-1 {
+      background: var(--highlight-1);
+      color: var(--tertiary);
+      font-weight: 500;
+      padding: 0 2px;
+    }
+    .hl-2 {
+      background: var(--highlight-2);
+      color: var(--secondary);
+      font-weight: 500;
+      padding: 0 2px;
+    }
+    .hl-3 {
+      background: var(--highlight-3);
+      color: var(--positive);
+      font-weight: 500;
+      padding: 0 2px;
+    }
+
+    /* Pull quotes */
+    blockquote.editorial-quote {
+      margin: var(--space-lg) 0;
+      padding: var(--space-xs) 0 var(--space-xs) var(--space-lg);
+      border-left: 3px solid var(--on-surface);
+      font-family: var(--font-body);
+      font-style: italic;
+      font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.3rem);
+      line-height: 1.5;
+      color: var(--on-surface);
+      max-width: 56ch;
+    }
+    blockquote.editorial-quote cite {
+      display: block;
+      margin-top: var(--space-xs);
+      font-family: var(--font-label);
+      font-style: normal;
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Newsroom chart furniture */
+    .chart-header {
+      margin-bottom: var(--space-sm);
+    }
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.25;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs);
+    }
+    .chart-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .source {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-top: var(--space-xs);
+    }
+
+    /* SVG chart classes */
+    .chart-canvas-wrap {
+      width: 100%;
+      min-height: 280px;
+      position: relative;
+    }
+    svg.figure-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+    .gridline {
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+      stroke-dasharray: var(--grid-dash);
+    }
+    .baseline {
+      stroke: var(--on-surface);
+      stroke-width: 1;
+    }
+    .axis-tick {
+      font-family: var(--font-label);
+      font-size: 12px;
+      fill: var(--on-surface-variant);
+    }
+    .series-context {
+      stroke: var(--data-context);
+      stroke-width: var(--context-stroke);
+      fill: none;
+    }
+    .series-compare {
+      stroke: var(--data-2);
+      stroke-width: var(--compare-stroke);
+      fill: none;
+      stroke-linejoin: round;
+    }
+    .series-story {
+      stroke: var(--data-1);
+      stroke-width: var(--story-stroke);
+      fill: none;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+    .series-story-end {
+      fill: var(--data-1);
+    }
+    .series-compare-end {
+      fill: var(--data-2);
+    }
+    .series-context-end {
+      fill: var(--data-context);
+    }
+    .label-story {
+      fill: var(--tertiary);
+      font-family: var(--font-label);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .label-compare {
+      fill: var(--secondary);
+      font-family: var(--font-label);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .label-context {
+      fill: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 12px;
+    }
+    .anno-text {
+      fill: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 12px;
+    }
+    .anno-leader {
+      stroke: var(--on-surface);
+      stroke-width: 1;
+      fill: none;
+    }
+
+    /* Ink-ruled stat blocks */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+      gap: var(--space-lg);
+      margin-top: var(--space-md);
+    }
+    .stat {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-sm);
+      border-radius: var(--rounded-lg);
+    }
+    .stat-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .figure-value {
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      color: var(--on-surface);
+    }
+    .stat-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      margin-top: var(--space-xs);
+    }
+    .stat-delta.is-compare {
+      color: var(--secondary);
+    }
+    .stat-delta.is-neutral {
+      color: var(--on-surface-variant);
+    }
+    .stat-bar {
+      height: var(--bar-height);
+      background: var(--surface-container-high);
+      margin-top: var(--space-sm);
+      overflow: hidden;
+    }
+    .stat-bar > span {
+      display: block;
+      height: 100%;
+      background: var(--data-1);
+      transition: width var(--dur-long) var(--ease-out);
+    }
+    .stat-bar > span.is-compare {
+      background: var(--data-2);
+    }
+    .stat-bar > span.is-positive {
+      background: var(--data-3);
+    }
+
+    /* Control panels (only genuine tool/control sidebars) */
+    .control-panel {
+      background: var(--surface-container-low);
+      padding: var(--space-md) var(--space-lg);
+      margin-bottom: var(--space-md);
+      border-top: var(--ink-rule);
+      border-bottom: var(--hairline);
+      container-type: inline-size;
+    }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md) var(--space-lg);
+      align-items: end;
+    }
+    .control-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .control-field label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .control-val {
+      font-family: var(--font-label);
+      font-weight: 500;
+      color: var(--tertiary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Inputs & Range sliders */
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      min-height: 44px;
+      cursor: pointer;
+      margin: 0;
+    }
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      font-family: var(--font-body);
+      font-size: 1rem;
+      color: var(--on-surface);
+      transition: border-color var(--dur-micro) var(--ease-out);
+    }
+    select {
+      padding-right: var(--space-xl);
+      cursor: pointer;
+    }
+    input[type="number"] {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--on-surface);
+    }
+
+    /* Buttons & Chips */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .btn {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      color: var(--on-primary);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--on-surface-variant);
+      border-color: var(--on-surface-variant);
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-container);
+      border-color: var(--on-surface);
+    }
+    .btn-accent {
+      background: var(--tertiary);
+      border-color: var(--tertiary);
+      color: var(--on-primary);
+    }
+    .btn-accent:hover:not(:disabled) {
+      background: var(--on-surface);
+      border-color: var(--on-surface);
+    }
+
+    .tab-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .tab-chip {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-chip:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .tab-chip[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    /* Tables (no vertical lines, no zebra fills) */
+    .figure-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.figure-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    table.figure-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+      border-bottom: var(--ink-rule);
+    }
+    table.figure-table td {
+      padding: var(--space-md) var(--space-md) var(--space-md) 0;
+      border-bottom: var(--hairline);
+      vertical-align: top;
+    }
+    table.figure-table th.num,
+    table.figure-table td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      padding-right: 0;
+    }
+
+    /* Side-by-side comparison grid */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-xl);
+      padding-top: var(--space-md);
+      border-top: var(--ink-rule);
+    }
+    .compare-col {
+      padding-left: var(--space-md);
+      border-left: 3px solid var(--data-context);
+    }
+    .compare-col.is-story {
+      border-left-color: var(--data-1);
+    }
+    .compare-col.is-compare {
+      border-left-color: var(--data-2);
+    }
+    .compare-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: var(--space-xs);
+    }
+    .compare-tag.is-story { color: var(--tertiary); }
+    .compare-tag.is-compare { color: var(--secondary); }
+
+    /* Oak stage step strip */
+    .stage-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .stage-btn {
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-top: 3px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      min-height: 44px;
+      transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .stage-btn:hover {
+      background: var(--surface-container-low);
+    }
+    .stage-btn[aria-pressed="true"] {
+      border-top-color: var(--data-1);
+      border-color: var(--on-surface);
+      background: var(--surface-container-low);
+    }
+    .stage-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: block;
+    }
+    .stage-name {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--on-surface);
+      display: block;
+    }
+
+    /* Identity Vote Ledger */
+    .vote-meter-wrap {
+      padding: var(--space-md) 0;
+      border-top: var(--ink-rule);
+      border-bottom: var(--hairline);
+    }
+    .vote-track {
+      height: 16px;
+      background: var(--surface-container-high);
+      position: relative;
+      margin: var(--space-md) 0 var(--space-sm);
+    }
+    .vote-fill {
+      height: 100%;
+      background: var(--data-1);
+      width: 0%;
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .vote-threshold-mark {
+      position: absolute;
+      top: -6px;
+      bottom: -6px;
+      left: 65%;
+      width: 2px;
+      background: var(--on-surface);
+    }
+    .vote-threshold-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .vote-log-list {
+      list-style: none;
+      margin: var(--space-md) 0 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .vote-log-item {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      padding: 2px var(--space-sm);
+      border-radius: var(--rounded);
+    }
+
+    /* System Architect summary sheet */
+    .blueprint-sheet {
+      border-top: 2px solid var(--on-surface);
+      border-bottom: var(--ink-rule);
+      padding: var(--space-lg) 0;
+      margin-top: var(--space-md);
+    }
+    .blueprint-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .blueprint-item-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .blueprint-item-val {
+      font-family: var(--font-body);
+      font-size: 1.0625rem;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    /* Status inline feedback */
+    .inline-status {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--positive);
+      min-height: 1.4em;
+      margin-top: var(--space-xs);
+    }
+    .inline-status.is-error {
+      color: var(--error);
+    }
+
+    /* Footer / Sources */
+    .article-footer {
+      padding-top: var(--space-xl);
+      border-top: var(--ink-rule);
+      margin-top: var(--space-xl);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Scroll reveal */
+    .reveal-item {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+    }
+    .reveal-item.is-hidden {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+
+    /* Container and mobile breakpoints */
+    @container (max-width: 520px) {
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-lg) var(--space-md) var(--space-2xl);
+      }
+      .stage-strip {
+        grid-template-columns: 1fr 1fr;
+      }
+      .compare-grid {
+        gap: var(--space-lg);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HEADER / MASTHEAD -->
+    <header class="article-header">
+      <p class="kicker">Esai Interaktif · Ilmu Perilaku &amp; Kebiasaan</p>
+      <h1 class="display-title">Waktu Adalah Pengali: Mengapa Sistem Harian Mengalahkan Target</h1>
+      <p class="deck">
+        Perbedaan antara kebiasaan baik dan buruk nyaris tak terlihat hari ini. Namun dalam dua hingga sepuluh tahun, waktu memperbesar setiap pilihan kecil hingga membentuk siapa diri Anda—berdasarkan paparan James Clear.
+      </p>
+      <div class="meta-strip">
+        <span>Disusun dari: James Clear — “The Only 34 Minutes You Need To Master Your Habits” (Aerondight)</span>
+        <span>Bahasa: Indonesia</span>
+      </div>
+      <nav class="chapter-nav" aria-label="Navigasi bagian esai">
+        <span class="chapter-nav-label">Bagian:</span>
+        <button type="button" class="chapter-link" onclick="scrollToSection('bagian-lintasan')">1. Lintasan 1%</button>
+        <button type="button" class="chapter-link" onclick="scrollToSection('bagian-sistem')">2. Sistem vs. Target</button>
+        <button type="button" class="chapter-link" onclick="scrollToSection('bagian-identitas')">3. Suara Identitas</button>
+        <button type="button" class="chapter-link" onclick="scrollToSection('bagian-2menit')">4. Aturan 2 Menit</button>
+        <button type="button" class="chapter-link" onclick="scrollToSection('bagian-lingkungan')">5. Gravitasi Lingkungan</button>
+        <button type="button" class="chapter-link" onclick="scrollToSection('bagian-willow')">6. Lentur Seperti Willow</button>
+        <button type="button" class="chapter-link" onclick="scrollToSection('bagian-arsitek')">7. Rancangan 1 Jam</button>
+      </nav>
+    </header>
+
+    <!-- BAGIAN 1: LINTASAN VS POSISI & EFEK TERTUNDA -->
+    <section id="bagian-lintasan" class="story-section reveal-item">
+      <div class="prose-col">
+        <p class="section-kicker">Bagian 01 · Efek Majemuk yang Tertunda</p>
+        <h2 class="section-heading">Perubahan kecil nyaris nol di hari pertama, lalu meledak seiring waktu</h2>
+        <p>
+          Apa bedanya memilih makan siang sehat atau tidak sehat hari ini? Nyaris tidak ada—tubuh Anda di cermin malam nanti terlihat sama, angka timbangan pun tidak bergeser. Apa bedanya membaca 10 menit hari ini dibandingkan tidak membaca sama sekali? Anda belum menjadi jenius dalam semalam.
+        </p>
+        <p>
+          Namun waktu selalu memperbesar apa pun yang Anda berikan kepadanya. Jika Anda memiliki <span class="hl-1">kebiasaan 1% lebih baik setiap hari</span>, waktu berubah menjadi sekutu yang menempatkan Anda di posisi lebih kuat. Sebaliknya, jika Anda membiarkan <span class="hl-2">kebiasaan 1% lebih buruk setiap hari</span>, waktu menjadi musuh yang perlahan menggali lubang lebih dalam. Karena hasilnya tertunda, orang mudah meremehkan keputusan kecil harian—lalu frustrasi ketika memantau posisi saat ini seperti saldo bank atau angka timbangan.
+        </p>
+        <p>
+          Alih-alih cemas soal posisi hari ini, periksa <strong>lintasan Anda saat ini</strong>: apakah panahnya menunjuk ke atas dan ke kanan, atau justru mendatar? Uji langsung seberapa lambat perbedaannya muncul di awal dan seberapa tajam jaraknya melebar pada simulasi kurva majemuk berikut.
+        </p>
+      </div>
+
+      <div class="figure-block">
+        <div class="chart-header">
+          <h3 class="chart-title">Simulasi lintasan harian majemuk: Efek tertunda pada fase awal</h3>
+          <p class="chart-sub" id="compound-sub">Indeks kapasitas relatif (Hari 0 = 1,00) · Rentang: 365 hari · Laju perubahan: ±1,0% per hari</p>
+        </div>
+
+        <div class="control-panel">
+          <div class="controls-grid">
+            <div class="control-field">
+              <label for="slider-days">
+                <span>Rentang Waktu</span>
+                <span class="control-val" id="val-days">365 hari (1 tahun)</span>
+              </label>
+              <input type="range" id="slider-days" min="30" max="1095" step="5" value="365" oninput="onCompoundDaysChange(this.value)">
+            </div>
+            <div class="control-field">
+              <label for="slider-rate">
+                <span>Perubahan Harian (%)</span>
+                <span class="control-val" id="val-rate">1,0% / hari</span>
+              </label>
+              <input type="range" id="slider-rate" min="0.2" max="1.5" step="0.1" value="1.0" oninput="onCompoundRateChange(this.value)">
+            </div>
+            <div class="control-field">
+              <label for="preset-horizon"><span>Titik Waktu Cepat</span></label>
+              <div class="tab-group" id="preset-horizon">
+                <button type="button" class="tab-chip" data-days="30" aria-pressed="false" onclick="setCompoundHorizon(30)">30 Hari</button>
+                <button type="button" class="tab-chip" data-days="180" aria-pressed="false" onclick="setCompoundHorizon(180)">6 Bulan</button>
+                <button type="button" class="tab-chip" data-days="365" aria-pressed="true" onclick="setCompoundHorizon(365)">1 Tahun</button>
+                <button type="button" class="tab-chip" data-days="1095" aria-pressed="false" onclick="setCompoundHorizon(1095)">3 Tahun</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-canvas-wrap" style="min-height: 310px;">
+          <svg id="chart-compound" class="figure-svg" viewBox="0 0 840 310" role="img" aria-label="Grafik perbandingan lintasan kebiasaan baik 1 persen versus buruk 1 persen"></svg>
+        </div>
+
+        <div class="stats-row" aria-live="polite">
+          <div class="stat">
+            <div class="stat-label">Posisi Akhir Kebiasaan Baik</div>
+            <div class="figure-value" id="stat-good-val">37,78×</div>
+            <div class="stat-delta" id="stat-good-delta">+3.678% dari titik awal</div>
+            <div class="stat-bar"><span id="stat-good-bar" style="width: 85%;"></span></div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Posisi Akhir Kebiasaan Buruk</div>
+            <div class="figure-value" id="stat-bad-val">0,03×</div>
+            <div class="stat-delta is-compare" id="stat-bad-delta">−97,4% dari titik awal</div>
+            <div class="stat-bar"><span class="is-compare" id="stat-bad-bar" style="width: 3%;"></span></div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Selisih pada Hari ke-30 (Fase Senyap)</div>
+            <div class="figure-value" id="stat-day30-val">0,61×</div>
+            <div class="stat-delta is-neutral" id="stat-day30-delta">Baik 1,35× vs. Buruk 0,74×</div>
+            <div class="stat-bar"><span class="is-positive" id="stat-day30-bar" style="width: 15%;"></span></div>
+          </div>
+        </div>
+
+        <p class="source">Model matematis: (1 + r)^t vs. (1 − r)^t berdasarkan konsep lintasan 1% James Clear.</p>
+      </div>
+    </section>
+
+    <!-- BAGIAN 2: SISTEM VS TARGET & POHON EK -->
+    <section id="bagian-sistem" class="story-section reveal-item">
+      <div class="prose-col">
+        <p class="section-kicker">Bagian 02 · Arsitektur Kemajuan</p>
+        <h2 class="section-heading">Kita tidak naik ke level target kita; kita turun ke level sistem kita</h2>
+        <p>
+          Target adalah hasil akhir yang ingin Anda raih, sedangkan sistem adalah kumpulan kebiasaan harian untuk menuju ke sana. Jika terjadi jarak antara target yang Anda inginkan dan kebiasaan yang Anda jalankan setiap hari, <strong>kebiasaan harian akan selalu menang</strong>. Kebiasaan Anda saat ini sesungguhnya dirancang sempurna untuk menghasilkan kondisi hidup Anda sekarang.
+        </p>
+        <p>
+          Keberuntungan dan faktor acak memang memengaruhi hidup, tetapi keduanya berada di luar kendali. Kebiasaan sepenuhnya berada di tangan Anda. Menetapkan target berguna untuk memberi arah—terutama agar satu tim mendayung ke arah yang sama—tetapi setelah arah ditetapkan, letakkan target itu di rak dan curahkan hampir seluruh tenaga Anda untuk memperbaiki sistem.
+        </p>
+
+        <blockquote class="editorial-quote">
+          “Target paling cocok bagi orang yang hanya peduli pada kemenangan sekali. Sistem adalah untuk orang yang ingin menang berulang kali.”
+          <cite>— James Clear, dalam transkrip Aerondight</cite>
+        </blockquote>
+      </div>
+
+      <div class="figure-block">
+        <div class="chart-header">
+          <h3 class="chart-title">Empat celah pola pikir: Mengapa target saja tidak pernah menjadi pembeda</h3>
+          <p class="chart-sub">Pilih skenario kasus untuk membandingkan pendekatan berbasis target vs. berbasis sistem harian</p>
+        </div>
+
+        <div class="tab-group" id="goal-scenario-tabs" style="margin-bottom: var(--space-md);">
+          <button type="button" class="tab-chip" aria-pressed="true" onclick="selectGoalScenario(0)">Pekerjaan &amp; Olimpiade</button>
+          <button type="button" class="tab-chip" aria-pressed="false" onclick="selectGoalScenario(1)">Menulis Buku &amp; Karya</button>
+          <button type="button" class="tab-chip" aria-pressed="false" onclick="selectGoalScenario(2)">Kebahagiaan &amp; Timbangan</button>
+          <button type="button" class="tab-chip" aria-pressed="false" onclick="selectGoalScenario(3)">Proyek Bisnis Baru</button>
+        </div>
+
+        <div class="compare-grid" id="goal-compare-box">
+          <div class="compare-col is-compare">
+            <div class="compare-tag is-compare">Jebakan Pola Pikir Target</div>
+            <h4 class="chart-title" id="goal-trap-title">100 pelamar menginginkan kursi yang sama</h4>
+            <p id="goal-trap-desc">
+              Setiap kandidat melamar dengan target diterima, dan setiap atlet Olimpiade berlatih dengan target medali emas. Karena pemenang dan 99 orang yang kalah memiliki target yang persis sama, target bukan faktor yang menentukan hasil.
+            </p>
+          </div>
+          <div class="compare-col is-story">
+            <div class="compare-tag is-story">Keunggulan Sistem Harian</div>
+            <h4 class="chart-title" id="system-edge-title">Ritme latihan dan persiapan yang terukur</h4>
+            <p id="system-edge-desc">
+              Pembedanya adalah koleksi kebiasaan harian yang terakumulasi sebelum hari penilaian tiba. Sistem yang berjalan konsisten menempatkan Anda di posisi terkuat untuk menang berulang kali, bukan sekadar berharap pada satu momen.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="prose-col">
+        <h3 class="subhead">Bolehkah merasa puas sekaligus tetap terdorong maju?</h3>
+        <p>
+          Selama bertahun-tahun James Clear bergulat dengan pertanyaan ini: haruskah seseorang merasa tidak puas agar tetap berambisi? Jawabannya ia temukan lewat perjalanan sebutir biji ek yang jatuh dari pohon, berakar menjadi tunas, lalu anakan pohon, hingga menjadi pohon ek dewasa.
+        </p>
+        <p>
+          Saat masih berupa biji ek, ia tidak mengkritik dirinya karena belum menjadi tunas. Saat menjadi pohon muda, tidak ada yang mencelanya karena belum dewasa. Ia sempurna di setiap tahapannya, tetapi tetap bertumbuh sepanjang waktu—karena memang itulah yang <strong>terkode dalam dirinya untuk dilakukan</strong>. Ketika Anda berada pada jalur yang selaras dengan kekuatan Anda, Anda bisa menikmati tahap saat ini tanpa berhenti bertumbuh.
+        </p>
+
+        <div class="stage-strip" role="group" aria-label="Tahapan pertumbuhan pohon ek">
+          <button type="button" class="stage-btn" aria-pressed="true" onclick="selectOakStage(0)">
+            <span class="stage-num">TAHAP 01</span>
+            <span class="stage-name">Biji Ek</span>
+          </button>
+          <button type="button" class="stage-btn" aria-pressed="false" onclick="selectOakStage(1)">
+            <span class="stage-num">TAHAP 02</span>
+            <span class="stage-name">Tunas Awal</span>
+          </button>
+          <button type="button" class="stage-btn" aria-pressed="false" onclick="selectOakStage(2)">
+            <span class="stage-num">TAHAP 03</span>
+            <span class="stage-name">Anakan Pohon</span>
+          </button>
+          <button type="button" class="stage-btn" aria-pressed="false" onclick="selectOakStage(3)">
+            <span class="stage-num">TAHAP 04</span>
+            <span class="stage-name">Pohon Ek Dewasa</span>
+          </button>
+        </div>
+        <div class="control-panel" style="margin-top: var(--space-sm);">
+          <p id="oak-stage-copy" style="margin: 0;">
+            <strong>Tahap Biji Ek (Mulai Kecil):</strong> Tidak ada yang salah dengan posisi awal Anda hari ini. Seperti biji ek yang baru menyentuh tanah, tugas Anda bukan membandingkan diri dengan pohon besar, melainkan membangun akar kebiasaan pertama.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAGIAN 3: IDENTITAS & PEMUNGUTAN SUARA -->
+    <section id="bagian-identitas" class="story-section reveal-item">
+      <div class="prose-col">
+        <p class="section-kicker">Bagian 03 · Kebiasaan Berbasis Identitas</p>
+        <h2 class="section-heading">Setiap tindakan kecil adalah suara untuk tipe pribadi yang ingin Anda wujudkan</h2>
+        <p>
+          Kebanyakan orang memulai dengan pertanyaan <em>“Apa yang ingin saya capai?”</em>. Pertanyaan yang jauh lebih kuat adalah: <strong>“Saya ingin menjadi orang seperti apa?”</strong>. Alih-alih berpura-pura yakin sebelum bertindak (<em>fake it till you make it</em>), biarkan perilaku memimpin keyakinan. Hubungan perilaku dan keyakinan bersifat dua arah.
+        </p>
+        <p>
+          Melakukan satu kali <em>push-up</em> tidak mengubah bentuk tubuh Anda, tetapi tindakan itu menyumbangkan satu suara untuk identitas: <em>“Saya tipe orang yang tidak melewatkan latihan.”</em> Menulis satu kalimat tidak menyelesaikan novel, tetapi memberi suara bagi identitas penulis. Jika Anda melempar bola basket 5 menit setiap hari selama 3 bulan, 6 bulan, atau setahun, Anda akan melampaui ambang batas tak terlihat hingga akhirnya mengakui bahwa basket adalah bagian dari diri Anda.
+        </p>
+        <p>
+          Lihat perbedaannya pada dua orang yang menolak sebatang rokok: orang pertama berkata, <em>“Terima kasih, saya sedang berusaha tidak merokok”</em>—ia masih melihat dirinya sebagai perokok yang sedang menahan diri. Orang kedua berkata, <em>“Terima kasih, saya bukan perokok.”</em> Sekali identitas terbentuk, Anda akan berjuang mempertahankannya—karena kebiasaan sejati bukan garis finis 30 hari, melainkan gaya hidup yang terus dijalani.
+        </p>
+      </div>
+
+      <div class="figure-block">
+        <div class="chart-header">
+          <h3 class="chart-title">Mesin pemungutan suara identitas: Kumpulkan bukti nyata melalui aksi mikro</h3>
+          <p class="chart-sub">Pilih identitas, lalu berikan suara harian kecil hingga melampaui ambang batas keyakinan diri (20 suara bukti)</p>
+        </div>
+
+        <div class="control-panel">
+          <div class="controls-grid">
+            <div class="control-field">
+              <label for="select-identity"><span>Identitas yang Ingin Dibangun</span></label>
+              <select id="select-identity" onchange="changeIdentityPreset(this.value)">
+                <option value="olahraga">Orang yang rutin bergerak &amp; berolahraga</option>
+                <option value="penulis">Seorang penulis yang berkarya tiap hari</option>
+                <option value="pembelajar">Pembelajar yang selalu tidur lebih cerdas</option>
+                <option value="pemimpin">Pemimpin yang peduli pada timnya</option>
+                <option value="bebasrokok">Orang yang bukan perokok</option>
+              </select>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-accent" id="btn-cast-vote" onclick="castIdentityVote(1)">+1 Suara Tindakan Mikro</button>
+              <button type="button" class="btn btn-secondary" onclick="castIdentityVote(5)">+5 Hari Beruntun</button>
+              <button type="button" class="btn btn-secondary" onclick="resetIdentityVotes()">Ulangi</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="vote-meter-wrap" aria-live="polite">
+          <div class="vote-threshold-label">
+            <span id="vote-status-text">Status: Tahap Awal (“Sedang mencoba membangun kebiasaan”)</span>
+            <span class="control-val" id="vote-count-label">0 / 20 suara bukti</span>
+          </div>
+          <div class="vote-track" role="progressbar" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0" id="vote-progressbar">
+            <div class="vote-fill" id="vote-fill"></div>
+            <div class="vote-threshold-mark" title="Ambang batas identitas (13 suara)"></div>
+          </div>
+          <div class="vote-threshold-label" style="color: var(--on-surface-variant);">
+            <span>Hari 1: Merasa ragu</span>
+            <span>Ambang Batas Tak Terlihat (65%)</span>
+            <span>Identitas Terbentuk</span>
+          </div>
+          <ul class="vote-log-list" id="vote-log-list">
+            <li class="vote-log-item">Belum ada suara bukti tercatat — klik tombol di atas untuk memulai aksi pertama.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAGIAN 4: ATURAN 2 MENIT, MENYENANGKAN & KURANGI CAKUPAN -->
+    <section id="bagian-2menit" class="story-section reveal-item">
+      <div class="prose-col">
+        <p class="section-kicker">Bagian 04 · Prinsip Tunggal Terpenting</p>
+        <h2 class="section-heading">Skalakan menjadi dua menit, pertahankan jadwal, dan jangan pernah mencetak angka nol</h2>
+        <p>
+          Jika ada satu prinsip terpenting dalam membangun kebiasaan, prinsip itu adalah: <strong>buat menjadi mudah</strong>. Orang ambisius sering bertanya, <em>“Apa yang bisa saya lakukan di hari terbaik saya?”</em> dan merancang 6–7 target sempurna sekaligus—lalu runtuh pada hari ketiga ketika lelah atau sibuk. Pertanyaan yang lebih tepat adalah: <strong>“Apa yang tetap bisa saya lakukan di hari terburuk saya?”</strong>
+        </p>
+        <p>
+          Dalam <em>Atomic Habits</em>, ada kisah nyata tentang Mitch. Selama 6 minggu pertama pergi ke pusat kebugaran, ia membuat aturan ketat untuk dirinya sendiri: <strong>tidak boleh berada di gym lebih dari 5 menit</strong>. Ia berkendara ke gym, turun, melakukan setengah latihan, lalu langsung pulang. Kedengarannya konyol? Tidak juga. Mitch sedang menguasai <em>seni hadir</em>—menjadi tipe orang yang pergi ke gym 4 kali seminggu. Seperti kata Ed Latimore, <em>“Beban terberat di gym adalah pintu depan.”</em>
+        </p>
+        <p>
+          Kebiasaan harus terbentuk terlebih dahulu sebelum dapat ditingkatkan. Motivasi bukan syarat untuk memulai; motivasi muncul <strong>setelah</strong> Anda memulai dan mulai menampilkan kemampuan (<em>confidence is displayed ability</em>). Dan jika ingin bertahan lama, carilah versi yang paling menyenangkan (<em>“Grit is fit”</em> — David Epstein): orang yang menikmati aktivitasnya jauh lebih sulit menyerah saat keadaan menjadi sulit.
+        </p>
+      </div>
+
+      <div class="figure-block">
+        <div class="chart-header">
+          <h3 class="chart-title">Konverter Aturan 2 Menit &amp; Rencana Hari Buruk</h3>
+          <p class="chart-sub">Pilih kebiasaan sasaran atau masukkan milik Anda untuk melihat bagaimana cakupan diperkecil agar jadwal tetap terjaga</p>
+        </div>
+
+        <div class="control-panel">
+          <div class="controls-grid">
+            <div class="control-field">
+              <label for="select-habit-scope"><span>Pilih Contoh Kebiasaan</span></label>
+              <select id="select-habit-scope" onchange="renderScopeTable(this.value)">
+                <option value="baca">Membaca 30 buku per tahun</option>
+                <option value="olahraga">Berolahraga 60 menit di gym</option>
+                <option value="menulis">Menulis artikel atau jurnal 30 menit</option>
+                <option value="yoga">Berlatih yoga 4 hari seminggu</option>
+                <option value="meditasi">Meditasi dan ketenangan pikiran</option>
+              </select>
+            </div>
+            <div class="control-field">
+              <label for="toggle-day-mode"><span>Kondisi Hari Ini</span></label>
+              <div class="tab-group" id="toggle-day-mode">
+                <button type="button" class="tab-chip" aria-pressed="true" onclick="setDayCondition('bad')">Hari Buruk / Hujan / Sibuk</button>
+                <button type="button" class="tab-chip" aria-pressed="false" onclick="setDayCondition('good')">Hari Optimal</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="figure-table-wrap">
+          <table class="figure-table">
+            <thead>
+              <tr>
+                <th>Dimensi Sistem</th>
+                <th id="scope-col-header">Strategi Hari Buruk (Cegah Skor 0)</th>
+                <th class="num">Durasi Minimum</th>
+              </tr>
+            </thead>
+            <tbody id="scope-table-body"></tbody>
+          </table>
+        </div>
+        <p class="source" id="scope-fun-note">Opsi versi menyenangkan: Jelajahi variasi aktivitas yang membuat Anda paling antusias sehingga lebih tahan bertahan.</p>
+      </div>
+    </section>
+
+    <!-- BAGIAN 5: LINGKUNGAN SEBAGAI GRAVITASI & BIAYA WAKTU -->
+    <section id="bagian-lingkungan" class="story-section reveal-item">
+      <div class="prose-col">
+        <p class="section-kicker">Bagian 05 · Gravitasi Fisik &amp; Sosial</p>
+        <h2 class="section-heading">Jarak 30 detik cukup untuk mematahkan kebiasaan mengecek ponsel tiap tiga menit</h2>
+        <p>
+          Masuklah ke ruangan tempat Anda paling banyak menghabiskan waktu—kantor, ruang tamu, kamar tidur—dan amati: perilaku apa yang paling mudah dan paling jelas terlihat di sana? Lingkungan fisik bekerja seperti <strong>gravitasi</strong> yang terus menarik Anda menuju jalur dengan hambatan paling kecil.
+        </p>
+        <p>
+          James Clear mempraktikkan trik sederhana setiap pagi pukul 09.00 hingga 11.00: ia meletakkan ponselnya di ruangan lain di ujung koridor. Ketika ponsel ada di sampingnya, ia mengeceknya setiap 3 menit. Ketika diletakkan di ruangan lain—yang sebenarnya hanya berjarak 30 detik berjalan kaki—ia tidak pernah beranjak mengambilnya. Cukup dengan menambahkan sedikit gesekan (<em>friction</em>), kebiasaan impulsif langsung mengerem dirinya sendiri.
+        </p>
+        <p>
+          Hal yang sama berlaku pada gravitasi sosial dan jeda imbalan: di hampir semua kelompok, dorongan untuk diterima sering mengalahkan dorongan untuk berkembang. Maka bergabunglah dengan komunitas di mana kebiasaan baik yang Anda dambakan adalah hal biasa. Selain itu, ingat asimetri waktu: <span class="hl-1">biaya kebiasaan baik dibayar sekarang</span> (hasilnya baru terasa bertahun-tahun kemudian), sedangkan <span class="hl-2">biaya kebiasaan buruk dibayar di masa depan</span> (nikmatnya langsung terasa saat ini, seperti donat, gim video, atau rokok).
+        </p>
+      </div>
+
+      <div class="figure-block">
+        <div class="chart-header">
+          <h3 class="chart-title">Pengaruh gesekan jarak terhadap frekuensi dorongan impulsif</h3>
+          <p class="chart-sub">Simulasi probabilitas memeriksa ponsel selama jam kerja fokus (09.00–11.00) berdasarkan jarak fisik</p>
+        </div>
+
+        <div class="control-panel">
+          <div class="controls-grid">
+            <div class="control-field">
+              <label for="slider-friction">
+                <span>Jarak &amp; Waktu Jangkau Ponsel</span>
+                <span class="control-val" id="val-friction">30 detik (ruangan lain)</span>
+              </label>
+              <input type="range" id="slider-friction" min="0" max="60" step="5" value="30" oninput="onFrictionChange(this.value)">
+            </div>
+            <div class="control-field">
+              <label for="friction-presets"><span>Skenario Ruangan</span></label>
+              <div class="tab-group" id="friction-presets">
+                <button type="button" class="tab-chip" data-sec="0" aria-pressed="false" onclick="setFrictionPreset(0)">Di Samping Tangan (0 dtk)</button>
+                <button type="button" class="tab-chip" data-sec="15" aria-pressed="false" onclick="setFrictionPreset(15)">Di Dalam Tas (15 dtk)</button>
+                <button type="button" class="tab-chip" data-sec="30" aria-pressed="true" onclick="setFrictionPreset(30)">Ujung Koridor (30 dtk)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-canvas-wrap" style="min-height: 260px;">
+          <svg id="chart-friction" class="figure-svg" viewBox="0 0 840 260" role="img" aria-label="Grafik penurunan dorongan impulsif seiring bertambahnya jarak gesekan"></svg>
+        </div>
+
+        <div class="stats-row" aria-live="polite">
+          <div class="stat">
+            <div class="stat-label">Estimasi Cek dalam 2 Jam</div>
+            <div class="figure-value" id="stat-checks-val">2×</div>
+            <div class="stat-delta" id="stat-checks-delta">Turun drastis dari 40× jika di meja</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Menit Fokus Terlindungi</div>
+            <div class="figure-value" id="stat-focus-val">116 mnt</div>
+            <div class="stat-delta is-neutral" id="stat-focus-delta">Dari 120 menit kerja pagi</div>
+            <div class="stat-bar"><span id="stat-focus-bar" style="width: 97%;"></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAGIAN 6: KONSISTENSI VS INTENSITAS & POHON WILLOW -->
+    <section id="bagian-willow" class="story-section reveal-item">
+      <div class="prose-col">
+        <p class="section-kicker">Bagian 06 · Ketahanan Terhadap Gangguan</p>
+        <h2 class="section-heading">Intensitas membuat cerita yang memukau; konsistensi memperbesar kemampuan</h2>
+        <p>
+          Orang kerap terpikat pada cerita berintensitas tinggi: lari maraton, retret meditasi sunyi selama seminggu, atau menulis buku terlaris dalam sekejap. Padahal, <strong>konsistensi memperbesar kemampuan</strong> (<em>consistency enlarges ability</em>). Meditasi 5 menit setiap hari atau lari 3 kali seminggu membangun kapasitas yang suatu hari kelak membuka peluang melakukan hal yang jauh lebih besar.
+        </p>
+        <p>
+          Ketangguhan mental sejati sering disalahartikan sebagai memaksakan kehendak secara kaku apa pun kondisinya. Padahal dalam hidup nyata, ketangguhan justru berarti <strong>kelenturan dan adaptabilitas</strong>. Saat badai menerjang, <span class="hl-2">pohon ek yang kaku melawan angin lalu patah</span>, sedangkan <span class="hl-1">pohon willow membengkok mengikuti badai dan bertahan hidup</span>.
+        </p>
+        <p>
+          Para atlet dan pelaku papan atas bukannya tidak pernah terpeleset; mereka hanya sangat cepat kembali ke jalur. Rahasia menang adalah belajar cara kalah dan bangkit dengan cepat—seperti pengalaman James Clear di bisbol (mulai dari duduk di teras belakang bersama ayahnya merayakan pencapaian kecil setiap akhir musim tanpa menutup mata dari realitas, hingga berani menanggung risiko gagal di masa kuliah dan merintis usaha selama 7 tahun dari modal waktu semata). Jika Anda bangkit cepat, satu hari yang terlewat hanyalah titik kecil pada grafik tahunan.
+        </p>
+      </div>
+
+      <div class="figure-block">
+        <div class="chart-header">
+          <h3 class="chart-title">Simulasi satu tahun: Pohon Ek yang kaku vs. Pohon Willow yang lentur</h3>
+          <p class="chart-sub">Bandingkan skor akumulasi tahunan ketika gangguan (sakit, hujan, jadwal padat) terjadi di tengah jalan</p>
+        </div>
+
+        <div class="control-panel">
+          <div class="controls-grid">
+            <div class="control-field">
+              <label for="slider-recovery">
+                <span>Kecepatan Bangkit Setelah Tergelincir</span>
+                <span class="control-val" id="val-recovery">2 hari kembali ke jalur</span>
+              </label>
+              <input type="range" id="slider-recovery" min="1" max="30" step="1" value="2" oninput="onRecoveryChange(this.value)">
+            </div>
+            <div class="control-field">
+              <label for="slider-storms">
+                <span>Jumlah Badai / Gangguan dalam Setahun</span>
+                <span class="control-val" id="val-storms">6 gangguan</span>
+              </label>
+              <input type="range" id="slider-storms" min="1" max="12" step="1" value="6" oninput="onStormsChange(this.value)">
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-canvas-wrap" style="min-height: 290px;">
+          <svg id="chart-willow" class="figure-svg" viewBox="0 0 840 290" role="img" aria-label="Grafik perbandingan ketahanan tahunan Pohon Willow versus Pohon Ek"></svg>
+        </div>
+
+        <div class="stats-row" aria-live="polite">
+          <div class="stat">
+            <div class="stat-label">Skor Konsistensi Willow (Lentur)</div>
+            <div class="figure-value" id="stat-willow-val">341 hari aktif</div>
+            <div class="stat-delta" id="stat-willow-delta">93% hari dalam setahun terisi</div>
+            <div class="stat-bar"><span id="stat-willow-bar" style="width: 93%;"></span></div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Skor Intensitas Ek (Kaku)</div>
+            <div class="figure-value" id="stat-oak-val">48 hari aktif</div>
+            <div class="stat-delta is-compare" id="stat-oak-delta">Berhenti total setelah gangguan ke-2</div>
+            <div class="stat-bar"><span class="is-compare" id="stat-oak-bar" style="width: 13%;"></span></div>
+          </div>
+        </div>
+        <p class="source">Ilustrasi metafora pohon ek vs. willow dan prinsip “reclaiming a habit fast” dari James Clear.</p>
+      </div>
+    </section>
+
+    <!-- BAGIAN 7: DUA RENTANG WAKTU (10 TAHUN & 1 JAM) + ARSITEK SISTEM -->
+    <section id="bagian-arsitek" class="story-section reveal-item">
+      <div class="prose-col">
+        <p class="section-kicker">Bagian 07 · Dari 10 Tahun ke 1 Jam Berikutnya</p>
+        <h2 class="section-heading">Skalakan pertanyaan hidup besar menjadi tindakan 1 jam hari ini</h2>
+        <p>
+          Pertanyaan besar seperti <em>“Bagaimana cara menjalani hidup yang bermakna?”</em> atau <em>“Bagaimana menemukan tujuan hidup saya?”</em> sering terasa terlalu luas dan melumpuhkan. Menurut James Clear, dua rentang waktu terpenting dalam hidup adalah <strong>10 tahun</strong> dan <strong>1 jam</strong>.
+        </p>
+        <p>
+          Sepuluh tahun melambangkan hal-hal besar yang benar-benar penting—membangun usaha yang membanggakan, membesarkan keluarga yang sehat, berada dalam kondisi fisik terbaik, atau berkontribusi pada misi sosial. Namun Anda tidak perlu menunggu 10 tahun penuh untuk melihat hasilnya: jika Anda mampu meluangkan <strong>1 jam hari ini</strong> untuk mengerjakan sesuatu yang kelak berbuah dalam satu dekade, dalam 2 hingga 4 tahun saja akumulasinya sudah terasa luar biasa. Skala kehidupan yang lebih mudah dipecahkan adalah: <em>bagaimana menjalani hari ini dengan baik, atau membuat satu jam berikutnya sebaik mungkin?</em>
+        </p>
+        <p>
+          Sebelum menutup bacaan ini, rancang satu sistem sederhana milik Anda sendiri di bawah ini. Perubahan Anda tersimpan otomatis selama sesi ini dan dapat diunduh sebagai catatan teks.
+        </p>
+      </div>
+
+      <div class="figure-block">
+        <div class="chart-header">
+          <h3 class="chart-title">Arsitek Sistem Kebiasaan Pribadi</h3>
+          <p class="chart-sub">Terjemahkan visi 10 tahun menjadi identitas, aturan 2 menit, penyesuaian ruangan, dan blok 1 jam hari ini</p>
+        </div>
+
+        <div class="control-panel">
+          <div class="controls-grid">
+            <div class="control-field">
+              <label for="input-user-identity"><span>1. Identitas yang Dipilih</span></label>
+              <input type="text" id="input-user-identity" placeholder="Misal: Penulis yang konsisten tiap pagi" oninput="updateBlueprint()">
+            </div>
+            <div class="control-field">
+              <label for="input-user-2min"><span>2. Versi 2 Menit (Hari Buruk)</span></label>
+              <input type="text" id="input-user-2min" placeholder="Misal: Buka dokumen &amp; tulis 1 kalimat" oninput="updateBlueprint()">
+            </div>
+            <div class="control-field">
+              <label for="input-user-friction"><span>3. Penyesuaian Lingkungan</span></label>
+              <input type="text" id="input-user-friction" placeholder="Misal: Letakkan ponsel di ruangan lain jam 09–11" oninput="updateBlueprint()">
+            </div>
+            <div class="control-field">
+              <label for="input-user-1hr"><span>4. Investasi 1 Jam Hari Ini (Untuk 10 Tahun)</span></label>
+              <input type="text" id="input-user-1hr" placeholder="Misal: Draf bab pertama tanpa distraksi" oninput="updateBlueprint()">
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-top: var(--space-md);">
+            <button type="button" class="btn" onclick="downloadBlueprint()">Unduh Rancangan (.txt)</button>
+            <button type="button" class="btn btn-secondary" onclick="loadSampleBlueprint()">Isi Contoh Referensi</button>
+            <button type="button" class="btn btn-secondary" id="btn-reset-blueprint" onclick="resetBlueprint(this)">Bersihkan Isian</button>
+          </div>
+          <div class="inline-status" id="blueprint-status" aria-live="polite"></div>
+        </div>
+
+        <div class="blueprint-sheet" id="blueprint-preview">
+          <div class="blueprint-grid">
+            <div>
+              <div class="blueprint-item-label">Identitas Sasaran</div>
+              <p class="blueprint-item-val" id="bp-out-identity">Belum diisi — tuliskan tipe orang yang ingin Anda perkuat.</p>
+            </div>
+            <div>
+              <div class="blueprint-item-label">Jaring Pengaman 2 Menit</div>
+              <p class="blueprint-item-val" id="bp-out-2min">Belum diisi — tetapkan aksi terkecil saat hari sedang lelah.</p>
+            </div>
+            <div>
+              <div class="blueprint-item-label">Gravitasi Ruangan</div>
+              <p class="blueprint-item-val" id="bp-out-friction">Belum diisi — tambah gesekan untuk distraksi atau permudah aksi baik.</p>
+            </div>
+            <div>
+              <div class="blueprint-item-label">Blok Fokus 1 Jam Hari Ini</div>
+              <p class="blueprint-item-val" id="bp-out-1hr">Belum diisi — satu langkah yang membayar hasil 10 tahun mendatang.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="article-footer">
+      <p style="margin: 0;">
+        Sumber gagasan: Transkrip video “The Only 34 Minutes You Need To Master Your Habits | James Clear Motivation” (kanal YouTube Aerondight). Seluruh simulasi matematis dan contoh interaktif disusun untuk mengilustrasikan prinsip-prinsip dalam sumber tersebut.
+      </p>
+    </footer>
+
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    const SVG_NS = `http://www.w3.org/2000/svg`;
+
+    let appState = {
+      compoundDays: 365,
+      compoundRate: 1.0,
+      goalScenarioIndex: 0,
+      oakStageIndex: 0,
+      identityPreset: `olahraga`,
+      identityVotes: 0,
+      identityLogs: [],
+      scopeHabit: `baca`,
+      dayCondition: `bad`,
+      frictionSec: 30,
+      recoveryDays: 2,
+      stormCount: 6,
+      blueprint: {
+        identity: ``,
+        twoMin: ``,
+        friction: ``,
+        oneHour: ``
+      }
+    };
+
+    const GOAL_SCENARIOS = [
+      {
+        trapTitle: `100 pelamar menginginkan kursi yang sama`,
+        trapDesc: `Setiap kandidat melamar dengan target diterima, dan setiap atlet Olimpiade berlatih dengan target medali emas. Karena pemenang dan 99 orang yang kalah memiliki target yang persis sama, target bukan faktor yang menentukan hasil.`,
+        sysTitle: `Ritme latihan dan persiapan yang terukur`,
+        sysDesc: `Pembedanya adalah koleksi kebiasaan harian yang terakumulasi sebelum hari penilaian tiba. Sistem yang berjalan konsisten menempatkan Anda di posisi terkuat untuk menang berulang kali, bukan sekadar berharap pada satu momen.`
+      },
+      {
+        trapTitle: `Menunda tulisan karena menunggu buku laris`,
+        trapDesc: `Terlalu terobsesi pada target jangka panjang seperti “menulis buku terlaris” membuat hari-hari menulis terasa berat dan mengecewakan ketika bab pertama belum terasa hebat.`,
+        sysTitle: `Dua artikel setiap minggu selama dua tahun`,
+        sysDesc: `James Clear membangun audiensnya dengan modal waktu: menulis 2 artikel per minggu selama 2 tahun, lalu dari sana tumbuh daftar surel, lalu kontrak buku. Sistem harian mengubah waktu menjadi keunggulan baru.`
+      },
+      {
+        trapTitle: `“Saya baru akan bahagia setelah angka tercapai”`,
+        trapDesc: `Target secara diam-diam mengikat kebahagiaan pada pencapaian tertentu—berat badan ideal, omzet satu juta dolar, atau penghargaan—sehingga Anda terus menunda kepuasan ke pencapaian berikutnya.`,
+        sysTitle: `Jatuh cinta pada proses dan gaya hidupnya`,
+        sysDesc: `Dengan menikmati ritme harian, Anda dapat berbahagia sepanjang perjalanan sambil tetap meraih target-target besar sebagai efek samping alami dari sistem yang berjalan.`
+      },
+      {
+        trapTitle: `Mengutamakan dampak & uang sebelum gaya hidup`,
+        trapDesc: `Banyak orang memulai proyek dengan bertanya “Bagaimana menghasilkan uang terbanyak?” lalu terjebak dalam rutinitas harian yang sebenarnya mereka benci—akhirnya hanya bertahan sebentar sebelum menyerah.`,
+        sysTitle: `Tanya dulu: “Bagaimana saya ingin menghabiskan hari?”`,
+        sysDesc: `Gambar kotak berisi cara Anda ingin menjalani hari, lalu maksimalkan pendapatan, jangkauan, dan kontribusi di dalam kotak itu. Orang yang menyukai gaya hidupnya jauh lebih siap meraih hasilnya.`
+      }
+    ];
+
+    const OAK_STAGES = [
+      `<strong>Tahap 01 — Biji Ek:</strong> Tidak ada yang keliru dengan posisi awal Anda hari ini. Biji ek tidak mencela dirinya sendiri karena belum menjadi tunas; tugas utamanya hanyalah menyentuh tanah dan memulai proses berakar.`,
+      `<strong>Tahap 02 — Tunas Awal:</strong> Kemajuan pertama sering tampak rapuh dan lambat. Seperti tunas yang baru menembus tanah, Anda tetap utuh di tahap ini sekaligus terprogram untuk terus membesar lewat pengulangan harian.`,
+      `<strong>Tahap 03 — Anakan Pohon:</strong> Struktur kebiasaan sudah mulai terlihat. Tidak ada yang datang mengkritik anakan pohon karena belum menjadi pohon raksasa; kepuasan terhadap proses berjalan beriringan dengan dorongan untuk bertumbuh.`,
+      `<strong>Tahap 04 — Pohon Ek Dewasa:</strong> Kekuatan penuh muncul sebagai akumulasi ratusan dan ribuan keputusan harian yang tepat, lahir dari keselarasan antara apa yang Anda kerjakan dengan kekuatan alami Anda.`
+    ];
+
+    const IDENTITY_PRESETS = {
+      olahraga: {
+        title: `Orang yang rutin bergerak & berolahraga`,
+        action: `1 set push-up / jalan kaki 5 menit`,
+        tryingLabel: `“Saya sedang mencoba rajin olahraga”`,
+        formedLabel: `“Saya tipe orang yang tidak melewatkan latihan”`
+      },
+      penulis: {
+        title: `Seorang penulis yang berkarya tiap hari`,
+        action: `Menulis 1 kalimat di buku catatan`,
+        tryingLabel: `“Saya ingin menulis buku suatu hari nanti”`,
+        formedLabel: `“Saya seorang penulis—menulis adalah bagian dari diri saya”`
+      },
+      pembelajar: {
+        title: `Pembelajar yang selalu tidur lebih cerdas`,
+        action: `Membaca 10 menit / 1 halaman sebelum tidur`,
+        tryingLabel: `“Saya berusaha membaca lebih banyak”`,
+        formedLabel: `“Saya orang yang selalu belajar hal baru setiap hari”`
+      },
+      pemimpin: {
+        title: `Pemimpin yang peduli pada timnya`,
+        action: `Mengirim 1 umpan balik positif kepada rekan kerja`,
+        tryingLabel: `“Saya sedang belajar menjadi manajer yang baik”`,
+        formedLabel: `“Saya pemimpin yang memperhatikan rekan satu tim”`
+      },
+      bebasrokok: {
+        title: `Orang yang bukan perokok`,
+        action: `Menolak 1 tawaran rokok dengan tenang`,
+        tryingLabel: `“Terima kasih, saya sedang berusaha berhenti merokok”`,
+        formedLabel: `“Terima kasih, saya bukan perokok”`
+      }
+    };
+
+    const SCOPE_HABITS = {
+      baca: {
+        good: `Membaca 1 bab atau 30 menit penuh setiap malam sebelum tidur.`,
+        goodMin: `30 menit`,
+        bad: `Membaca cukup 1 halaman sebelum tidur agar rantai kebiasaan tidak putus.`,
+        badMin: `2 menit`,
+        trigger: `Letakkan buku di atas bantal pagi hari sehingga langsung terlihat saat hendak tidur.`,
+        fun: `Pilih topik yang benar-benar membuat Anda penasaran—bukan buku yang hanya “katanya wajib dibaca”.`
+      },
+      olahraga: {
+        good: `Berlatih beban dan kardio penuh sesuai program kebugaran selama 60 menit.`,
+        goodMin: `60 menit`,
+        bad: `Masuk ke gym hanya 5 menit (seperti aturan Mitch) atau lakukan 2 set squat di rumah.`,
+        badMin: `2–5 menit`,
+        trigger: `Kenakan sepatu olahraga dan melangkah keluar pintu—beban terberat di gym adalah pintu depannya.`,
+        fun: `Daftar pilihan menyenangkan: angkat beban, berenang, mendayung kayak, panjat tebing, bersepeda, atau bulu tangkis.`
+      },
+      menulis: {
+        good: `Menulis draf artikel atau jurnal refleksi tanpa gangguan di pagi hari.`,
+        goodMin: `30 menit`,
+        bad: `Buka dokumen yang sama pada jam jadwal Anda dan tulis minimal 1 kalimat pembuka.`,
+        badMin: `2 menit`,
+        trigger: `Simpan ponsel di ruangan lain agar 15 menit yang tersisa tetap fokus.`,
+        fun: `Tulis tentang pertanyaan yang paling ingin Anda jawab sendiri—bukan topik demi algoritma.`
+      },
+      yoga: {
+        good: `Menyelesaikan satu sesi peregangan yoga lengkap sebanyak 4 kali seminggu.`,
+        goodMin: `45 menit`,
+        bad: `Cukup gelar matras yoga di lantai dan lakukan 2 tarikan napas peregangan.`,
+        badMin: `2 menit`,
+        trigger: `Simpan matras di sudut ruangan yang langsung tampak mata, bukan di dalam lemari.`,
+        fun: `Gabungkan dengan musik tenang favorit atau pilih kelas kelompok bersama teman.`
+      },
+      meditasi: {
+        good: `Duduk tenang melatih perhatian dan napas di tempat yang sama setiap pagi.`,
+        goodMin: `10–15 menit`,
+        bad: `Duduk dan lakukan 1 menit kesadaran napas sebelum menyentuh pekerjaan pertama.`,
+        badMin: `1 menit`,
+        trigger: `Pasangkan tepat setelah aktivitas rutin seperti menyeduh kopi atau teh pagi.`,
+        fun: `Gunakan metode meditasi berjalan atau napas terpandu jika duduk diam terasa terlalu kaku.`
+      }
+    };
+
+    function formatIdNumber(num, decimals) {
+      return num.toFixed(decimals).replace(`.`, `,`);
+    }
+
+    function scrollToSection(id) {
+      const target = document.getElementById(id);
+      if (target) {
+        target.scrollIntoView({ behavior: `smooth`, block: `start` });
+      }
+    }
+
+    /* --- SECTION 1: COMPOUNDING CHART --- */
+    function onCompoundDaysChange(val) {
+      appState.compoundDays = parseInt(val, 10) || 365;
+      syncHorizonChips();
+      renderCompoundChart();
+      saveState();
+    }
+
+    function onCompoundRateChange(val) {
+      appState.compoundRate = parseFloat(val) || 1.0;
+      renderCompoundChart();
+      saveState();
+    }
+
+    function setCompoundHorizon(days) {
+      appState.compoundDays = days;
+      const slider = document.getElementById(`slider-days`);
+      if (slider) slider.value = String(days);
+      syncHorizonChips();
+      renderCompoundChart();
+      saveState();
+    }
+
+    function syncHorizonChips() {
+      const chips = document.querySelectorAll(`#preset-horizon .tab-chip`);
+      chips.forEach(function (chip) {
+        const d = parseInt(chip.getAttribute(`data-days`), 10);
+        chip.setAttribute(`aria-pressed`, d === appState.compoundDays ? `true` : `false`);
+      });
+    }
+
+    function renderCompoundChart() {
+      const days = appState.compoundDays;
+      const ratePct = appState.compoundRate;
+      const r = ratePct / 100;
+
+      const valDaysEl = document.getElementById(`val-days`);
+      const valRateEl = document.getElementById(`val-rate`);
+      const subEl = document.getElementById(`compound-sub`);
+
+      const yearsText = days >= 365 ? ` (${formatIdNumber(days / 365, 1)} tahun)` : ``;
+      if (valDaysEl) valDaysEl.textContent = `${days} hari${yearsText}`;
+      if (valRateEl) valRateEl.textContent = `${formatIdNumber(ratePct, 1)}% / hari`;
+      if (subEl) {
+        subEl.textContent = `Indeks kapasitas relatif (Hari 0 = 1,00) · Rentang: ${days} hari · Laju perubahan: ±${formatIdNumber(ratePct, 1)}% per hari`;
+      }
+
+      const goodFinal = Math.pow(1 + r, days);
+      const badFinal = Math.pow(1 - r, days);
+      const good30 = Math.pow(1 + r, 30);
+      const bad30 = Math.pow(1 - r, 30);
+
+      const goodValEl = document.getElementById(`stat-good-val`);
+      const goodDeltaEl = document.getElementById(`stat-good-delta`);
+      const goodBarEl = document.getElementById(`stat-good-bar`);
+      const badValEl = document.getElementById(`stat-bad-val`);
+      const badDeltaEl = document.getElementById(`stat-bad-delta`);
+      const badBarEl = document.getElementById(`stat-bad-bar`);
+      const d30ValEl = document.getElementById(`stat-day30-val`);
+      const d30DeltaEl = document.getElementById(`stat-day30-delta`);
+      const d30BarEl = document.getElementById(`stat-day30-bar`);
+
+      if (goodValEl) goodValEl.textContent = goodFinal >= 100 ? `${Math.round(goodFinal)}×` : `${formatIdNumber(goodFinal, 2)}×`;
+      if (goodDeltaEl) goodDeltaEl.textContent = `+${Math.round((goodFinal - 1) * 100).toLocaleString(`id-ID`)}% dari titik awal`;
+      if (goodBarEl) goodBarEl.style.width = `${Math.min(100, Math.max(8, Math.log10(goodFinal + 1) * 42))}%`;
+
+      if (badValEl) badValEl.textContent = `${formatIdNumber(badFinal, 2)}×`;
+      if (badDeltaEl) badDeltaEl.textContent = `−${formatIdNumber((1 - badFinal) * 100, 1)}% dari titik awal`;
+      if (badBarEl) badBarEl.style.width = `${Math.max(2, badFinal * 40)}%`;
+
+      if (d30ValEl) d30ValEl.textContent = `${formatIdNumber(good30 - bad30, 2)}×`;
+      if (d30DeltaEl) d30DeltaEl.textContent = `Baik ${formatIdNumber(good30, 2)}× vs. Buruk ${formatIdNumber(bad30, 2)}×`;
+      if (d30BarEl) d30BarEl.style.width = `${Math.min(100, ((good30 - bad30) / Math.max(1, goodFinal)) * 100)}%`;
+
+      const svg = document.getElementById(`chart-compound`);
+      if (!svg) return;
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+      const W = 840;
+      const H = 310;
+      const pad = { top: 28, right: 155, bottom: 42, left: 54 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      // Scale Y nicely (capped visual scale or adaptive max)
+      const yMax = Math.max(3, goodFinal * 1.12);
+      function xPos(d) { return pad.left + (d / days) * plotW; }
+      function yPos(v) { return pad.top + plotH - (v / yMax) * plotH; }
+
+      // Gridlines (4 horizontal ticks)
+      const tickCount = 4;
+      for (let i = 0; i <= tickCount; i++) {
+        const val = (yMax / tickCount) * i;
+        const y = yPos(val);
+        const line = document.createElementNS(SVG_NS, `line`);
+        line.setAttribute(`x1`, pad.left);
+        line.setAttribute(`x2`, pad.left + plotW);
+        line.setAttribute(`y1`, y);
+        line.setAttribute(`y2`, y);
+        line.setAttribute(`class`, i === 0 ? `baseline` : `gridline`);
+        svg.appendChild(line);
+
+        const lbl = document.createElementNS(SVG_NS, `text`);
+        lbl.setAttribute(`x`, pad.left - 10);
+        lbl.setAttribute(`y`, y + 4);
+        lbl.setAttribute(`text-anchor`, `end`);
+        lbl.setAttribute(`class`, `axis-tick`);
+        lbl.textContent = val >= 10 ? `${Math.round(val)}×` : `${formatIdNumber(val, 1)}×`;
+        svg.appendChild(lbl);
+      }
+
+      // X axis ticks
+      const xSteps = [0, Math.round(days * 0.25), Math.round(days * 0.5), Math.round(days * 0.75), days];
+      xSteps.forEach(function (d) {
+        const x = xPos(d);
+        const tick = document.createElementNS(SVG_NS, `text`);
+        tick.setAttribute(`x`, x);
+        tick.setAttribute(`y`, H - 14);
+        tick.setAttribute(`text-anchor`, `middle`);
+        tick.setAttribute(`class`, `axis-tick`);
+        tick.textContent = `Hari ${d}`;
+        svg.appendChild(tick);
+      });
+
+      // Context flatline (1.00)
+      const yFlat = yPos(1);
+      const flatLine = document.createElementNS(SVG_NS, `line`);
+      flatLine.setAttribute(`x1`, pad.left);
+      flatLine.setAttribute(`x2`, pad.left + plotW);
+      flatLine.setAttribute(`y1`, yFlat);
+      flatLine.setAttribute(`y2`, yFlat);
+      flatLine.setAttribute(`class`, `series-context`);
+      svg.appendChild(flatLine);
+
+      const flatEnd = document.createElementNS(SVG_NS, `circle`);
+      flatEnd.setAttribute(`cx`, pad.left + plotW);
+      flatEnd.setAttribute(`cy`, yFlat);
+      flatEnd.setAttribute(`r`, 3);
+      flatEnd.setAttribute(`class`, `series-context-end`);
+      svg.appendChild(flatEnd);
+
+      const flatLbl = document.createElementNS(SVG_NS, `text`);
+      flatLbl.setAttribute(`x`, pad.left + plotW + 10);
+      flatLbl.setAttribute(`y`, yFlat + 4);
+      flatLbl.setAttribute(`class`, `label-context`);
+      flatLbl.textContent = `Mendatar (1,00×)`;
+      svg.appendChild(flatLbl);
+
+      // Build curve paths
+      const samples = 72;
+      let dGood = ``;
+      let dBad = ``;
+      for (let i = 0; i <= samples; i++) {
+        const d = (days / samples) * i;
+        const vg = Math.pow(1 + r, d);
+        const vb = Math.pow(1 - r, d);
+        const cmd = i === 0 ? `M` : `L`;
+        dGood += `${cmd}${xPos(d).toFixed(1)},${yPos(vg).toFixed(1)} `;
+        dBad += `${cmd}${xPos(d).toFixed(1)},${yPos(vb).toFixed(1)} `;
+      }
+
+      const pathBad = document.createElementNS(SVG_NS, `path`);
+      pathBad.setAttribute(`d`, dBad.trim());
+      pathBad.setAttribute(`class`, `series-compare`);
+      svg.appendChild(pathBad);
+
+      const pathGood = document.createElementNS(SVG_NS, `path`);
+      pathGood.setAttribute(`d`, dGood.trim());
+      pathGood.setAttribute(`class`, `series-story`);
+      svg.appendChild(pathGood);
+
+      // Endpoints + direct labels
+      const endX = xPos(days);
+      const endYGood = yPos(goodFinal);
+      const endYBad = yPos(badFinal);
+
+      const dotGood = document.createElementNS(SVG_NS, `circle`);
+      dotGood.setAttribute(`cx`, endX);
+      dotGood.setAttribute(`cy`, endYGood);
+      dotGood.setAttribute(`r`, 5);
+      dotGood.setAttribute(`class`, `series-story-end`);
+      svg.appendChild(dotGood);
+
+      const lblGood = document.createElementNS(SVG_NS, `text`);
+      lblGood.setAttribute(`x`, endX + 10);
+      lblGood.setAttribute(`y`, Math.max(pad.top + 8, endYGood + 4));
+      lblGood.setAttribute(`class`, `label-story`);
+      lblGood.textContent = `+${formatIdNumber(ratePct, 1)}%: ${goodFinal >= 100 ? Math.round(goodFinal) : formatIdNumber(goodFinal, 2)}×`;
+      svg.appendChild(lblGood);
+
+      const dotBad = document.createElementNS(SVG_NS, `circle`);
+      dotBad.setAttribute(`cx`, endX);
+      dotBad.setAttribute(`cy`, endYBad);
+      dotBad.setAttribute(`r`, 4);
+      dotBad.setAttribute(`class`, `series-compare-end`);
+      svg.appendChild(dotBad);
+
+      // Avoid overlap between Mendatar and Bad labels
+      const safeBadY = Math.abs(endYBad - yFlat) < 18 ? yFlat + 20 : endYBad + 4;
+      const lblBad = document.createElementNS(SVG_NS, `text`);
+      lblBad.setAttribute(`x`, endX + 10);
+      lblBad.setAttribute(`y`, Math.min(pad.top + plotH + 6, safeBadY));
+      lblBad.setAttribute(`class`, `label-compare`);
+      lblBad.textContent = `−${formatIdNumber(ratePct, 1)}%: ${formatIdNumber(badFinal, 2)}×`;
+      svg.appendChild(lblBad);
+
+      // Annotation for delayed phase (Day 30) if days >= 90
+      if (days >= 90) {
+        const ax = xPos(Math.min(days * 0.16, 45));
+        const ay = yPos(Math.pow(1 + r, Math.min(days * 0.16, 45)));
+        const leader = document.createElementNS(SVG_NS, `path`);
+        leader.setAttribute(`d`, `M${ax.toFixed(1)},${ay.toFixed(1)} L${(ax + 18).toFixed(1)},${(ay - 38).toFixed(1)} L${(ax + 34).toFixed(1)},${(ay - 38).toFixed(1)}`);
+        leader.setAttribute(`class`, `anno-leader`);
+        svg.appendChild(leader);
+
+        const anno = document.createElementNS(SVG_NS, `text`);
+        anno.setAttribute(`x`, ax + 38);
+        anno.setAttribute(`y`, ay - 34);
+        anno.setAttribute(`class`, `anno-text`);
+        anno.textContent = `Fase awal tampak nyaris datar (efek tertunda)`;
+        svg.appendChild(anno);
+      }
+    }
+
+    /* --- SECTION 2: GOALS VS SYSTEMS & OAK STAGES --- */
+    function selectGoalScenario(idx) {
+      appState.goalScenarioIndex = idx;
+      const tabs = document.querySelectorAll(`#goal-scenario-tabs .tab-chip`);
+      tabs.forEach(function (t, i) {
+        t.setAttribute(`aria-pressed`, i === idx ? `true` : `false`);
+      });
+      const item = GOAL_SCENARIOS[idx] || GOAL_SCENARIOS[0];
+      const t1 = document.getElementById(`goal-trap-title`);
+      const d1 = document.getElementById(`goal-trap-desc`);
+      const t2 = document.getElementById(`system-edge-title`);
+      const d2 = document.getElementById(`system-edge-desc`);
+      if (t1) t1.textContent = item.trapTitle;
+      if (d1) d1.textContent = item.trapDesc;
+      if (t2) t2.textContent = item.sysTitle;
+      if (d2) d2.textContent = item.sysDesc;
+      saveState();
+    }
+
+    function selectOakStage(idx) {
+      appState.oakStageIndex = idx;
+      const btns = document.querySelectorAll(`.stage-strip .stage-btn`);
+      btns.forEach(function (b, i) {
+        b.setAttribute(`aria-pressed`, i === idx ? `true` : `false`);
+      });
+      const copyEl = document.getElementById(`oak-stage-copy`);
+      if (copyEl) copyEl.innerHTML = OAK_STAGES[idx] || OAK_STAGES[0];
+      saveState();
+    }
+
+    /* --- SECTION 3: IDENTITY VOTING --- */
+    function changeIdentityPreset(val) {
+      appState.identityPreset = val;
+      appState.identityVotes = 0;
+      appState.identityLogs = [];
+      renderIdentityVotes();
+      saveState();
+    }
+
+    function castIdentityVote(count) {
+      const preset = IDENTITY_PRESETS[appState.identityPreset] || IDENTITY_PRESETS.olahraga;
+      for (let i = 0; i < count; i++) {
+        if (appState.identityVotes < 20) {
+          appState.identityVotes += 1;
+          appState.identityLogs.push(`Suara #${appState.identityVotes}: ${preset.action}`);
+        }
+      }
+      renderIdentityVotes();
+      saveState();
+    }
+
+    function resetIdentityVotes() {
+      appState.identityVotes = 0;
+      appState.identityLogs = [];
+      renderIdentityVotes();
+      saveState();
+    }
+
+    function renderIdentityVotes() {
+      const preset = IDENTITY_PRESETS[appState.identityPreset] || IDENTITY_PRESETS.olahraga;
+      const votes = appState.identityVotes;
+      const pct = Math.min(100, (votes / 20) * 100);
+
+      const fillEl = document.getElementById(`vote-fill`);
+      const barEl = document.getElementById(`vote-progressbar`);
+      const countEl = document.getElementById(`vote-count-label`);
+      const statusEl = document.getElementById(`vote-status-text`);
+      const logListEl = document.getElementById(`vote-log-list`);
+
+      if (fillEl) fillEl.style.width = `${pct}%`;
+      if (barEl) barEl.setAttribute(`aria-valuenow`, String(votes));
+      if (countEl) countEl.textContent = `${votes} / 20 suara bukti`;
+
+      if (statusEl) {
+        if (votes === 0) {
+          statusEl.textContent = `Status: Belum ada suara (${preset.tryingLabel})`;
+          statusEl.style.color = `var(--on-surface-variant)`;
+        } else if (votes < 13) {
+          statusEl.textContent = `Status: Mengumpulkan bukti (${preset.tryingLabel})`;
+          statusEl.style.color = `var(--secondary)`;
+        } else {
+          statusEl.textContent = `Ambang Terlampaui: ${preset.formedLabel}`;
+          statusEl.style.color = `var(--tertiary)`;
+        }
+      }
+
+      if (logListEl) {
+        while (logListEl.firstChild) logListEl.removeChild(logListEl.firstChild);
+        if (appState.identityLogs.length === 0) {
+          const emptyLi = document.createElement(`li`);
+          emptyLi.className = `vote-log-item`;
+          emptyLi.textContent = `Belum ada suara bukti tercatat — klik tombol di atas untuk memulai aksi pertama.`;
+          logListEl.appendChild(emptyLi);
+        } else {
+          const recent = appState.identityLogs.slice(-8);
+          recent.forEach(function (entry) {
+            const li = document.createElement(`li`);
+            li.className = `vote-log-item`;
+            li.textContent = entry;
+            logListEl.appendChild(li);
+          });
+        }
+      }
+    }
+
+    /* --- SECTION 4: 2-MINUTE SCOPE REDUCER --- */
+    function setDayCondition(mode) {
+      appState.dayCondition = mode;
+      const btns = document.querySelectorAll(`#toggle-day-mode .tab-chip`);
+      btns.forEach(function (b) {
+        const isBad = b.textContent.indexOf(`Buruk`) !== -1;
+        b.setAttribute(`aria-pressed`, (mode === `bad` && isBad) || (mode === `good` && !isBad) ? `true` : `false`);
+      });
+      renderScopeTable(appState.scopeHabit);
+      saveState();
+    }
+
+    function renderScopeTable(habitKey) {
+      appState.scopeHabit = habitKey;
+      const h = SCOPE_HABITS[habitKey] || SCOPE_HABITS.baca;
+      const isBad = appState.dayCondition === `bad`;
+
+      const headerEl = document.getElementById(`scope-col-header`);
+      const bodyEl = document.getElementById(`scope-table-body`);
+      const funEl = document.getElementById(`scope-fun-note`);
+
+      if (headerEl) {
+        headerEl.textContent = isBad ? `Strategi Hari Buruk (Cegah Skor 0)` : `Strategi Hari Optimal`;
+      }
+      if (funEl) {
+        funEl.textContent = `Versi menyenangkan (“Grit is fit”): ${h.fun}`;
+      }
+      if (bodyEl) {
+        while (bodyEl.firstChild) bodyEl.removeChild(bodyEl.firstChild);
+        const rows = [
+          {
+            dim: `Tindakan terjadwal`,
+            desc: isBad ? h.bad : h.good,
+            dur: isBad ? h.badMin : h.goodMin
+          },
+          {
+            dim: `Pemicu pintu masuk`,
+            desc: h.trigger,
+            dur: `< 2 menit`
+          },
+          {
+            dim: `Aturan mental utama`,
+            desc: isBad ? `Kurangi cakupan, pertahankan jadwal. Hadir sebentar tetap menjaga identitas.` : `Nikmati momentum penuh tanpa memaksakan skor sempurna besok jika jadwal menyempit.`,
+            dur: `0 hari bolong`
+          }
+        ];
+
+        rows.forEach(function (r) {
+          const tr = document.createElement(`tr`);
+          const td1 = document.createElement(`td`);
+          td1.textContent = r.dim;
+          td1.style.fontWeight = `500`;
+          const td2 = document.createElement(`td`);
+          td2.textContent = r.desc;
+          const td3 = document.createElement(`td`);
+          td3.className = `num`;
+          td3.textContent = r.dur;
+          tr.appendChild(td1);
+          tr.appendChild(td2);
+          tr.appendChild(td3);
+          bodyEl.appendChild(tr);
+        });
+      }
+      saveState();
+    }
+
+    /* --- SECTION 5: FRICTION & ENVIRONMENT --- */
+    function onFrictionChange(val) {
+      appState.frictionSec = parseInt(val, 10) || 0;
+      syncFrictionChips();
+      renderFrictionChart();
+      saveState();
+    }
+
+    function setFrictionPreset(sec) {
+      appState.frictionSec = sec;
+      const sl = document.getElementById(`slider-friction`);
+      if (sl) sl.value = String(sec);
+      syncFrictionChips();
+      renderFrictionChart();
+      saveState();
+    }
+
+    function syncFrictionChips() {
+      const chips = document.querySelectorAll(`#friction-presets .tab-chip`);
+      chips.forEach(function (c) {
+        const s = parseInt(c.getAttribute(`data-sec`), 10);
+        c.setAttribute(`aria-pressed`, s === appState.frictionSec ? `true` : `false`);
+      });
+    }
+
+    function calcChecksIn2Hours(sec) {
+      // At 0s (next to hand): 40 checks (every 3 mins); drops sharply with friction
+      return Math.max(0, Math.round(40 * Math.exp(-0.105 * sec)));
+    }
+
+    function renderFrictionChart() {
+      const sec = appState.frictionSec;
+      const checks = calcChecksIn2Hours(sec);
+      const focusMins = Math.max(40, 120 - checks * 2);
+
+      const valEl = document.getElementById(`val-friction`);
+      const checksEl = document.getElementById(`stat-checks-val`);
+      const checksDeltaEl = document.getElementById(`stat-checks-delta`);
+      const focusEl = document.getElementById(`stat-focus-val`);
+      const focusBarEl = document.getElementById(`stat-focus-bar`);
+
+      let roomLabel = `di meja`;
+      if (sec >= 25) roomLabel = `ruangan lain`;
+      else if (sec >= 10) roomLabel = `dalam tas / laci`;
+
+      if (valEl) valEl.textContent = `${sec} detik (${roomLabel})`;
+      if (checksEl) checksEl.textContent = `${checks}×`;
+      if (checksDeltaEl) {
+        checksDeltaEl.textContent = sec === 0 ? `Dicek tiap ~3 menit (tanpa hambatan)` : `Turun dari 40× jika diletakkan di samping tangan`;
+      }
+      if (focusEl) focusEl.textContent = `${focusMins} mnt`;
+      if (focusBarEl) focusBarEl.style.width = `${Math.round((focusMins / 120) * 100)}%`;
+
+      const svg = document.getElementById(`chart-friction`);
+      if (!svg) return;
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+      const W = 840;
+      const H = 260;
+      const pad = { top: 24, right: 130, bottom: 40, left: 54 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      function xPos(s) { return pad.left + (s / 60) * plotW; }
+      function yPos(c) { return pad.top + plotH - (c / 45) * plotH; }
+
+      [0, 15, 30, 40].forEach(function (val, i) {
+        const y = yPos(val);
+        const line = document.createElementNS(SVG_NS, `line`);
+        line.setAttribute(`x1`, pad.left);
+        line.setAttribute(`x2`, pad.left + plotW);
+        line.setAttribute(`y1`, y);
+        line.setAttribute(`y2`, y);
+        line.setAttribute(`class`, i === 0 ? `baseline` : `gridline`);
+        svg.appendChild(line);
+
+        const lbl = document.createElementNS(SVG_NS, `text`);
+        lbl.setAttribute(`x`, pad.left - 10);
+        lbl.setAttribute(`y`, y + 4);
+        lbl.setAttribute(`text-anchor`, `end`);
+        lbl.setAttribute(`class`, `axis-tick`);
+        lbl.textContent = `${val}×`;
+        svg.appendChild(lbl);
+      });
+
+      [0, 15, 30, 45, 60].forEach(function (s) {
+        const tick = document.createElementNS(SVG_NS, `text`);
+        tick.setAttribute(`x`, xPos(s));
+        tick.setAttribute(`y`, H - 12);
+        tick.setAttribute(`text-anchor`, `middle`);
+        tick.setAttribute(`class`, `axis-tick`);
+        tick.textContent = `${s} dtk`;
+        svg.appendChild(tick);
+      });
+
+      let dCurve = ``;
+      for (let s = 0; s <= 60; s += 2) {
+        const cmd = s === 0 ? `M` : `L`;
+        dCurve += `${cmd}${xPos(s).toFixed(1)},${yPos(calcChecksIn2Hours(s)).toFixed(1)} `;
+      }
+      const path = document.createElementNS(SVG_NS, `path`);
+      path.setAttribute(`d`, dCurve.trim());
+      path.setAttribute(`class`, `series-story`);
+      svg.appendChild(path);
+
+      // Selected marker
+      const curX = xPos(sec);
+      const curY = yPos(checks);
+
+      const vLine = document.createElementNS(SVG_NS, `line`);
+      vLine.setAttribute(`x1`, curX);
+      vLine.setAttribute(`x2`, curX);
+      vLine.setAttribute(`y1`, pad.top);
+      vLine.setAttribute(`y2`, pad.top + plotH);
+      vLine.setAttribute(`class`, `gridline`);
+      svg.appendChild(vLine);
+
+      const dot = document.createElementNS(SVG_NS, `circle`);
+      dot.setAttribute(`cx`, curX);
+      dot.setAttribute(`cy`, curY);
+      dot.setAttribute(`r`, 6);
+      dot.setAttribute(`class`, `series-story-end`);
+      svg.appendChild(dot);
+
+      const lbl = document.createElementNS(SVG_NS, `text`);
+      lbl.setAttribute(`x`, Math.min(pad.left + plotW - 10, curX + 10));
+      lbl.setAttribute(`y`, Math.max(pad.top + 14, curY - 12));
+      lbl.setAttribute(`class`, `label-story`);
+      lbl.textContent = `${sec} dtk → ${checks}× cek`;
+      svg.appendChild(lbl);
+    }
+
+    /* --- SECTION 6: WILLOW VS OAK CONSISTENCY --- */
+    function onRecoveryChange(val) {
+      appState.recoveryDays = parseInt(val, 10) || 2;
+      renderWillowChart();
+      saveState();
+    }
+
+    function onStormsChange(val) {
+      appState.stormCount = parseInt(val, 10) || 6;
+      renderWillowChart();
+      saveState();
+    }
+
+    function renderWillowChart() {
+      const rec = appState.recoveryDays;
+      const storms = appState.stormCount;
+
+      const valRecEl = document.getElementById(`val-recovery`);
+      const valStEl = document.getElementById(`val-storms`);
+      if (valRecEl) valRecEl.textContent = `${rec} hari kembali ke jalur`;
+      if (valStEl) valStEl.textContent = `${storms} gangguan`;
+
+      // Simulate 365 days
+      const stormDays = [];
+      const spacing = Math.floor(330 / (storms + 1));
+      for (let k = 1; k <= storms; k++) {
+        stormDays.push(k * spacing);
+      }
+
+      const willowSeries = [];
+      const oakSeries = [];
+      let wScore = 0;
+      let oScore = 0;
+      let willowActiveDays = 0;
+      let oakActiveDays = 0;
+      let oakBroken = false;
+      let willowPause = 0;
+      let oakStormHits = 0;
+
+      for (let day = 1; day <= 365; day++) {
+        if (stormDays.indexOf(day) !== -1) {
+          willowPause = rec;
+          oakStormHits += 1;
+          if (oakStormHits >= 2) {
+            oakBroken = true;
+          }
+        }
+
+        // Willow: bends during storm (reduced scope 0.4 or brief pause, then recovers fast)
+        if (willowPause > 0) {
+          wScore += 0.35; // 2-min reduced scope keeps streak alive
+          willowPause -= 1;
+        } else {
+          wScore += 1.0;
+          willowActiveDays += 1;
+        }
+
+        // Oak: high intensity (1.3/day) until storm #2 snaps it
+        if (!oakBroken) {
+          oScore += 1.25;
+          oakActiveDays += 1;
+        }
+
+        if (day % 5 === 0 || day === 365) {
+          willowSeries.push({ day: day, score: wScore });
+          oakSeries.push({ day: day, score: oScore });
+        }
+      }
+
+      const wValEl = document.getElementById(`stat-willow-val`);
+      const wDeltaEl = document.getElementById(`stat-willow-delta`);
+      const wBarEl = document.getElementById(`stat-willow-bar`);
+      const oValEl = document.getElementById(`stat-oak-val`);
+      const oDeltaEl = document.getElementById(`stat-oak-delta`);
+      const oBarEl = document.getElementById(`stat-oak-bar`);
+
+      const wTotal = Math.round(wScore);
+      const oTotal = Math.round(oScore);
+
+      if (wValEl) wValEl.textContent = `${wTotal} poin ritme`;
+      if (wDeltaEl) wDeltaEl.textContent = `${willowActiveDays} hari penuh + ${365 - willowActiveDays} hari mode 2-menit`;
+      if (wBarEl) wBarEl.style.width = `${Math.min(100, Math.round((wTotal / 365) * 100))}%`;
+
+      if (oValEl) oValEl.textContent = `${oTotal} poin ritme`;
+      if (oDeltaEl) oDeltaEl.textContent = `Terhenti setelah gangguan ke-2 (hari ke-${stormDays[1] || 90})`;
+      if (oBarEl) oBarEl.style.width = `${Math.min(100, Math.round((oTotal / 365) * 100))}%`;
+
+      const svg = document.getElementById(`chart-willow`);
+      if (!svg) return;
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+      const W = 840;
+      const H = 290;
+      const pad = { top: 28, right: 155, bottom: 40, left: 54 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const yMax = Math.max(380, wScore * 1.1, oScore * 1.1);
+      function xPos(d) { return pad.left + (d / 365) * plotW; }
+      function yPos(s) { return pad.top + plotH - (s / yMax) * plotH; }
+
+      [0, 100, 200, 300].forEach(function (val, i) {
+        const y = yPos(val);
+        const line = document.createElementNS(SVG_NS, `line`);
+        line.setAttribute(`x1`, pad.left);
+        line.setAttribute(`x2`, pad.left + plotW);
+        line.setAttribute(`y1`, y);
+        line.setAttribute(`y2`, y);
+        line.setAttribute(`class`, i === 0 ? `baseline` : `gridline`);
+        svg.appendChild(line);
+
+        const lbl = document.createElementNS(SVG_NS, `text`);
+        lbl.setAttribute(`x`, pad.left - 10);
+        lbl.setAttribute(`y`, y + 4);
+        lbl.setAttribute(`text-anchor`, `end`);
+        lbl.setAttribute(`class`, `axis-tick`);
+        lbl.textContent = String(val);
+        svg.appendChild(lbl);
+      });
+
+      [1, 90, 180, 270, 365].forEach(function (d) {
+        const tick = document.createElementNS(SVG_NS, `text`);
+        tick.setAttribute(`x`, xPos(d));
+        tick.setAttribute(`y`, H - 12);
+        tick.setAttribute(`text-anchor`, `middle`);
+        tick.setAttribute(`class`, `axis-tick`);
+        tick.textContent = `Hari ${d}`;
+        svg.appendChild(tick);
+      });
+
+      // Storm vertical markers
+      stormDays.forEach(function (sd) {
+        const sx = xPos(sd);
+        const sl = document.createElementNS(SVG_NS, `line`);
+        sl.setAttribute(`x1`, sx);
+        sl.setAttribute(`x2`, sx);
+        sl.setAttribute(`y1`, pad.top);
+        sl.setAttribute(`y2`, pad.top + plotH);
+        sl.setAttribute(`class`, `gridline`);
+        svg.appendChild(sl);
+      });
+
+      let dWillow = `M${xPos(0).toFixed(1)},${yPos(0).toFixed(1)} `;
+      let dOak = `M${xPos(0).toFixed(1)},${yPos(0).toFixed(1)} `;
+
+      willowSeries.forEach(function (pt) {
+        dWillow += `L${xPos(pt.day).toFixed(1)},${yPos(pt.score).toFixed(1)} `;
+      });
+      oakSeries.forEach(function (pt) {
+        dOak += `L${xPos(pt.day).toFixed(1)},${yPos(pt.score).toFixed(1)} `;
+      });
+
+      const pOak = document.createElementNS(SVG_NS, `path`);
+      pOak.setAttribute(`d`, dOak.trim());
+      pOak.setAttribute(`class`, `series-compare`);
+      svg.appendChild(pOak);
+
+      const pWillow = document.createElementNS(SVG_NS, `path`);
+      pWillow.setAttribute(`d`, dWillow.trim());
+      pWillow.setAttribute(`class`, `series-story`);
+      svg.appendChild(pWillow);
+
+      const endX = xPos(365);
+      const endYW = yPos(wScore);
+      const endYO = yPos(oScore);
+
+      const dotW = document.createElementNS(SVG_NS, `circle`);
+      dotW.setAttribute(`cx`, endX);
+      dotW.setAttribute(`cy`, endYW);
+      dotW.setAttribute(`r`, 5);
+      dotW.setAttribute(`class`, `series-story-end`);
+      svg.appendChild(dotW);
+
+      const lblW = document.createElementNS(SVG_NS, `text`);
+      lblW.setAttribute(`x`, endX + 10);
+      lblW.setAttribute(`y`, endYW + 4);
+      lblW.setAttribute(`class`, `label-story`);
+      lblW.textContent = `Willow: ${wTotal} pt`;
+      svg.appendChild(lblW);
+
+      const dotO = document.createElementNS(SVG_NS, `circle`);
+      dotO.setAttribute(`cx`, endX);
+      dotO.setAttribute(`cy`, endYO);
+      dotO.setAttribute(`r`, 4);
+      dotO.setAttribute(`class`, `series-compare-end`);
+      svg.appendChild(dotO);
+
+      const lblO = document.createElementNS(SVG_NS, `text`);
+      lblO.setAttribute(`x`, endX + 10);
+      lblO.setAttribute(`y`, Math.abs(endYO - endYW) < 18 ? endYW + 20 : endYO + 4);
+      lblO.setAttribute(`class`, `label-compare`);
+      lblO.textContent = `Ek Kaku: ${oTotal} pt`;
+      svg.appendChild(lblO);
+
+      // Annotate break point
+      if (stormDays.length >= 2) {
+        const bx = xPos(stormDays[1]);
+        const by = yPos(oScore);
+        const leader = document.createElementNS(SVG_NS, `path`);
+        leader.setAttribute(`d`, `M${bx.toFixed(1)},${by.toFixed(1)} L${(bx + 16).toFixed(1)},${(by - 28).toFixed(1)} L${(bx + 30).toFixed(1)},${(by - 28).toFixed(1)}`);
+        leader.setAttribute(`class`, `anno-leader`);
+        svg.appendChild(leader);
+
+        const anno = document.createElementNS(SVG_NS, `text`);
+        anno.setAttribute(`x`, bx + 34);
+        anno.setAttribute(`y`, by - 24);
+        anno.setAttribute(`class`, `anno-text`);
+        anno.textContent = `Patah saat badai ke-2`;
+        svg.appendChild(anno);
+      }
+    }
+
+    /* --- SECTION 7: PERSONAL BLUEPRINT --- */
+    function updateBlueprint() {
+      const iEl = document.getElementById(`input-user-identity`);
+      const mEl = document.getElementById(`input-user-2min`);
+      const fEl = document.getElementById(`input-user-friction`);
+      const hEl = document.getElementById(`input-user-1hr`);
+
+      appState.blueprint = {
+        identity: iEl ? iEl.value : ``,
+        twoMin: mEl ? mEl.value : ``,
+        friction: fEl ? fEl.value : ``,
+        oneHour: hEl ? hEl.value : ``
+      };
+      renderBlueprintOutput();
+      saveState();
+    }
+
+    function renderBlueprintOutput() {
+      const bp = appState.blueprint;
+      const oI = document.getElementById(`bp-out-identity`);
+      const oM = document.getElementById(`bp-out-2min`);
+      const oF = document.getElementById(`bp-out-friction`);
+      const oH = document.getElementById(`bp-out-1hr`);
+
+      if (oI) oI.textContent = bp.identity.trim() || `Belum diisi — tuliskan tipe orang yang ingin Anda perkuat.`;
+      if (oM) oM.textContent = bp.twoMin.trim() || `Belum diisi — tetapkan aksi terkecil saat hari sedang lelah.`;
+      if (oF) oF.textContent = bp.friction.trim() || `Belum diisi — tambah gesekan untuk distraksi atau permudah aksi baik.`;
+      if (oH) oH.textContent = bp.oneHour.trim() || `Belum diisi — satu langkah yang membayar hasil 10 tahun mendatang.`;
+    }
+
+    function loadSampleBlueprint() {
+      const samples = {
+        identity: `Pembelajar dan penulis yang konsisten berkarya`,
+        twoMin: `Membuka buku catatan dan menulis minimal 1 kalimat`,
+        friction: `Meletakkan ponsel di ruangan lain setiap pukul 09.00–11.00`,
+        oneHour: `Menulis 1 bagian draf karya yang membangun karier 10 tahun ke depan`
+      };
+      const iEl = document.getElementById(`input-user-identity`);
+      const mEl = document.getElementById(`input-user-2min`);
+      const fEl = document.getElementById(`input-user-friction`);
+      const hEl = document.getElementById(`input-user-1hr`);
+      if (iEl) iEl.value = samples.identity;
+      if (mEl) mEl.value = samples.twoMin;
+      if (fEl) fEl.value = samples.friction;
+      if (hEl) hEl.value = samples.oneHour;
+      updateBlueprint();
+      setBlueprintStatus(`Contoh referensi dimuat ke dalam rancangan Anda.`, false);
+    }
+
+    function resetBlueprint(btn) {
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Klik lagi untuk konfirmasi`;
+        setBlueprintStatus(`Klik sekali lagi untuk mengosongkan keempat kolom.`, false);
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        btn.textContent = `Bersihkan Isian`;
+      }
+      [`input-user-identity`, `input-user-2min`, `input-user-friction`, `input-user-1hr`].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.value = ``;
+      });
+      updateBlueprint();
+      setBlueprintStatus(`Rancangan telah dikosongkan.`, false);
+    }
+
+    function setBlueprintStatus(msg, isError) {
+      const st = document.getElementById(`blueprint-status`);
+      if (!st) return;
+      st.textContent = msg;
+      st.className = isError ? `inline-status is-error` : `inline-status`;
+    }
+
+    function downloadBlueprint() {
+      const bp = appState.blueprint;
+      if (!bp.identity.trim() && !bp.twoMin.trim() && !bp.friction.trim() && !bp.oneHour.trim()) {
+        setBlueprintStatus(`Isi minimal satu kolom terlebih dahulu (atau gunakan Contoh Referensi) sebelum mengunduh.`, true);
+        return;
+      }
+
+      const content = [
+        `RANCANGAN SISTEM KEBIASAAN PRIBADI`,
+        `Berdasarkan prinsip James Clear`,
+        `==================================================`,
+        `1. Identitas yang Dipilih:`,
+        `   ${bp.identity.trim() || `-`}`,
+        ``,
+        `2. Jaring Pengaman 2 Menit (Versi Hari Buruk):`,
+        `   ${bp.twoMin.trim() || `-`}`,
+        ``,
+        `3. Penyesuaian Gravitasi Lingkungan:`,
+        `   ${bp.friction.trim() || `-`}`,
+        ``,
+        `4. Investasi 1 Jam Hari Ini (Untuk Visi 10 Tahun):`,
+        `   ${bp.oneHour.trim() || `-`}`,
+        ``
+      ].join(`\n`);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: content,
+          contentType: `text/plain`,
+          encoding: `UTF-8`,
+          filename: `rancangan-sistem-kebiasaan.txt`
+        });
+        setBlueprintStatus(`Berkas rancangan-sistem-kebiasaan.txt diunduh.`, false);
+      } else {
+        const blob = new Blob([content], { type: `text/plain;charset=utf-8` });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement(`a`);
+        link.href = url;
+        link.download = `rancangan-sistem-kebiasaan.txt`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        setBlueprintStatus(`Berkas rancangan-sistem-kebiasaan.txt disiapkan untuk diunduh.`, false);
+      }
+    }
+
+    /* --- STATE PERSISTENCE VIA NOTEBOOK API --- */
+    async function saveState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState(appState);
+        }
+      } catch (e) {
+        // Ignore persistence errors in standalone preview
+      }
+    }
+
+    function applyStateToControls() {
+      const sDays = document.getElementById(`slider-days`);
+      const sRate = document.getElementById(`slider-rate`);
+      const sFric = document.getElementById(`slider-friction`);
+      const sRec = document.getElementById(`slider-recovery`);
+      const sStorm = document.getElementById(`slider-storms`);
+      const selId = document.getElementById(`select-identity`);
+      const selScope = document.getElementById(`select-habit-scope`);
+
+      if (sDays) sDays.value = String(appState.compoundDays);
+      if (sRate) sRate.value = String(appState.compoundRate);
+      if (sFric) sFric.value = String(appState.frictionSec);
+      if (sRec) sRec.value = String(appState.recoveryDays);
+      if (sStorm) sStorm.value = String(appState.stormCount);
+      if (selId) selId.value = appState.identityPreset;
+      if (selScope) selScope.value = appState.scopeHabit;
+
+      const bp = appState.blueprint || {};
+      const iEl = document.getElementById(`input-user-identity`);
+      const mEl = document.getElementById(`input-user-2min`);
+      const fEl = document.getElementById(`input-user-friction`);
+      const hEl = document.getElementById(`input-user-1hr`);
+      if (iEl) iEl.value = bp.identity || ``;
+      if (mEl) mEl.value = bp.twoMin || ``;
+      if (fEl) fEl.value = bp.friction || ``;
+      if (hEl) hEl.value = bp.oneHour || ``;
+
+      syncHorizonChips();
+      syncFrictionChips();
+      renderCompoundChart();
+      selectGoalScenario(appState.goalScenarioIndex);
+      selectOakStage(appState.oakStageIndex);
+      renderIdentityVotes();
+      setDayCondition(appState.dayCondition);
+      renderFrictionChart();
+      renderWillowChart();
+      renderBlueprintOutput();
+    }
+
+    function initScrollReveals() {
+      const items = document.querySelectorAll(`.reveal-item`);
+      if (!(`IntersectionObserver` in window)) return;
+      items.forEach(function (el) {
+        const rect = el.getBoundingClientRect();
+        if (rect.top > window.innerHeight * 0.92) {
+          el.classList.add(`is-hidden`);
+        }
+      });
+      const obs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.remove(`is-hidden`);
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+      items.forEach(function (el) { obs.observe(el); });
+    }
+
+    async function initApp() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            appState = Object.assign({}, appState, saved);
+          }
+        }
+      } catch (e) {
+        // Fallback to default state
+      }
+
+      applyStateToControls();
+      initScrollReveals();
+
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+          window.notebookAppApi.notifyAppReady();
+        }
+      } catch (e) {
+        // Ignore if host shim is absent
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>

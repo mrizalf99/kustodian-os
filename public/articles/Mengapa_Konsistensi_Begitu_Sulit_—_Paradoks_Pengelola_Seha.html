@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="bauhaus">
+  <title>Mengapa Konsistensi Begitu Sulit — Paradoks Pengelola Sehari</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@100..900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Bauhaus) */
+      --background: #f5f0e8;
+      --surface-container-low: #f2ede5;
+      --surface-container: #eee9e0;
+      --surface-container-high: #e8e3da;
+
+      /* Ink */
+      --on-surface: #1a1a1a;
+      --on-surface-variant: #4a4a4a;
+
+      /* Lines */
+      --outline: #1a1a1a;
+      --outline-variant: #d0cbc3;
+
+      /* Accents */
+      --primary: #1a1a1a;
+      --on-primary: #ffffff;
+      --primary-container: #ffcc00;
+      --on-primary-container: #1a1a1a;
+      --secondary: #e63b2e;
+      --tertiary: #0055ff;
+      --on-tertiary: #ffffff;
+      --error: #cc0000;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #e63b2e;
+      --data-2: #0055ff;
+      --data-3: #1a1a1a;
+      --data-4: #9a7300;
+      --data-context: #b5afa5;
+
+      /* Fonts */
+      --font-headline: 'Space Grotesk', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Space Grotesk', sans-serif;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --border-thick: 3px solid var(--outline);
+      --border-medium: 2px solid var(--outline);
+      --offset-shadow: 5px 5px 0 var(--outline);
+      --offset-shadow-sm: 3px 3px 0 var(--outline);
+      --rule-heavy: 6px solid var(--outline);
+
+      /* Shared semantic tokens */
+      --positive: #136f3a;
+      --on-positive: #ffffff;
+      --warning: #9a7300;
+      --focus: #0055ff;
+
+      /* Type scale (Narrative, pushed display for Bauhaus) */
+      --display-size: clamp(2.75rem, 1.4rem + 4.8vw, 5.25rem);
+      --headline-size: clamp(1.875rem, 1.25rem + 2.2vw, 2.75rem);
+      --subhead-size: clamp(1.25rem, 1.05rem + 0.6vw, 1.5rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.25vw, 1.15rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.15vw, 0.85rem);
+      --figure-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Typography */
+    h1, h2, h3, h4 {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    p {
+      margin: 0;
+      max-width: 65ch;
+      color: var(--on-surface);
+    }
+
+    .lead-copy {
+      font-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.35rem);
+      line-height: 1.55;
+      max-width: 58ch;
+      color: var(--on-surface-variant);
+    }
+
+    .label-voice {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+    }
+
+    .tabular-num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Hero */
+    .hero-header {
+      display: grid;
+      grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: end;
+      border-bottom: var(--rule-heavy);
+      padding-bottom: var(--space-2xl);
+    }
+
+    .hero-kicker {
+      display: inline-block;
+      background: var(--primary);
+      color: var(--on-primary);
+      padding: var(--space-xs) var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .hero-title {
+      font-size: var(--display-size);
+      line-height: 0.98;
+      letter-spacing: -0.03em;
+      margin-bottom: var(--space-lg);
+    }
+
+    .hero-title mark {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding-inline: var(--space-xs);
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+
+    .hero-aside-block {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .hero-aside-block p {
+      color: var(--on-primary-container);
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    /* Key figure strip */
+    .figure-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-lg);
+      margin-top: var(--space-lg);
+    }
+
+    /* Bauhaus core block */
+    .block {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow);
+      background: var(--surface-container-low);
+      padding: var(--space-lg);
+    }
+
+    .block-yellow {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .block-blue {
+      background: var(--tertiary);
+      color: var(--on-tertiary);
+    }
+
+    .block-blue p,
+    .block-blue h3,
+    .block-blue .figure-caption {
+      color: var(--on-tertiary);
+    }
+
+    .block-ink {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .block-ink p,
+    .block-ink h3,
+    .block-ink .figure-caption {
+      color: var(--on-primary);
+    }
+
+    .figure-value {
+      font-family: var(--font-headline);
+      font-size: var(--figure-size);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin-block: var(--space-xs);
+    }
+
+    .figure-caption {
+      font-size: 0.925rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+    }
+
+    /* Navigation jump index */
+    .index-rail {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .nav-index-btn {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border: var(--border-medium);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      text-decoration: none;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .nav-index-btn:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      transform: translate(-2px, -2px);
+      box-shadow: var(--offset-shadow-sm);
+    }
+
+    /* Section openings (One-accent rule) */
+    .narrative-section {
+      display: grid;
+      gap: var(--space-xl);
+      padding-top: var(--space-lg);
+      border-top: var(--space-sm) solid var(--section-accent, var(--primary));
+    }
+
+    .accent-yellow { --section-accent: var(--primary-container); }
+    .accent-blue { --section-accent: var(--tertiary); }
+    .accent-red { --section-accent: var(--secondary); }
+    .accent-black { --section-accent: var(--primary); }
+
+    .section-header {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .kicker {
+      display: inline-block;
+      width: fit-content;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .accent-yellow .kicker {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: var(--border-medium);
+    }
+
+    .accent-blue .kicker {
+      background: var(--tertiary);
+      color: var(--on-tertiary);
+    }
+
+    .accent-red .kicker {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .section-title {
+      font-size: var(--headline-size);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      max-width: 24ch;
+    }
+
+    /* Asymmetric 2-col layouts */
+    .split-asymmetric {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .split-asymmetric-reverse {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .prose-stack {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg);
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow-sm);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      cursor: pointer;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--primary);
+      color: var(--on-primary);
+      transform: translate(-2px, -2px);
+      box-shadow: var(--offset-shadow);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: none;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-primary {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-blue {
+      background: var(--tertiary);
+      color: var(--on-tertiary);
+    }
+
+    .btn-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: none;
+      transform: translate(2px, 2px);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    /* Callouts & quotes */
+    .callout-rule {
+      border-left: var(--space-sm) solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .callout-rule.is-blue { border-left-color: var(--tertiary); }
+    .callout-rule.is-red { border-left-color: var(--secondary); }
+    .callout-rule.is-yellow { border-left-color: var(--primary-container); }
+
+    /* Interactive 1: Spawn Switcher */
+    .spawn-card {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .spawn-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      border-bottom: var(--border-thick);
+      padding-bottom: var(--space-md);
+    }
+
+    .tag-badge {
+      display: inline-block;
+      border: var(--border-medium);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    .tag-badge.is-yellow {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .tag-badge.is-blue {
+      background: var(--tertiary);
+      color: var(--on-tertiary);
+    }
+
+    .meter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .meter-box {
+      border: var(--border-medium);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .meter-bar-track {
+      height: 12px;
+      background: var(--surface-container-high);
+      border: var(--border-medium);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .meter-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .meter-bar-fill.is-blue { background: var(--tertiary); }
+    .meter-bar-fill.is-red { background: var(--secondary); }
+
+    .task-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .task-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      border: var(--border-medium);
+      background: var(--background);
+    }
+
+    .task-status {
+      padding: var(--space-xs) var(--space-sm);
+      border: var(--border-medium);
+      white-space: nowrap;
+    }
+
+    .task-status.done {
+      background: var(--positive);
+      color: var(--on-positive);
+    }
+
+    .task-status.punted {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Interactive 2: Game Flow SVG Chart */
+    .chart-frame {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .chart-title-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      border-bottom: var(--border-thick);
+      padding-bottom: var(--space-sm);
+    }
+
+    .svg-chart-wrap {
+      width: 100%;
+      min-height: 290px;
+      background: var(--background);
+      border: var(--border-medium);
+      padding: var(--space-sm);
+    }
+
+    .svg-chart-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .phase-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .phase-card {
+      border: var(--border-medium);
+      padding: var(--space-md);
+      background: var(--surface-container);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Interactive 3: Future Discounting Simulator */
+    .slider-panel {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .control-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-md);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 16px;
+      background: var(--surface-container-high);
+      border: var(--border-medium);
+      border-radius: var(--rounded);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 28px;
+      background: var(--primary-container);
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 28px;
+      background: var(--primary-container);
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      cursor: pointer;
+    }
+
+    .comparison-bars {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .bar-row {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .bar-track-lg {
+      height: 36px;
+      border: var(--border-thick);
+      background: var(--background);
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .bar-fill-lg {
+      height: 100%;
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .bar-fill-today { background: var(--secondary); }
+    .bar-fill-future { background: var(--tertiary); }
+
+    /* Interactive 4: 5-Minute Relay Simulator */
+    .relay-board {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .relay-track {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .shift-node {
+      border: var(--border-thick);
+      padding: var(--space-sm);
+      background: var(--background);
+      display: grid;
+      gap: var(--space-xs);
+      min-height: 112px;
+      align-content: start;
+      transition: transform var(--dur-micro) var(--ease-out);
+    }
+
+    .shift-node.is-current {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: var(--offset-shadow-sm);
+      transform: translate(-2px, -2px);
+    }
+
+    .shift-node.is-custodian {
+      background: var(--surface-container-high);
+      border-color: var(--tertiary);
+    }
+
+    .shift-node.is-tilted {
+      background: var(--surface-container-high);
+      border-color: var(--secondary);
+    }
+
+    .relay-choice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    /* Interactive 5: Handover Card Tool */
+    .handover-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .text-input-bauhaus {
+      width: 100%;
+      min-height: 46px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      color: var(--on-surface);
+      border: none;
+      border-bottom: var(--border-thick);
+      border-radius: 0;
+    }
+
+    .text-input-bauhaus:focus {
+      border-bottom-color: var(--tertiary);
+    }
+
+    .select-bauhaus {
+      width: 100%;
+      min-height: 46px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--border-medium);
+      border-radius: var(--rounded);
+      cursor: pointer;
+    }
+
+    .handover-ticket {
+      border: var(--border-thick);
+      box-shadow: var(--offset-shadow);
+      background: var(--background);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .ticket-stamp {
+      display: inline-block;
+      width: fit-content;
+      border: var(--border-medium);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding: var(--space-xs) var(--space-sm);
+    }
+
+    /* Table */
+    .bauhaus-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .bauhaus-table th {
+      background: var(--surface-container-high);
+      border-bottom: var(--border-thick);
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .bauhaus-table td {
+      border-bottom: 1px solid var(--outline-variant);
+      padding: var(--space-sm) var(--space-md);
+      vertical-align: top;
+    }
+
+    /* Scroll reveal */
+    .reveal-block {
+      opacity: 0;
+      transform: translateX(-14px);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+    }
+
+    .reveal-block.is-visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule-heavy);
+      padding-top: var(--space-xl);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .muted-note {
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+      line-height: 1.5;
+    }
+
+    /* Container queries */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 500px) {
+      .meter-grid { grid-template-columns: 1fr; }
+      .phase-cards { grid-template-columns: 1fr; }
+      .relay-choice-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Responsive mobile */
+    @media (max-width: 860px) {
+      .hero-header,
+      .split-asymmetric,
+      .split-asymmetric-reverse,
+      .handover-grid {
+        grid-template-columns: 1fr;
+      }
+      .figure-strip {
+        grid-template-columns: 1fr;
+      }
+      .relay-track {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md) var(--space-sm) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .relay-track {
+        grid-template-columns: 1fr;
+      }
+      .block {
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal-block {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HERO -->
+    <header class="hero-header">
+      <div>
+        <span class="hero-kicker label-voice">Analisis Psikologi, Neurosains &amp; Strategi Gim</span>
+        <h1 class="hero-title">Mengapa Konsistensi <mark>Begitu Sulit</mark></h1>
+        <p class="lead-copy">
+          Banyak orang mencoba menaikkan statistik motivasi, disiplin, atau tekad seolah sedang menaikkan level karakter tunggal. Padahal, menurut Dr. K (HealthyGamerGG), masalah utamanya jauh lebih mendasar: <strong>kamu tidak hidup sebagai satu orang yang sama dari hari ke hari.</strong>
+        </p>
+
+        <nav class="index-rail" aria-label="Navigasi bagian" style="margin-top: var(--space-lg);">
+          <a class="nav-index-btn" href="#bagian-avidya">01. Ilusi Diri Tunggal</a>
+          <a class="nav-index-btn" href="#bagian-alur">02. Alur Permainan</a>
+          <a class="nav-index-btn" href="#bagian-otak">03. Diskon Masa Depan</a>
+          <a class="nav-index-btn" href="#bagian-estafet">04. Estafet 5 Menit</a>
+          <a class="nav-index-btn" href="#bagian-welas-asih">05. Welas Asih &amp; Serah Terima</a>
+        </nav>
+      </div>
+
+      <aside class="hero-aside-block" aria-label="Tesis Utama">
+        <span class="label-voice">Tesis Inti</span>
+        <h2 style="font-size: var(--subhead-size); line-height: 1.2;">Kamu hanya menjadi pengelola sementara selama satu hari.</h2>
+        <p>
+          Konsistensi justru muncul saat kamu berhenti menganggap “dirimu besok” adalah dirimu sendiri—dan mulai merawat papan permainan hari ini demi orang asing yang akan bangun menggantikanmu esok pagi.
+        </p>
+      </aside>
+    </header>
+
+    <!-- KEY METRICS / PILLARS -->
+    <section aria-label="Tiga pilar utama">
+      <div class="figure-strip">
+        <article class="block reveal-block">
+          <span class="label-voice">Akar Masalah (Filsafat Yogi)</span>
+          <div class="figure-value">Avidya</div>
+          <p class="figure-caption">
+            Ketidaktahuan akan jati diri sejati: mengira kita makhluk konsisten yang hanya kebetulan sedang malas, padahal keinginan, nilai, dan pilihan kita terus berubah setiap hari.
+          </p>
+        </article>
+
+        <article class="block block-yellow reveal-block">
+          <span class="label-voice">Jebakan Neurosains</span>
+          <div class="figure-value tabular-num">$1 &gt; $2</div>
+          <p class="figure-caption" style="color: var(--on-primary-container);">
+            Bagian otak <em>nucleus accumbens</em> melakukan <em>future discounting</em>: kenikmatan instan hari ini dinilai jauh lebih berharga daripada imbalan dua kali lipat di masa depan.
+          </p>
+        </article>
+
+        <article class="block block-blue reveal-block">
+          <span class="label-voice">Kerangka Solusi</span>
+          <div class="figure-value tabular-num">5 Menit</div>
+          <p class="figure-caption">
+            Mode <em>Custodian</em> (Pengelola Sementara): bermain sebaik mungkin dalam interval singkat tanpa terikat hasil akhir, seperti estafet MOBA atau koki <em>Top Chef</em>.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- BAGIAN 1: AVIDYA & FLUKTUASI DIRI -->
+    <section id="bagian-avidya" class="narrative-section accent-yellow">
+      <div class="section-header">
+        <span class="kicker label-voice">01 · Ilusi Diri Tunggal</span>
+        <h2 class="section-title">Kamu Terus “Respawn” ke Hidup Orang yang Berbeda Setiap Hari</h2>
+      </div>
+
+      <div class="split-asymmetric">
+        <div class="prose-stack">
+          <p>
+            Jika kamu terbiasa bermain gim, kamu mungkin mencoba mengasah statistik “disiplin”, “motivasi”, atau “tekad” agar menjadi konsisten. Namun ribuan tahun lalu, para yogi di Himalaya menemukan bahwa sumber penderitaan manusia adalah <strong>avidya</strong>—ketidaktahuan tentang siapa diri kita sebenarnya.
+          </p>
+          <p>
+            Kamu mungkin merindukan satu minggu di bulan Maret 2023 ketika kamu bangun pagi dan menuntaskan semua kewajibanmu dengan sempurna. Setiap hari kamu berharap bisa menjadi orang itu lagi. Masalahnya: <strong>orang yang bangun hari ini bukan orang yang sama</strong>. Fluktuasi itu bukan sekadar suasana hati di permukaan, melainkan merembes sampai ke nilai hidup dan pilihanmu.
+          </p>
+          <div class="callout-rule is-yellow">
+            <span class="label-voice">Sindrom Toilet Umum</span>
+            <p>
+              Mengapa orang kerap mengotori toilet umum tanpa rasa bersalah? Karena tidak ada rasa kepemilikan masa depan—mereka tahu tidak harus menggunakannya lagi. Begitu pula cara kita memperlakukan hidup: bersenang-senang hari ini, lalu melempar kekacauan kepada “pemain noob besok”.
+            </p>
+          </div>
+          <p>
+            Ketika besok tiba, kamu bangun dan memarahi “orang kemarin” yang menelantarkan cucian, surat, dan formulir lamaran. Hidupmu berjalan seperti gim multipemain di mana setiap hari pemain acak masuk ke tubuh yang sama.
+          </p>
+        </div>
+
+        <!-- Interactive 1: Spawn Switcher -->
+        <div class="block card-wrapper reveal-block">
+          <div class="spawn-card">
+            <div class="spawn-header-bar">
+              <div>
+                <span class="label-voice">Simulasi Pergantian Pemain</span>
+                <h3 style="font-size: var(--subhead-size); margin-top: var(--space-xs);" id="spawn-title">1 Januari 2024: Sang Perencana Ambisius</h3>
+              </div>
+              <span class="tag-badge is-yellow label-voice" id="spawn-badge">Spawn Hari #01</span>
+            </div>
+
+            <div class="btn-row" role="group" aria-label="Pilih skenario hari">
+              <button type="button" class="btn btn-active" id="btn-spawn-jan1" onclick="selectSpawn('jan1')">1 Jan · Resolusi</button>
+              <button type="button" class="btn" id="btn-spawn-jan3" onclick="selectSpawn('jan3')">3 Jan · Paket Tiba</button>
+              <button type="button" class="btn" id="btn-spawn-punted" onclick="selectSpawn('punted')">Besok · Warisan Tugas</button>
+            </div>
+
+            <p id="spawn-narrative">
+              Dengan semangat tahun baru, kamu memutuskan 2024 adalah tahun belajar alat musik. Kamu langsung memesannya dengan pengiriman cepat dua hari.
+            </p>
+
+            <div class="meter-grid">
+              <div class="meter-box">
+                <span class="label-voice">Minat Awal</span>
+                <strong class="tabular-num" id="spawn-stat-minat">95%</strong>
+                <div class="meter-bar-track"><div class="meter-bar-fill is-blue" id="spawn-bar-minat" style="width: 95%;"></div></div>
+              </div>
+              <div class="meter-box">
+                <span class="label-voice">Beban Warisan</span>
+                <strong class="tabular-num" id="spawn-stat-beban">15%</strong>
+                <div class="meter-bar-track"><div class="meter-bar-fill is-red" id="spawn-bar-beban" style="width: 15%;"></div></div>
+              </div>
+              <div class="meter-box">
+                <span class="label-voice">Rasa Kepemilikan</span>
+                <strong class="tabular-num" id="spawn-stat-milik">20%</strong>
+                <div class="meter-bar-track"><div class="meter-bar-fill" id="spawn-bar-milik" style="width: 20%;"></div></div>
+              </div>
+            </div>
+
+            <div>
+              <span class="label-voice" style="display: block; margin-bottom: var(--space-xs);">Status Daftar Tugas Harian</span>
+              <ul class="task-list" id="spawn-tasks">
+                <li class="task-item">
+                  <span>Memilah tumpukan surat &amp; email</span>
+                  <span class="task-status punted label-voice">Lempar ke Besok</span>
+                </li>
+                <li class="task-item">
+                  <span>Mencuci tumpukan pakaian kotor</span>
+                  <span class="task-status punted label-voice">Lempar ke Besok</span>
+                </li>
+                <li class="task-item">
+                  <span>Membuka paket alat musik &amp; berlatih</span>
+                  <span class="task-status done label-voice">Pesan Sekarang</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAGIAN 2: GAME FLOW & ELDEN RING BUILD -->
+    <section id="bagian-alur" class="narrative-section accent-blue">
+      <div class="section-header">
+        <span class="kicker label-voice">02 · Strategi Alur Permainan</span>
+        <h2 class="section-title">Hidup Itu Pertandingan Berfase, Bukan “Build” Acak Tanpa Arah</h2>
+      </div>
+
+      <div class="split-asymmetric-reverse">
+        <!-- Interactive 2: Game Flow Chart -->
+        <div class="block card-wrapper reveal-block">
+          <div class="chart-frame">
+            <div class="chart-title-bar">
+              <div>
+                <span class="label-voice">Kurva Keunggulan Fase Hidup</span>
+                <h3 style="font-size: var(--subhead-size);" id="flow-chart-heading">Perbandingan Build Terarah vs Build Acak</h3>
+              </div>
+              <div class="btn-row" role="group" aria-label="Pilih mode alur permainan">
+                <button type="button" class="btn btn-active" id="btn-flow-both" onclick="setFlowMode('both')">Bandingkan</button>
+                <button type="button" class="btn" id="btn-flow-focused" onclick="setFlowMode('focused')">Alur Terarah</button>
+                <button type="button" class="btn" id="btn-flow-random" onclick="setFlowMode('random')">Build Acak</button>
+              </div>
+            </div>
+
+            <div class="svg-chart-wrap" aria-label="Grafik perbandingan alur permainan hidup">
+              <svg viewBox="0 0 640 280" role="img" aria-labelledby="svg-flow-title">
+                <title id="svg-flow-title">Kurva alur permainan dari Early Game hingga Late Game</title>
+                <!-- Gridlines -->
+                <line x1="60" y1="50" x2="600" y2="50" stroke="var(--outline-variant)" stroke-width="1" />
+                <line x1="60" y1="110" x2="600" y2="110" stroke="var(--outline-variant)" stroke-width="1" />
+                <line x1="60" y1="170" x2="600" y2="170" stroke="var(--outline-variant)" stroke-width="1" />
+
+                <!-- Phase bands -->
+                <rect x="60" y="30" width="180" height="200" fill="var(--surface-container-low)" />
+                <rect x="240" y="30" width="180" height="200" fill="var(--surface-container)" />
+                <rect x="420" y="30" width="180" height="200" fill="var(--surface-container-high)" />
+
+                <!-- Axes -->
+                <line x1="60" y1="30" x2="60" y2="230" stroke="var(--outline)" stroke-width="3" />
+                <line x1="60" y1="230" x2="600" y2="230" stroke="var(--outline)" stroke-width="3" />
+
+                <!-- Phase labels -->
+                <text x="150" y="255" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="12" font-weight="700">EARLY GAME (SMA)</text>
+                <text x="330" y="255" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="12" font-weight="700">MID GAME (20-AN)</text>
+                <text x="510" y="255" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="12" font-weight="700">LATE GAME (31+)</text>
+
+                <!-- Y Axis Label -->
+                <text x="20" y="135" text-anchor="middle" transform="rotate(-90 20 135)" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11" font-weight="700">KEUNGGULAN POSISI</text>
+
+                <!-- Focused Build Line (Blue) -->
+                <g id="series-focused">
+                  <polyline points="75,180 150,155 240,120 330,72 420,58 510,48 585,42" fill="none" stroke="var(--data-2)" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter" />
+                  <rect x="324" y="66" width="12" height="12" fill="var(--data-2)" stroke="var(--outline)" stroke-width="2" />
+                  <rect x="579" y="36" width="12" height="12" fill="var(--data-2)" stroke="var(--outline)" stroke-width="2" />
+                  <rect x="266" y="34" width="160" height="24" fill="var(--primary)" />
+                  <text x="346" y="50" text-anchor="middle" fill="var(--on-primary)" font-family="var(--font-label)" font-size="11" font-weight="700">MID-GAME POWER SPIKE</text>
+                </g>
+
+                <!-- Random Elon Musk Elden Ring Build Line (Red) -->
+                <g id="series-random">
+                  <polyline points="75,180 150,192 240,175 330,196 420,185 510,206 585,200" fill="none" stroke="var(--data-1)" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter" />
+                  <rect x="324" y="190" width="12" height="12" fill="var(--data-1)" stroke="var(--outline)" stroke-width="2" />
+                  <rect x="579" y="194" width="12" height="12" fill="var(--data-1)" stroke="var(--outline)" stroke-width="2" />
+                  <rect x="424" y="144" width="174" height="24" fill="var(--primary-container)" stroke="var(--outline)" stroke-width="2" />
+                  <text x="511" y="160" text-anchor="middle" fill="var(--on-primary-container)" font-family="var(--font-label)" font-size="11" font-weight="700">TERTINGGAL DI LATE GAME</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="phase-cards" id="flow-phase-details">
+              <div class="phase-card">
+                <span class="label-voice">1. Early Game</span>
+                <strong>Fondasi Belajar &amp; Kebiasaan</strong>
+                <span class="muted-note">Terarah: melatih kebiasaan belajar di SMA. Acak: abai lalu masuk fase berikutnya tanpa persiapan.</span>
+              </div>
+              <div class="phase-card">
+                <span class="label-voice">2. Mid Game (20-an)</span>
+                <strong>Power Spike atau Ketertinggalan</strong>
+                <span class="muted-note">Terarah: meraih momentum di kuliah &amp; usia 20-an. Acak: terasa berat karena defisit di awal.</span>
+              </div>
+              <div class="phase-card">
+                <span class="label-voice">3. Late Game (31+)</span>
+                <strong>Menutup Kemenangan</strong>
+                <span class="muted-note">Terarah: menjaga keunggulan dan menutup laga. Acak: bangun di usia 31 tahun sambil bertanya, “Kok bisa jadi begini?”</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="prose-stack">
+          <p>
+            Untuk menang di gim kompetitif, kamu harus memahami <strong>alur permainan (flow of the game)</strong>: memanfaatkan <em>early game</em> untuk bersiap, mengunci <em>mid-game power spike</em>, lalu tidak mengacaukannya saat menutup <em>late game</em>.
+          </p>
+          <p>
+            Namun banyak orang memainkan hidup layaknya “<em>Elon Musk Elden Ring build</em>”: setiap kali naik level, poin statistik dibuang ke mana saja secara acak; setiap melihat barang yang tampak keren, langsung dipakai tanpa rencana. Tidak ada arah, tidak ada kesinambungan antar-fase.
+          </p>
+          <div class="callout-rule is-blue">
+            <span class="label-voice">Mengapa Kalah di Pertandingan Publik?</span>
+            <p>
+              Ketika <em>early game</em> di SMA dihabiskan tanpa kebiasaan belajar, kita memasuki usia kuliah dan 20-an dengan defisit besar. Lalu saat menyentuh ulang tahun ke-31, kita kaget melihat papan permainan yang berantakan.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAGIAN 3: FUTURE DISCOUNTING & NUCLEUS ACCUMBENS -->
+    <section id="bagian-otak" class="narrative-section accent-red">
+      <div class="section-header">
+        <span class="kicker label-voice">03 · Neurosains Penundaan</span>
+        <h2 class="section-title">Otakmu Menilai $1 Hari Ini Lebih Tinggi daripada $2 Setahun Lagi</h2>
+      </div>
+
+      <div class="split-asymmetric">
+        <div class="prose-stack">
+          <p>
+            Mengapa pemain hari ini begitu tega mengorbankan pemain besok? Biologi manusia menyimpan mekanisme bernama <strong>future discounting</strong>. Bagian otak yang disebut <em>nucleus accumbens</em> berevolusi untuk memberi bobot jauh lebih besar pada hadiah yang dekat secara waktu dibandingkan hadiah yang berjarak jauh.
+          </p>
+          <p>
+            Bayangkan hari Jumat sore. Ada dua hal di hadapanmu: <strong>bermain gim</strong> atau <strong>mengisi formulir lamaran</strong>. Secara logis, kamu tahu: <em>kerjakan tugas hari ini, lalu bersenang-senang dengan tenang besok</em>. Namun secara biologis, otakmu menilai kesenangan hari ini jauh lebih bernilai daripada kesenangan yang sama esok hari.
+          </p>
+          <p>
+            Saat kita menautkan tindakan hari ini dengan hasil besar di masa depan, <em>nucleus accumbens</em> ikut aktif—dan jika situasinya terasa berat atau tertinggal, kita mudah frustrasi (<em>tilt</em>) lalu menyerah menunda segalanya.
+          </p>
+        </div>
+
+        <!-- Interactive 3: Future Discounting Simulator -->
+        <div class="block card-wrapper reveal-block">
+          <div class="slider-panel">
+            <div class="spawn-header-bar">
+              <div>
+                <span class="label-voice">Simulator Neurosains · Nucleus Accumbens</span>
+                <h3 style="font-size: var(--subhead-size); margin-top: var(--space-xs);">Nilai Subjektif Hadiah di Otak</h3>
+              </div>
+              <span class="tag-badge label-voice" id="discount-verdict-badge">Pilih Main Gim Hari Ini</span>
+            </div>
+
+            <div class="control-group">
+              <div class="slider-header">
+                <label for="slider-discount" class="label-voice">Laju Diskon Masa Depan (Impulsivitas Otak)</label>
+                <span class="tabular-num label-voice" id="val-discount">70%</span>
+              </div>
+              <input type="range" id="slider-discount" min="10" max="90" value="70" oninput="updateDiscountChart(this.value)">
+              <span class="muted-note">Geser ke kanan untuk melihat efek otak yang sangat mengejar kepuasan instan; ke kiri untuk kesadaran jangka pendek yang lebih tenang.</span>
+            </div>
+
+            <div class="control-group">
+              <div class="slider-header">
+                <label for="select-scenario-discount" class="label-voice">Skenario Keputusan</label>
+              </div>
+              <select id="select-scenario-discount" class="select-bauhaus" onchange="changeDiscountScenario(this.value)">
+                <option value="friday">Jumat Sore: Main Gim Hari Ini vs Lamaran + Gim Besok</option>
+                <option value="money">Eksperimen Klasik: $1 Hari Ini vs $2 Satu Tahun Lagi</option>
+              </select>
+            </div>
+
+            <div class="comparison-bars">
+              <div class="bar-row">
+                <div class="slider-header">
+                  <strong id="label-bar-today">Hadiah Instan Hari Ini (Main Gim Jumat)</strong>
+                  <span class="tabular-num label-voice" id="score-today">100 poin</span>
+                </div>
+                <div class="bar-track-lg">
+                  <div class="bar-fill-lg bar-fill-today" id="fill-today" style="width: 100%;"></div>
+                </div>
+              </div>
+
+              <div class="bar-row">
+                <div class="slider-header">
+                  <strong id="label-bar-future">Hadiah Tertunda Besok (Selesai Tugas + Main Tenang)</strong>
+                  <span class="tabular-num label-voice" id="score-future">54 poin</span>
+                </div>
+                <div class="bar-track-lg">
+                  <div class="bar-fill-lg bar-fill-future" id="fill-future" style="width: 54%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="callout-rule is-red" id="discount-explanation">
+              <span class="label-voice">Apa yang Terjadi di Otak?</span>
+              <p id="discount-explanation-text">
+                Karena laju diskon masa depan tinggi (70%), nilai hadiah besok anjlok dari 180 menjadi hanya 54 di mata <em>nucleus accumbens</em>. Hasilnya: tugas ditunda dan diwariskan ke pemain hari Sabtu.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAGIAN 4: ESTAFET 5 MENIT (CUSTODIAN MODE) -->
+    <section id="bagian-estafet" class="narrative-section accent-black">
+      <div class="section-header">
+        <span class="kicker label-voice">04 · Paradoks Pengelola Sementara</span>
+        <h2 class="section-title">Berhenti Memaksa Diri Konsisten—Mainkan Hidup Seperti Estafet 5 Menit</h2>
+      </div>
+
+      <div class="prose-stack">
+        <p>
+          Jika dirimu terus berganti setiap pagi seperti film komedi tukar tubuh (<em>body-swap comedy</em>), bagaimana mungkin kita membangun konsistensi? Jawabannya paradoksal: <strong>terima sepenuhnya bahwa kamu tidak hidup melampaui hari ini.</strong> Kamu mewarisi kondisi dari pemain kemarin, dan bertugas sebagai <em>custodian</em> (pengelola sementara) untuk pemain berikutnya.
+        </p>
+      </div>
+
+      <!-- Interactive 4: 5-Minute Relay Simulator -->
+      <div class="block card-wrapper reveal-block">
+        <div class="relay-board">
+          <div class="spawn-header-bar">
+            <div>
+              <span class="label-voice">Simulasi Estafet 5 Menit</span>
+              <h3 style="font-size: var(--subhead-size); margin-top: var(--space-xs);" id="relay-title">Analogi MOBA: Menggantikan Teman di Kursi (Skor Awal 0–2 di Mid)</h3>
+            </div>
+            <div class="btn-row" role="group" aria-label="Pilih analogi estafet">
+              <button type="button" class="btn btn-active" id="btn-relay-moba" onclick="setRelayAnalogy('moba')">Analogi MOBA</button>
+              <button type="button" class="btn" id="btn-relay-chef" onclick="setRelayAnalogy('chef')">Analogi Top Chef</button>
+              <button type="button" class="btn" onclick="resetRelay()">Ulangi Estafet</button>
+            </div>
+          </div>
+
+          <p id="relay-context-copy">
+            Temanmu harus ke kamar mandi tepat saat pertandingan dimulai. Kamu hanya duduk selama 5 menit dan tidak akan melihat layar kemenangan akhir. Saat kamu duduk, lane tengah sudah tertinggal 0–2. Apa tindakanmu pada giliran ini?
+          </p>
+
+          <div class="relay-track" id="relay-track" aria-label="Lima giliran estafet">
+            <!-- Populated by JS -->
+          </div>
+
+          <div class="relay-choice-grid" id="relay-controls">
+            <button type="button" class="btn btn-blue" id="btn-choice-custodian" onclick="playRelayTurn('custodian')">
+              Mainkan Mode Custodian (+20 Stabilitas)
+            </button>
+            <button type="button" class="btn" id="btn-choice-tilt" onclick="playRelayTurn('tilt')">
+              Tilt / Lempar ke Berikutnya (-25 Stabilitas)
+            </button>
+          </div>
+
+          <div class="callout-rule" id="relay-summary-box">
+            <span class="label-voice" id="relay-status-label">Giliran 1 dari 5 · Menunggu Keputusanmu</span>
+            <p id="relay-status-text">
+              Pilih bagaimana pengelola pada blok waktu ini bersikap. Perhatikan apa yang terjadi pada pemain yang mewarisi giliran berikutnya—dan pada dirimu sendiri saat giliran kembali berputar.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparative Table: Body-Swap Hedonis vs Custodian -->
+      <div class="block reveal-block" style="overflow-x: auto;">
+        <span class="label-voice" style="display: block; margin-bottom: var(--space-sm);">Perbandingan Dua Pola Pikir Pengelola</span>
+        <table class="bauhaus-table">
+          <thead>
+            <tr>
+              <th class="label-voice">Aspek Permainan</th>
+              <th class="label-voice">Pola Lama (“Saya Orang yang Sama”)</th>
+              <th class="label-voice">Mode Custodian (“Pengelola Sehari”)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Asumsi Identitas</strong></td>
+              <td>Mengira besok aku tetap bersemangat seperti hari ini, sehingga janji “nanti saja” pasti ditepati.</td>
+              <td>Menerima bahwa pemain besok adalah “orang baru” yang tidak wajib tunduk pada janji emosional hari ini.</td>
+            </tr>
+            <tr>
+              <td><strong>Saat Tertinggal (0–2 di Mid)</strong></td>
+              <td>Mengaitkan hari ini dengan hasil akhir, memicu <em>nucleus accumbens</em>, panik lalu <em>inting down mid</em>.</td>
+              <td>Memisahkan diri dari trofi akhir; fokus merapikan papan agar pemain besok punya peluang bangkit.</td>
+            </tr>
+            <tr>
+              <td><strong>Hubungan dengan Uang &amp; Tugas</strong></td>
+              <td>Menghabiskan $10.000 di rekening atau menunda cucian karena “nanti aku juga yang bereskan”.</td>
+              <td>Bertindak seperti koki estafet: membaca progres sebelumnya dan meninggalkan dapur dalam keadaan rapi.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- BAGIAN 5: SELF-COMPASSION & SERAH TERIMA HARI INI -->
+    <section id="bagian-welas-asih" class="narrative-section accent-yellow">
+      <div class="section-header">
+        <span class="kicker label-voice">05 · Syarat Pengorbanan</span>
+        <h2 class="section-title">Kamu Hanya Mau Berkorban untuk Seseorang yang Kamu Sayangi</h2>
+      </div>
+
+      <div class="handover-grid">
+        <div class="prose-stack">
+          <p>
+            Muncul satu pertanyaan kritis: <em>“Jika aku cuma hidup hari ini saja, mengapa aku tidak bersikap egois seperti tokoh film tukar tubuh dan menghabiskan $10.000 di rekening?”</em>
+          </p>
+          <p>
+            Di sinilah <strong>self-compassion (welas asih terhadap diri sendiri)</strong> menjadi penentu. Manusia hanya bersedia berkorban—makan sehat, pergi ke gym, atau membereskan urusan membosankan—jika orang yang menerima manfaat pengorbanan itu dianggap berharga.
+          </p>
+          <p>
+            Jika kamu membenci dirimu sendiri, tidak ada alasan bagi “kamu hari ini” untuk bersusah payah demi “orang yang bangun besok”. Merawat hari ini agar hari esok lebih ringan adalah wujud nyata dari menyayangi sosok yang akan mewarisi tubuhmu besok pagi.
+          </p>
+
+          <!-- Interactive 5: Handover Card Builder -->
+          <div class="block block-yellow">
+            <span class="label-voice">Latihan Praktis · Berita Acara Serah Terima</span>
+            <h3 style="font-size: var(--subhead-size); margin-block: var(--space-xs) var(--space-md);">Siapkan Warisan Kecil untuk Pemain Besok</h3>
+
+            <div class="prose-stack">
+              <div class="control-group">
+                <label for="select-handover-preset" class="label-voice">Pilih Kondisi Awal Hari Ini</label>
+                <select id="select-handover-preset" class="select-bauhaus" onchange="applyHandoverPreset(this.value)">
+                  <option value="laundry">Cucian, surat, atau pekerjaan kecil menumpuk</option>
+                  <option value="friday">Ada tugas penting sebelum waktu bermain gim</option>
+                  <option value="behind">Sedang tertinggal jauh (“skor 0–2 di mid”)</option>
+                </select>
+              </div>
+
+              <div class="control-group">
+                <label for="input-handover-action" class="label-voice">Satu Langkah Pengelolaan Hari Ini (Bukan Janji Besok)</label>
+                <input type="text" id="input-handover-action" class="text-input-bauhaus" value="Menyelesaikan satu keranjang cucian dan membuka surat tagihan sebelum menyalakan gim." oninput="updateHandoverTicket()">
+              </div>
+
+              <div class="control-group">
+                <label for="input-handover-note" class="label-voice">Pesan Welas Asih untuk Pemain Besok</label>
+                <input type="text" id="input-handover-note" class="text-input-bauhaus" value="Aku sudah merapikan meja dan bagian tersulitnya agar pagimu tidak langsung terasa berat." oninput="updateHandoverTicket()">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="handover-ticket reveal-block" aria-live="polite" aria-label="Pratinjau kartu serah terima pengelola">
+          <span class="ticket-stamp label-voice">Kartu Serah Terima Custodian</span>
+          <h3 style="font-size: var(--subhead-size);" id="ticket-heading">Shift Hari Ini → Pemain Esok Pagi</h3>
+
+          <div>
+            <span class="label-voice">Kondisi yang Diwarisi</span>
+            <p id="ticket-context" style="margin-top: var(--space-xs);">Tumpukan tugas kecil yang biasanya dilempar ke “noob besok”.</p>
+          </div>
+
+          <div style="border-top: var(--border-medium); padding-top: var(--space-md);">
+            <span class="label-voice">Tindakan Selesai di Shift Ini</span>
+            <p id="ticket-action" style="margin-top: var(--space-xs); font-weight: 600;">Menyelesaikan satu keranjang cucian dan membuka surat tagihan sebelum menyalakan gim.</p>
+          </div>
+
+          <div style="border-top: var(--border-medium); padding-top: var(--space-md);">
+            <span class="label-voice">Catatan Pengelola (Self-Compassion)</span>
+            <p id="ticket-note" style="margin-top: var(--space-xs);">“Aku sudah merapikan meja dan bagian tersulitnya agar pagimu tidak langsung terasa berat.”</p>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" onclick="sealHandoverTicket(this)">Kunci Komitmen Hari Ini</button>
+          </div>
+          <p class="muted-note" id="ticket-feedback">Kamu tidak perlu memenangkan seluruh musim hari ini—cukup serahkan kondisi papan yang lebih baik.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- FOOTER / SOURCES -->
+    <footer class="source-footer">
+      <span class="label-voice">Catatan Sumber</span>
+      <p class="muted-note">
+        Seluruh kerangka konseptual, analogi gim, dan rujukan neurosains dalam esai interaktif ini disusun dari transkrip video <em>“Why Consistency Is So Hard”</em> pada kanal YouTube <strong>HealthyGamerGG</strong> (Dr. Alok Kanojia / Dr. K), mencakup konsep filsafat <em>avidya</em>, kurva fase permainan, mekanisme <em>future discounting</em> pada <em>nucleus accumbens</em>, model pengelola sementara (<em>custodian</em>) 5 menit pada MOBA serta tantangan estafet <em>Top Chef</em>, dan peran <em>self-compassion</em>.
+      </p>
+    </footer>
+
+  </main>
+
+  <script>
+    // Data for Interactive 1: Spawn Switcher
+    const spawnData = {
+      jan1: {
+        title: `1 Januari 2024: Sang Perencana Ambisius`,
+        badge: `Spawn Hari #01`,
+        narrative: `Dengan semangat tahun baru, kamu memutuskan 2024 adalah tahun belajar alat musik. Kamu langsung memesannya dengan pengiriman cepat dua hari.`,
+        minat: 95,
+        beban: 15,
+        milik: 20,
+        tasks: [
+          { label: `Memilah tumpukan surat & email`, status: `Lempar ke Besok`, cls: `punted` },
+          { label: `Mencuci tumpukan pakaian kotor`, status: `Lempar ke Besok`, cls: `punted` },
+          { label: `Membuka paket alat musik & berlatih`, status: `Pesan Sekarang`, cls: `done` }
+        ]
+      },
+      jan3: {
+        title: `3 Januari 2024: Orang Baru Saat Paket Tiba`,
+        badge: `Spawn Hari #03`,
+        narrative: `Paket dari Amazon Prime akhirnya tiba di depan pintu. Namun orang yang bangun pada 3 Januari sudah bukan orang yang berapi-api dua hari lalu—kamu menatap kotak itu dan merasa: “Aku tidak mau ini lagi.”`,
+        minat: 18,
+        beban: 65,
+        milik: 10,
+        tasks: [
+          { label: `Memilah tumpukan surat & email`, status: `Masih Tertunda`, cls: `punted` },
+          { label: `Mencuci tumpukan pakaian kotor`, status: `Menumpuk`, cls: `punted` },
+          { label: `Membuka paket alat musik & berlatih`, status: `Dibiarkan di Sudut`, cls: `punted` }
+        ]
+      },
+      punted: {
+        title: `Hari Berikutnya: Memarahi Pemain Kemarin`,
+        badge: `Spawn Hari #04`,
+        narrative: `Kamu bangun dengan beban cucian, surat, dan formulir lamaran kuliah yang belum tersentuh. Alih-alih menyelesaikannya, kamu kesal pada “orang kemarin” yang tidak mengerjakannya—lalu melemparnya lagi ke pemain besok.`,
+        minat: 12,
+        beban: 92,
+        milik: 8,
+        tasks: [
+          { label: `Mengisi formulir lamaran kuliah`, status: `Lempar ke Noob Besok`, cls: `punted` },
+          { label: `Mencuci pakaian & memilah surat`, status: `Masih Tertunda`, cls: `punted` },
+          { label: `Belajar alat musik`, status: `Terlupakan`, cls: `punted` }
+        ]
+      }
+    };
+
+    function selectSpawn(key) {
+      const data = spawnData[key];
+      if (!data) return;
+
+      const titleEl = document.getElementById('spawn-title');
+      const badgeEl = document.getElementById('spawn-badge');
+      const narrativeEl = document.getElementById('spawn-narrative');
+      const statMinat = document.getElementById('spawn-stat-minat');
+      const barMinat = document.getElementById('spawn-bar-minat');
+      const statBeban = document.getElementById('spawn-stat-beban');
+      const barBeban = document.getElementById('spawn-bar-beban');
+      const statMilik = document.getElementById('spawn-stat-milik');
+      const barMilik = document.getElementById('spawn-bar-milik');
+      const taskList = document.getElementById('spawn-tasks');
+
+      if (titleEl) titleEl.textContent = data.title;
+      if (badgeEl) badgeEl.textContent = data.badge;
+      if (narrativeEl) narrativeEl.textContent = data.narrative;
+
+      if (statMinat) statMinat.textContent = `${data.minat}%`;
+      if (barMinat) barMinat.style.width = `${data.minat}%`;
+      if (statBeban) statBeban.textContent = `${data.beban}%`;
+      if (barBeban) barBeban.style.width = `${data.beban}%`;
+      if (statMilik) statMilik.textContent = `${data.milik}%`;
+      if (barMilik) barMilik.style.width = `${data.milik}%`;
+
+      if (taskList) {
+        taskList.innerHTML = data.tasks.map(function (t) {
+          return `<li class="task-item"><span>${t.label}</span><span class="task-status ${t.cls} label-voice">${t.status}</span></li>`;
+        }).join('');
+      }
+
+      const buttons = [
+        { id: 'btn-spawn-jan1', k: 'jan1' },
+        { id: 'btn-spawn-jan3', k: 'jan3' },
+        { id: 'btn-spawn-punted', k: 'punted' }
+      ];
+      buttons.forEach(function (b) {
+        const btn = document.getElementById(b.id);
+        if (!btn) return;
+        if (b.k === key) btn.classList.add('btn-active');
+        else btn.classList.remove('btn-active');
+      });
+    }
+
+    // Interactive 2: Game Flow Mode
+    function setFlowMode(mode) {
+      const focusedSeries = document.getElementById('series-focused');
+      const randomSeries = document.getElementById('series-random');
+      const heading = document.getElementById('flow-chart-heading');
+
+      if (focusedSeries) {
+        focusedSeries.style.opacity = mode === 'random' ? '0.18' : '1';
+      }
+      if (randomSeries) {
+        randomSeries.style.opacity = mode === 'focused' ? '0.18' : '1';
+      }
+      if (heading) {
+        if (mode === 'focused') heading.textContent = `Alur Terarah: Membangun Mid-Game Power Spike`;
+        else if (mode === 'random') heading.textContent = `Build Acak: Tanpa Arah Sejak Early Game`;
+        else heading.textContent = `Perbandingan Build Terarah vs Build Acak`;
+      }
+
+      const btns = [
+        { id: 'btn-flow-both', m: 'both' },
+        { id: 'btn-flow-focused', m: 'focused' },
+        { id: 'btn-flow-random', m: 'random' }
+      ];
+      btns.forEach(function (b) {
+        const el = document.getElementById(b.id);
+        if (!el) return;
+        if (b.m === mode) el.classList.add('btn-active');
+        else el.classList.remove('btn-active');
+      });
+    }
+
+    // Interactive 3: Future Discounting Simulator
+    let currentDiscountScenario = 'friday';
+
+    function changeDiscountScenario(scenario) {
+      currentDiscountScenario = scenario;
+      const slider = document.getElementById('slider-discount');
+      const val = slider ? slider.value : 70;
+      updateDiscountChart(val);
+    }
+
+    function updateDiscountChart(rawVal) {
+      const rate = Number(rawVal);
+      const valDisplay = document.getElementById('val-discount');
+      const labelToday = document.getElementById('label-bar-today');
+      const labelFuture = document.getElementById('label-bar-future');
+      const scoreTodayEl = document.getElementById('score-today');
+      const scoreFutureEl = document.getElementById('score-future');
+      const fillToday = document.getElementById('fill-today');
+      const fillFuture = document.getElementById('fill-future');
+      const badge = document.getElementById('discount-verdict-badge');
+      const expText = document.getElementById('discount-explanation-text');
+
+      if (valDisplay) valDisplay.textContent = `${rate}%`;
+
+      // Base values: Today = 100 ($1 or Friday gaming), Future nominal = 200 ($2 or Task + Peaceful Saturday)
+      const nominalFuture = currentDiscountScenario === 'money' ? 200 : 180;
+      const subjectiveFuture = Math.max(10, Math.round(nominalFuture * (1 - rate / 100)));
+      const todayScore = 100;
+
+      const todayLabelStr = currentDiscountScenario === 'money'
+        ? `Imbalan Instan: $1 Hari Ini`
+        : `Hadiah Instan: Main Gim Jumat Sore`;
+      const futureLabelStr = currentDiscountScenario === 'money'
+        ? `Imbalan Tertunda: $2 Satu Tahun Lagi`
+        : `Hadiah Tertunda: Beres Lamaran + Main Besok`;
+
+      if (labelToday) labelToday.textContent = todayLabelStr;
+      if (labelFuture) labelFuture.textContent = futureLabelStr;
+      if (scoreTodayEl) scoreTodayEl.textContent = `${todayScore} poin`;
+      if (scoreFutureEl) scoreFutureEl.textContent = `${subjectiveFuture} poin`;
+
+      if (fillToday) fillToday.style.width = `${Math.round((todayScore / 200) * 100)}%`;
+      if (fillFuture) fillFuture.style.width = `${Math.round((subjectiveFuture / 200) * 100)}%`;
+
+      const todayWins = todayScore >= subjectiveFuture;
+      if (badge) {
+        badge.textContent = todayWins
+          ? (currentDiscountScenario === 'money' ? `Otak Pilih $1 Hari Ini` : `Otak Pilih Main Gim Sekarang`)
+          : (currentDiscountScenario === 'money' ? `Otak Pilih $2 Tahun Depan` : `Otak Pilih Selesaikan Tugas`);
+        badge.className = todayWins ? `tag-badge is-yellow label-voice` : `tag-badge is-blue label-voice`;
+      }
+
+      if (expText) {
+        if (todayWins) {
+          expText.textContent = `Pada tingkat diskon ${rate}%, imbalan masa depan bernilai ${nominalFuture} turun menjadi hanya ${subjectiveFuture} di mata nucleus accumbens. Karena lebih kecil dari 100, otak terdorong memilih kepuasan instan dan menunda kewajiban.`;
+        } else {
+          expText.textContent = `Pada tingkat diskon ${rate}%, nilai subjektif masa depan bertahan di angka ${subjectiveFuture} (di atas 100). Ketika keterikatan emosional pada kepuasan instan mereda, pilihan jangka panjang lebih mudah diambil.`;
+        }
+      }
+    }
+
+    // Interactive 4: 5-Minute Relay Simulator
+    const relayConfig = {
+      moba: {
+        title: `Analogi MOBA: Menggantikan Teman di Kursi (Skor Awal 0–2 di Mid)`,
+        context: `Temanmu harus ke kamar mandi tepat saat pertandingan dimulai. Kamu hanya duduk selama 5 menit dan tidak akan melihat layar kemenangan akhir. Saat kamu duduk, lane tengah sudah tertinggal 0–2. Apa tindakanmu pada giliran ini?`,
+        unit: `Menit`,
+        custodianLabel: `Mode Custodian (+20 Stabilitas)`,
+        tiltLabel: `Inting Down Mid (-25 Stabilitas)`,
+        custodianDesc: `Tetap fokus membersihkan wave & menjaga posisi demi pemain berikutnya.`,
+        tiltDesc: `Merasa game sudah kalah, bermain ceroboh, dan merusak papan untuk orang berikutnya.`
+      },
+      chef: {
+        title: `Analogi Top Chef: Estafet Dapur 5 Koki`,
+        context: `Lima koki harus menyajikan satu hidangan secara bergiliran, masing-masing hanya punya waktu 5 menit di dapur. Kamu tidak tahu hasil juri akhir nanti—tugasmu hanya memahami niat koki sebelumnya dan meneruskan prosesnya dengan rapi.`,
+        unit: `Koki`,
+        custodianLabel: `Teruskan & Rapikan Dapur (+20)`,
+        tiltLabel: `Abaikan & Bikin Berantakan (-25)`,
+        custodianDesc: `Membaca langkah koki sebelumnya, menjaga suhu & kebersihan meja kerja.`,
+        tiltDesc: `Memasak asal-asalan dan meninggalkan alat kotor untuk koki selanjutnya.`
+      }
+    };
+
+    let relayState = {
+      analogy: 'moba',
+      currentShift: 0,
+      stability: 40,
+      shifts: [null, null, null, null, null]
+    };
+
+    function setRelayAnalogy(type) {
+      relayState.analogy = type;
+      const btnMoba = document.getElementById('btn-relay-moba');
+      const btnChef = document.getElementById('btn-relay-chef');
+      if (btnMoba) btnMoba.classList.toggle('btn-active', type === 'moba');
+      if (btnChef) btnChef.classList.toggle('btn-active', type === 'chef');
+      renderRelay();
+    }
+
+    function resetRelay() {
+      relayState.currentShift = 0;
+      relayState.stability = 40;
+      relayState.shifts = [null, null, null, null, null];
+      renderRelay();
+    }
+
+    function playRelayTurn(choice) {
+      if (relayState.currentShift >= 5) return;
+      relayState.shifts[relayState.currentShift] = choice;
+      if (choice === 'custodian') {
+        relayState.stability = Math.min(100, relayState.stability + 20);
+      } else {
+        relayState.stability = Math.max(0, relayState.stability - 25);
+      }
+      relayState.currentShift += 1;
+      renderRelay();
+    }
+
+    function renderRelay() {
+      const cfg = relayConfig[relayState.analogy];
+      const titleEl = document.getElementById('relay-title');
+      const contextEl = document.getElementById('relay-context-copy');
+      const trackEl = document.getElementById('relay-track');
+      const btnCust = document.getElementById('btn-choice-custodian');
+      const btnTilt = document.getElementById('btn-choice-tilt');
+      const statusLabel = document.getElementById('relay-status-label');
+      const statusText = document.getElementById('relay-status-text');
+
+      if (titleEl) titleEl.textContent = cfg.title;
+      if (contextEl) contextEl.textContent = cfg.context;
+      if (btnCust) btnCust.textContent = cfg.custodianLabel;
+      if (btnTilt) btnTilt.textContent = cfg.tiltLabel;
+
+      const finished = relayState.currentShift >= 5;
+      if (btnCust) btnCust.disabled = finished;
+      if (btnTilt) btnTilt.disabled = finished;
+
+      if (trackEl) {
+        trackEl.innerHTML = relayState.shifts.map(function (val, idx) {
+          const isCurrent = idx === relayState.currentShift;
+          let cls = 'shift-node';
+          let stateBadge = 'Menunggu';
+          let detail = 'Belum dimulai';
+
+          if (val === 'custodian') {
+            cls += ' is-custodian';
+            stateBadge = 'Custodian';
+            detail = cfg.custodianDesc;
+          } else if (val === 'tilt') {
+            cls += ' is-tilted';
+            stateBadge = 'Merusak';
+            detail = cfg.tiltDesc;
+          } else if (isCurrent) {
+            cls += ' is-current';
+            stateBadge = 'Giliran Aktif';
+            detail = 'Kamu memegang kendali sekarang.';
+          }
+
+          const shiftLabel = relayState.analogy === 'moba'
+            ? `Blok ${(idx + 1) * 5} Menit`
+            : `Koki #${idx + 1} (5 Menit)`;
+
+          return `<div class="${cls}"><span class="label-voice">${shiftLabel}</span><strong>${stateBadge}</strong><span class="muted-note">${detail}</span></div>`;
+        }).join('');
+      }
+
+      if (statusLabel && statusText) {
+        if (!finished) {
+          statusLabel.textContent = `Giliran ${relayState.currentShift + 1} dari 5 · Stabilitas Papan: ${relayState.stability}%`;
+          statusText.textContent = `Kamu tidak akan melihat hasil akhir di menit ke-25, tetapi keputusanmu di 5 menit ini menentukan apakah pemain selanjutnya mewarisi kekacauan atau peluang bangkit.`;
+        } else {
+          const custodianCount = relayState.shifts.filter(function (s) { return s === 'custodian'; }).length;
+          statusLabel.textContent = `Estafet Selesai · Skor Stabilitas Akhir: ${relayState.stability}% (${custodianCount}/5 Shift Custodian)`;
+          statusText.textContent = custodianCount >= 4
+            ? `Ketika setiap pengelola sementara berfokus memperbaiki kondisi untuk orang berikutnya—meski awal laga tertinggal 0–2—konsistensi terbentuk secara alami tanpa paksaan.`
+            : `Begitu satu atau beberapa pemain menyerah dan melempar kekacauan ke giliran berikutnya, orang yang masuk belakangan terus mewarisi krisis yang makin sulit dipulihkan.`;
+        }
+      }
+    }
+
+    // Interactive 5: Handover Ticket Tool
+    const handoverPresets = {
+      laundry: {
+        context: `Tumpukan cucian, surat, atau tugas rumah tangga yang biasanya dilempar ke “noob besok”.`,
+        action: `Menyelesaikan satu keranjang cucian dan membuka surat tagihan sebelum menyalakan gim.`,
+        note: `Aku sudah merapikan meja dan bagian tersulitnya agar pagimu tidak langsung terasa berat.`
+      },
+      friday: {
+        context: `Hari Jumat sore—otak lebih tertarik kesenangan instan daripada mengisi lamaran atau tugas penting.`,
+        action: `Mengisi dan mengirim formulir lamaran hari ini agar akhir pekan bisa dinikmati tanpa utang tugas.`,
+        note: `Kamu layak bangun hari Sabtu tanpa rasa bersalah dari pemain kemarin.`
+      },
+      behind: {
+        context: `Kondisi hidup sedang terasa tertinggal (“skor 0–2 di mid”) dan muncul dorongan untuk menyerah.`,
+        action: `Menahan diri agar tidak merusak ritme tidur dan membereskan satu kebiasaan kecil hari ini saja.`,
+        note: `Aku tidak harus membalikkan seluruh skor malam ini—cukup jaga permainan tetap hidup untukmu besok.`
+      }
+    };
+
+    function applyHandoverPreset(key) {
+      const preset = handoverPresets[key];
+      if (!preset) return;
+      const actionInput = document.getElementById('input-handover-action');
+      const noteInput = document.getElementById('input-handover-note');
+      const contextEl = document.getElementById('ticket-context');
+      if (actionInput) actionInput.value = preset.action;
+      if (noteInput) noteInput.value = preset.note;
+      if (contextEl) contextEl.textContent = preset.context;
+      updateHandoverTicket();
+    }
+
+    function updateHandoverTicket() {
+      const actionInput = document.getElementById('input-handover-action');
+      const noteInput = document.getElementById('input-handover-note');
+      const actionOut = document.getElementById('ticket-action');
+      const noteOut = document.getElementById('ticket-note');
+
+      if (actionOut && actionInput) {
+        actionOut.textContent = actionInput.value.trim() || `Belum ada tindakan pengelola yang ditulis untuk hari ini.`;
+      }
+      if (noteOut && noteInput) {
+        const noteVal = noteInput.value.trim();
+        noteOut.textContent = noteVal ? `“${noteVal}”` : `“Semoga harimu esok berjalan lebih ringan.”`;
+      }
+    }
+
+    function sealHandoverTicket(btn) {
+      const feedback = document.getElementById('ticket-feedback');
+      const actionInput = document.getElementById('input-handover-action');
+      if (actionInput && actionInput.value.trim().length < 5) {
+        if (feedback) feedback.textContent = `Tuliskan minimal satu langkah nyata yang ingin kamu selesaikan hari ini.`;
+        return;
+      }
+      if (btn) btn.textContent = `Komitmen Hari Ini Dikunci`;
+      if (feedback) {
+        feedback.textContent = `Tercatat untuk shift hari ini. Fokus pada 5 menit atau satu hari ini saja—biarkan pemain besok memulai dari papan yang lebih rapi.`;
+      }
+    }
+
+    // Initialize interactive sections and scroll reveal
+    document.addEventListener('DOMContentLoaded', function () {
+      selectSpawn('jan1');
+      updateDiscountChart(70);
+      renderRelay();
+      updateHandoverTicket();
+
+      const reveals = document.querySelectorAll('.reveal-block');
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.1 });
+
+        reveals.forEach(function (el) {
+          observer.observe(el);
+        });
+      } else {
+        reveals.forEach(function (el) {
+          el.classList.add('is-visible');
+        });
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { addMissionToSheet, fetchMissionsFromSheet, updateVoteInSheet } from "./api/sheetsApi";
 import MissionDetailModal from "./components/MissionDetailModal";
 import { DEFAULT_STATE } from "./data/seedData";
 
 const STORAGE_KEY = "kustodian_anti_gagal_react_v2";
+const ARTICLES_STORAGE_KEY = "kustodian_uploaded_articles_v1";
 
 const MODE_LABELS = {
   peak: { label: "Peak", badge: "pill-emerald", desc: "Versi Penuh" },
@@ -16,6 +17,100 @@ const CATEGORIES = ["Kesehatan", "Karya", "Pikiran", "Finansial", "Sosial", "Lai
 // Format YYYY-MM-DD sesuai zona waktu lokal perangkat (WIB)
 function getLocalDateStr() {
   return new Date().toLocaleDateString("en-CA");
+}
+
+// CSS tema gelap yang otomatis disuntikkan ke setiap artikel HTML yang diupload
+const DARK_THEME_OVERRIDE = `
+<style id="kustodian-dark-override">
+  :root {
+    color-scheme: dark !important;
+    --background: #0f172a !important;
+    --surface-container-low: #1e293b !important;
+    --surface-container: #1e293b !important;
+    --surface-container-high: #334155 !important;
+    --on-surface: #f1f5f9 !important;
+    --on-surface-variant: #94a3b8 !important;
+    --outline: #475569 !important;
+    --outline-variant: #334155 !important;
+    --primary: #10b981 !important;
+    --on-primary: #062119 !important;
+    --primary-container: #064e3b !important;
+    --on-primary-container: #d1fae5 !important;
+    --secondary: #60a5fa !important;
+    --tertiary: #fb923c !important;
+    --error: #f87171 !important;
+    --on-error: #450a0a !important;
+  }
+  html, body {
+    background-color: #0f172a !important;
+    color: #e2e8f0 !important;
+  }
+  body, main, article, section, header, footer {
+    border-color: #334155 !important;
+  }
+  h1, h2, h3, h4, h5, h6, strong, b {
+    color: #f8fafc !important;
+  }
+  p, li, td, th, figcaption, blockquote {
+    color: #cbd5e1 !important;
+  }
+  a {
+    color: #34d399 !important;
+  }
+  input[type="text"],
+  input[type="number"],
+  select,
+  textarea {
+    background-color: #0b1220 !important;
+    color: #f1f5f9 !important;
+    border-color: #475569 !important;
+  }
+  .control-panel,
+  .vote-log-item,
+  .stage-btn,
+  .tab-chip {
+    background-color: #1e293b !important;
+    color: #e2e8f0 !important;
+    border-color: #334155 !important;
+  }
+  .tab-chip[aria-pressed="true"],
+  .btn:not(.btn-secondary):not(.btn-accent) {
+    background-color: #10b981 !important;
+    color: #062119 !important;
+    border-color: #10b981 !important;
+  }
+  .gridline {
+    stroke: #334155 !important;
+  }
+  .baseline,
+  .anno-leader {
+    stroke: #94a3b8 !important;
+  }
+  .axis-tick,
+  .label-context {
+    fill: #94a3b8 !important;
+  }
+  .anno-text {
+    fill: #e2e8f0 !important;
+  }
+</style>
+`;
+
+function injectDarkTheme(rawHtml) {
+  if (rawHtml.includes('id="kustodian-dark-override"')) return rawHtml;
+  if (/<\/head>/i.test(rawHtml)) {
+    return rawHtml.replace(/<\/head>/i, `${DARK_THEME_OVERRIDE}\n</head>`);
+  }
+  return `${DARK_THEME_OVERRIDE}\n${rawHtml}`;
+}
+
+function extractTitle(rawHtml, fileName) {
+  const match = rawHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  if (match && match[1].trim()) return match[1].trim();
+  return fileName
+    .replace(/\.(html|htm)$/i, "")
+    .replace(/[_-]+/g, " ")
+    .trim();
 }
 
 /* ---------- KOMPONEN IKON SVG MODERN (ZERO DEPENDENCY) ---------- */
@@ -265,9 +360,74 @@ export default function App() {
   const [triggerForm, setTriggerForm] = useState({ cue: "", old: "", solution: "" });
   const [tribeInput, setTribeInput] = useState("");
 
+  // Artikel Interaktif (Upload HTML + Otomatis Tema Gelap)
+  const articleInputRef = useRef(null);
+  const [articles, setArticles] = useState(() => {
+    try {
+      const saved = localStorage.getItem(ARTICLES_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [activeArticle, setActiveArticle] = useState(null);
+
   const notify = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(""), 3000);
+  };
+
+  // Simpan artikel ke localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(ARTICLES_STORAGE_KEY, JSON.stringify(articles));
+    } catch {
+      notify("Penyimpanan browser penuh. Hapus beberapa artikel lama.");
+    }
+  }, [articles]);
+
+  const handleUploadArticle = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!/\.html?$/i.test(file.name)) {
+      notify("Format harus file .html atau .htm");
+      e.target.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rawHtml = String(reader.result || "");
+      const newArticle = {
+        id: "art_" + Date.now(),
+        title: extractTitle(rawHtml, file.name),
+        fileName: file.name,
+        uploadedAt: new Date().toLocaleDateString("id-ID", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        }),
+        html: injectDarkTheme(rawHtml),
+      };
+      setArticles((prev) => [newArticle, ...prev]);
+      setActiveArticle(newArticle);
+      notify(`Artikel "${newArticle.title}" ditambahkan (Mode Gelap)!`);
+    };
+    reader.onerror = () => notify("Gagal membaca file HTML.");
+    reader.readAsText(file);
+    e.target.value = "";
+  };
+
+  const handleDeleteArticle = (id, e) => {
+    e.stopPropagation();
+    setArticles((prev) => prev.filter((item) => item.id !== id));
+    if (activeArticle?.id === id) setActiveArticle(null);
+    notify("Artikel dihapus.");
+  };
+
+  const handleOpenArticleTab = (article) => {
+    const blob = new Blob([article.html], { type: "text/html;charset=utf-8" });
+    window.open(URL.createObjectURL(blob), "_blank", "noopener,noreferrer");
   };
 
   // Sinkronisasi awal dari Google Sheets (abaikan Tempat Sampah & pertahankan edit lokal)
@@ -561,90 +721,158 @@ export default function App() {
     <div className="app-container">
       {/* HOME */}
       {tab === "home" && (
-        <header className="glass-card">
-          <div className="header-top">
-            <div className="brand-row">
-              <div className="oak-badge">
-                <OakSvg total={totalSuara} />
-              </div>
-              <div className="brand-info">
-                <div className="brand-title-row">
-                  <span className="brand-title">KUSTODIAN</span>
-                  <span className="pill-badge pill-emerald">ANTI-GAGAL</span>
-                  <span className="pill-badge pill-indigo">Tahap: {stage}</span>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <header className="glass-card">
+            <div className="header-top">
+              <div className="brand-row">
+                <div className="oak-badge">
+                  <OakSvg total={totalSuara} />
                 </div>
-                <p className="muted" style={{ fontStyle: "italic" }}>
-                  “Sempurna di tahap ini, namun terprogram untuk terus bertumbuh.”
+                <div className="brand-info">
+                  <div className="brand-title-row">
+                    <span className="brand-title">KUSTODIAN</span>
+                    <span className="pill-badge pill-emerald">ANTI-GAGAL</span>
+                    <span className="pill-badge pill-indigo">Tahap: {stage}</span>
+                  </div>
+                  <p className="muted" style={{ fontStyle: "italic" }}>
+                    “Sempurna di tahap ini, namun terprogram untuk terus bertumbuh.”
+                  </p>
+                  <div className="progress-wrap">
+                    <div className="progress-label">
+                      <span>Total Suara Identitas</span>
+                      <span style={{ color: "#6ee7b7", fontWeight: 700 }}>{totalSuara} Suara</span>
+                    </div>
+                    <div className="progress-track">
+                      <div className="progress-fill" style={{ width: `${Math.max(8, pct)}%` }} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="energy-box">
+                <div className="energy-head">
+                  <span style={{ color: "var(--muted)", fontWeight: 700, textTransform: "uppercase" }}>Kondisi Energi Hari Ini</span>
+                  <span style={{ fontWeight: 600, color: state.energy === "peak" ? "#6ee7b7" : state.energy === "low" ? "#fcd34d" : "#a5b4fc" }}>
+                    {state.energy === "peak" ? "Peak (Versi Penuh)" : state.energy === "low" ? "Less (Versi Mikro)" : "Medium (Standar)"}
+                  </span>
+                </div>
+                <div className="energy-grid">
+                  <button className={`energy-btn ${state.energy === "peak" ? "active-peak" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "peak" }))}>
+                    <Icon name="zap" size={16} />
+                    <span>Peak</span>
+                  </button>
+                  <button className={`energy-btn ${state.energy === "normal" ? "active-normal" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "normal" }))}>
+                    <Icon name="activity" size={16} />
+                    <span>Medium</span>
+                  </button>
+                  <button className={`energy-btn ${state.energy === "low" ? "active-low" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "low" }))}>
+                    <Icon name="battery-low" size={16} />
+                    <span>Less</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {state.energy === "low" && (
+              <div className="banner-low">
+                <Icon name="shield" size={18} />
+                <span>
+                  <strong>Reduce the Scope, Stick to the Schedule:</strong> Semua tugas otomatis menyusut menjadi versi mikro 2–5 menit. Tetap hadir di hari yang berat jauh lebih berharga.
+                </span>
+              </div>
+            )}
+
+            <div className="compass-grid">
+              <div className="sub-box">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.7rem", fontWeight: 700, color: "#a5b4fc", textTransform: "uppercase" }}>
+                    <Icon name="compass" size={14} /> Visi 10 Tahun
+                  </span>
+                  <button onClick={editVision} style={{ background: "none", border: "none", color: "var(--muted)", fontSize: "0.72rem", textDecoration: "underline", cursor: "pointer" }}>
+                    Edit
+                  </button>
+                </div>
+                <p className="muted" style={{ color: "#e2e8f0" }}>
+                  {state.vision}
                 </p>
-                <div className="progress-wrap">
-                  <div className="progress-label">
-                    <span>Total Suara Identitas</span>
-                    <span style={{ color: "#6ee7b7", fontWeight: 700 }}>{totalSuara} Suara</span>
-                  </div>
-                  <div className="progress-track">
-                    <div className="progress-fill" style={{ width: `${Math.max(8, pct)}%` }} />
-                  </div>
-                </div>
               </div>
-            </div>
-
-            <div className="energy-box">
-              <div className="energy-head">
-                <span style={{ color: "var(--muted)", fontWeight: 700, textTransform: "uppercase" }}>Kondisi Energi Hari Ini</span>
-                <span style={{ fontWeight: 600, color: state.energy === "peak" ? "#6ee7b7" : state.energy === "low" ? "#fcd34d" : "#a5b4fc" }}>
-                  {state.energy === "peak" ? "Peak (Versi Penuh)" : state.energy === "low" ? "Less (Versi Mikro)" : "Medium (Standar)"}
+              <div className="sub-box">
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.7rem", fontWeight: 700, color: "#fcd34d", textTransform: "uppercase", marginBottom: 4 }}>
+                  <Icon name="clock" size={14} /> Fokus 1 Jam Ke Depan
                 </span>
-              </div>
-              <div className="energy-grid">
-                <button className={`energy-btn ${state.energy === "peak" ? "active-peak" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "peak" }))}>
-                  <Icon name="zap" size={16} />
-                  <span>Peak</span>
-                </button>
-                <button className={`energy-btn ${state.energy === "normal" ? "active-normal" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "normal" }))}>
-                  <Icon name="activity" size={16} />
-                  <span>Medium</span>
-                </button>
-                <button className={`energy-btn ${state.energy === "low" ? "active-low" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "low" }))}>
-                  <Icon name="battery-low" size={16} />
-                  <span>Less</span>
-                </button>
+                <p className="muted" style={{ color: "#cbd5e1" }}>
+                  “Apa <strong>1 aksi kecil</strong> dalam 1 jam ke depan yang akan membuat diri saya 10 tahun lagi berterima kasih?”
+                </p>
               </div>
             </div>
-          </div>
+          </header>
 
-          {state.energy === "low" && (
-            <div className="banner-low">
-              <Icon name="shield" size={18} />
-              <span>
-                <strong>Reduce the Scope, Stick to the Schedule:</strong> Semua tugas otomatis menyusut menjadi versi mikro 2–5 menit. Tetap hadir di hari yang berat jauh lebih berharga.
-              </span>
-            </div>
-          )}
-
-          <div className="compass-grid">
-            <div className="sub-box">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.7rem", fontWeight: 700, color: "#a5b4fc", textTransform: "uppercase" }}>
-                  <Icon name="compass" size={14} /> Visi 10 Tahun
-                </span>
-                <button onClick={editVision} style={{ background: "none", border: "none", color: "var(--muted)", fontSize: "0.72rem", textDecoration: "underline", cursor: "pointer" }}>
-                  Edit
-                </button>
+          {/* PUSTAKA ARTIKEL INTERAKTIF */}
+          <section className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+              <div>
+                <h2 style={{ fontSize: "1.05rem", fontWeight: 700 }}>Pustaka Artikel &amp; Simulasi</h2>
+                <p className="muted">Upload file HTML — tema gelap diterapkan otomatis dan langsung jadi card bacaan.</p>
               </div>
-              <p className="muted" style={{ color: "#e2e8f0" }}>
-                {state.vision}
-              </p>
+              <button type="button" className="btn btn-emerald" style={{ display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => articleInputRef.current?.click()}>
+                <Icon name="plus" size={15} /> Upload Artikel (.html)
+              </button>
+              <input ref={articleInputRef} type="file" accept=".html,.htm" onChange={handleUploadArticle} style={{ display: "none" }} />
             </div>
-            <div className="sub-box">
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.7rem", fontWeight: 700, color: "#fcd34d", textTransform: "uppercase", marginBottom: 4 }}>
-                <Icon name="clock" size={14} /> Fokus 1 Jam Ke Depan
-              </span>
-              <p className="muted" style={{ color: "#cbd5e1" }}>
-                “Apa <strong>1 aksi kecil</strong> dalam 1 jam ke depan yang akan membuat diri saya 10 tahun lagi berterima kasih?”
-              </p>
-            </div>
-          </div>
-        </header>
+
+            {articles.length === 0 ? (
+              <button
+                type="button"
+                className="sub-box"
+                onClick={() => articleInputRef.current?.click()}
+                style={{
+                  border: "1px dashed rgba(148,163,184,0.4)",
+                  textAlign: "center",
+                  padding: "24px 16px",
+                  cursor: "pointer",
+                  color: "var(--muted)",
+                  width: "100%",
+                }}
+              >
+                Belum ada artikel. Klik di sini untuk mengunggah file <strong>.html</strong>
+              </button>
+            ) : (
+              <div className="grid-2">
+                {articles.map((art) => (
+                  <div
+                    key={art.id}
+                    className="sub-box"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setActiveArticle(art)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") setActiveArticle(art);
+                    }}
+                    style={{
+                      cursor: "pointer",
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                      gap: 10,
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                      <span className="pill-badge pill-emerald">Mode Gelap</span>
+                      <button type="button" className="icon-action-btn danger" title="Hapus artikel" onClick={(e) => handleDeleteArticle(art.id, e)}>
+                        <Icon name="trash" size={15} />
+                      </button>
+                    </div>
+                    <strong style={{ fontSize: "0.95rem", color: "#f8fafc", lineHeight: 1.35 }}>{art.title}</strong>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem" }}>
+                      <span className="muted">Diunggah {art.uploadedAt}</span>
+                      <span style={{ color: "#6ee7b7", fontWeight: 700 }}>Baca →</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
       )}
 
       {/* TAB 1: MISI HARI INI */}
@@ -1372,6 +1600,65 @@ export default function App() {
 
       {/* MODAL DETAIL MISI + 3 GRAFIK */}
       {detailModal && <MissionDetailModal mission={detailModal} onClose={() => setDetailModal(null)} onStartTimer={(m) => openTimer(m.title, 180, "Bersedialah tidak nyaman selama 3 menit pertama, sisanya akan mengalir.")} />}
+
+      {/* MODAL PEMBACA ARTIKEL */}
+      {activeArticle && (
+        <div className="modal-backdrop" onClick={() => setActiveArticle(null)} style={{ padding: 12 }}>
+          <div
+            className="modal-box"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: 1120,
+              height: "90dvh",
+              padding: 0,
+              overflow: "hidden",
+              display: "flex",
+              flexDirection: "column",
+              background: "#0f172a",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 8,
+                padding: "12px 16px",
+                borderBottom: "1px solid var(--border)",
+                background: "#0b1220",
+              }}
+            >
+              <div style={{ minWidth: 0, flex: "1 1 200px" }}>
+                <h3
+                  style={{
+                    fontSize: "0.98rem",
+                    fontWeight: 700,
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  {activeArticle.title}
+                </h3>
+                <span className="muted" style={{ fontSize: "0.72rem" }}>
+                  {activeArticle.fileName} • Tema Gelap Otomatis
+                </span>
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button type="button" className="btn btn-indigo-soft" onClick={() => handleOpenArticleTab(activeArticle)}>
+                  Layar Penuh ↗
+                </button>
+                <button type="button" className="btn btn-dark" onClick={() => setActiveArticle(null)}>
+                  Tutup
+                </button>
+              </div>
+            </div>
+            <iframe title={activeArticle.title} srcDoc={activeArticle.html} sandbox="allow-scripts allow-downloads allow-same-origin" style={{ flex: 1, width: "100%", border: 0, background: "#0f172a" }} />
+          </div>
+        </div>
+      )}
 
       {toast && <div className="toast">{toast}</div>}
     </div>
