@@ -57,6 +57,22 @@ function mapHistoryFromDb(row) {
   };
 }
 
+function mapArticleFromDb(row) {
+  return {
+    id: row.id,
+    title: row.title || row.file_name || "Artikel",
+    fileName: row.file_name || "artikel.html",
+    uploadedAt: row.created_at
+      ? new Date(row.created_at).toLocaleDateString("id-ID", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        })
+      : "",
+    html: row.html_content || "",
+  };
+}
+
 // CSS tema gelap yang otomatis disuntikkan ke setiap artikel HTML yang diupload
 const DARK_THEME_OVERRIDE = `
 <style id="kustodian-dark-override">
@@ -399,7 +415,7 @@ export default function App() {
   const [triggerForm, setTriggerForm] = useState({ cue: "", old: "", solution: "" });
   const [tribeInput, setTribeInput] = useState("");
 
-  // Artikel Interaktif (Upload HTML + Otomatis Tema Gelap)
+  // Artikel Interaktif (Upload HTML + Otomatis Tema Gelap + Sinkron Supabase)
   const articleInputRef = useRef(null);
   const [articles, setArticles] = useState(() => {
     try {
@@ -416,7 +432,7 @@ export default function App() {
     setTimeout(() => setToast(""), 3000);
   };
 
-  // Simpan artikel ke localStorage
+  // Simpan cache artikel ke localStorage
   useEffect(() => {
     try {
       localStorage.setItem(ARTICLES_STORAGE_KEY, JSON.stringify(articles));
@@ -435,8 +451,9 @@ export default function App() {
     }
 
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       const rawHtml = String(reader.result || "");
+      const themedHtml = injectDarkTheme(rawHtml);
       const newArticle = {
         id: "art_" + Date.now(),
         title: extractTitle(rawHtml, file.name),
@@ -446,22 +463,45 @@ export default function App() {
           month: "short",
           year: "numeric",
         }),
-        html: injectDarkTheme(rawHtml),
+        html: themedHtml,
       };
+
       setArticles((prev) => [newArticle, ...prev]);
       setActiveArticle(newArticle);
-      notify(`Artikel "${newArticle.title}" ditambahkan (Mode Gelap)!`);
+
+      const { error } = await supabase.from("articles").insert({
+        id: newArticle.id,
+        title: newArticle.title,
+        file_name: newArticle.fileName,
+        html_content: newArticle.html,
+      });
+
+      if (error) {
+        console.error("Gagal simpan artikel ke Supabase:", error);
+        notify("Tersimpan lokal, gagal kirim artikel ke Supabase.");
+        return;
+      }
+
+      notify(`Artikel "${newArticle.title}" tersimpan di Supabase (Mode Gelap)!`);
     };
     reader.onerror = () => notify("Gagal membaca file HTML.");
     reader.readAsText(file);
     e.target.value = "";
   };
 
-  const handleDeleteArticle = (id, e) => {
+  const handleDeleteArticle = async (id, e) => {
     e.stopPropagation();
     setArticles((prev) => prev.filter((item) => item.id !== id));
     if (activeArticle?.id === id) setActiveArticle(null);
-    notify("Artikel dihapus.");
+
+    const { error } = await supabase.from("articles").delete().eq("id", id);
+    if (error) {
+      console.error("Gagal hapus artikel di Supabase:", error);
+      notify("Gagal menghapus artikel di Supabase.");
+      return;
+    }
+
+    notify("Artikel dihapus dari Supabase.");
   };
 
   const handleOpenArticleTab = (article) => {
@@ -469,18 +509,24 @@ export default function App() {
     window.open(URL.createObjectURL(blob), "_blank", "noopener,noreferrer");
   };
 
-  // Sinkronisasi awal dari Supabase (Misi + Tempat Sampah + Riwayat)
+  // Sinkronisasi awal dari Supabase (Misi + Tempat Sampah + Riwayat + Artikel)
   const loadFromSupabase = async () => {
     try {
-      const [missionsRes, historyRes] = await Promise.all([supabase.from("missions").select("*").order("created_at", { ascending: true }), supabase.from("history_logs").select("*").order("created_at", { ascending: false }).limit(200)]);
+      const [missionsRes, historyRes, articlesRes] = await Promise.all([
+        supabase.from("missions").select("*").order("created_at", { ascending: true }),
+        supabase.from("history_logs").select("*").order("created_at", { ascending: false }).limit(200),
+        supabase.from("articles").select("*").order("created_at", { ascending: false }),
+      ]);
 
       if (missionsRes.error) throw missionsRes.error;
       if (historyRes.error) throw historyRes.error;
+      if (articlesRes.error) throw articlesRes.error;
 
       const allMissions = (missionsRes.data || []).map(mapMissionFromDb);
       const activeMissions = allMissions.filter((m) => !m.isDeleted);
       const trashMissions = allMissions.filter((m) => m.isDeleted);
       const mappedHistory = (historyRes.data || []).map(mapHistoryFromDb);
+      const mappedArticles = (articlesRes.data || []).map(mapArticleFromDb);
 
       setState((prev) => ({
         ...prev,
@@ -488,6 +534,7 @@ export default function App() {
         trash: trashMissions,
         history: mappedHistory,
       }));
+      setArticles(mappedArticles);
       setSyncStatus("synced");
     } catch (err) {
       console.error("Gagal memuat dari Supabase:", err);
@@ -958,7 +1005,7 @@ export default function App() {
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
               <div>
                 <h2 style={{ fontSize: "1.05rem", fontWeight: 700 }}>Pustaka Artikel &amp; Simulasi</h2>
-                <p className="muted">Upload file HTML — tema gelap diterapkan otomatis dan langsung jadi card bacaan.</p>
+                <p className="muted">Upload file HTML — tema gelap diterapkan otomatis dan tersimpan di Supabase.</p>
               </div>
               <button type="button" className="btn btn-emerald" style={{ display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => articleInputRef.current?.click()}>
                 <Icon name="plus" size={15} /> Upload Artikel (.html)
@@ -1028,7 +1075,7 @@ export default function App() {
             <div>
               <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Daftar Misi Anti-Gagal</h2>
               <p className="muted">
-                Setiap tindakan kecil adalah <strong style={{ color: "#6ee7b7" }}>+1 suara</strong> untuk identitas yang ingin kamu wujudkan. Klik judul misi untuk melihat detail & grafik.
+                Setiap tindakan kecil adalah <strong style={{ color: "#6ee7b7" }}>+1 suara</strong> untuk identitas yang ingin kamu wujudkan. Klik judul misi untuk melihat detail &amp; grafik.
               </p>
             </div>
             <div style={{ display: "flex", gap: 8 }}>
