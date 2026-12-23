@@ -7,9 +7,9 @@ const STORAGE_KEY = "kustodian_anti_gagal_react_v2";
 const ARTICLES_STORAGE_KEY = "kustodian_uploaded_articles_v1";
 
 const MODE_LABELS = {
-  peak: { label: "Peak", badge: "pill-emerald", desc: "Versi Penuh" },
-  normal: { label: "Medium", badge: "pill-indigo", desc: "Versi Standar" },
-  low: { label: "Less", badge: "pill-amber", desc: "Versi Mikro" },
+  peak: { label: "Peak", badge: "pill-emerald", desc: "Versi Penuh", color: "#6ee7b7", border: "rgba(52,211,153,0.4)" },
+  normal: { label: "Medium", badge: "pill-indigo", desc: "Versi Standar", color: "#a5b4fc", border: "rgba(129,140,248,0.4)" },
+  low: { label: "Less", badge: "pill-amber", desc: "Versi Mikro", color: "#fcd34d", border: "rgba(251,191,36,0.4)" },
 };
 
 const REPEAT_OPTIONS = {
@@ -45,10 +45,14 @@ const SUARA_CARD_BADGE_STYLE = {
   gap: 5,
   padding: "5px 11px",
   borderRadius: 12,
-  background: "linear-gradient(135deg, rgba(16,185,129,0.22), rgba(99,102,241,0.16))",
-  border: "1px solid rgba(52,211,153,0.45)",
-  boxShadow: "0 4px 14px rgba(16,185,129,0.14)",
+  background: "linear-gradient(135deg, rgba(16,185,129,0.2), rgba(99,102,241,0.14))",
+  border: "1px solid rgba(52,211,153,0.4)",
   flexShrink: 0,
+};
+
+const INTERACTIVE_CARD_STYLE = {
+  cursor: "pointer",
+  transition: "border-color 0.2s ease, transform 0.15s ease, background 0.2s ease",
 };
 
 // Format YYYY-MM-DD sesuai zona waktu lokal perangkat (WIB)
@@ -342,6 +346,19 @@ function Icon({ name, size = 18, strokeWidth = 1.9, className = "" }) {
           <path d="M16 2v4M8 2v4M3 10h18" />
         </svg>
       );
+    case "chevron-right":
+      return (
+        <svg {...props}>
+          <path d="m9 18 6-6-6-6" />
+        </svg>
+      );
+    case "arrow-left":
+      return (
+        <svg {...props}>
+          <path d="M19 12H5" />
+          <path d="m12 19-7-7 7-7" />
+        </svg>
+      );
     case "maximize":
       return (
         <svg {...props}>
@@ -491,6 +508,48 @@ function OakSvg({ total }) {
   );
 }
 
+/* ---------- KOMPONEN DETAIL MISI RINGKAS DI DALAM MODAL ---------- */
+function MissionSpecGrid({ mission }) {
+  if (!mission) return null;
+  const rInfo = REPEAT_OPTIONS[mission.repeatType || "daily"] || REPEAT_OPTIONS.daily;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        <span className="pill-badge pill-indigo" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+          <Icon name="identity" size={11} /> {mission.identity}
+        </span>
+        {mission.category && <span className="pill-badge pill-category">{mission.category}</span>}
+        <span className={`pill-badge ${rInfo.badge}`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+          <Icon name={mission.repeatType === "by_date" ? "calendar" : "relay"} size={11} />
+          {mission.repeatType === "by_date" && mission.targetDate ? mission.targetDate : rInfo.label}
+        </span>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8 }}>
+        <div style={{ padding: "8px 10px", borderRadius: 10, background: "rgba(16,185,129,0.08)", border: "1px solid rgba(52,211,153,0.2)" }}>
+          <div style={{ fontSize: "0.65rem", fontWeight: 700, color: "#6ee7b7", textTransform: "uppercase", letterSpacing: "0.06em" }}>Peak (Penuh)</div>
+          <div style={{ fontSize: "0.78rem", color: "#e2e8f0", marginTop: 2 }}>{mission.full || "-"}</div>
+        </div>
+        <div style={{ padding: "8px 10px", borderRadius: 10, background: "rgba(99,102,241,0.08)", border: "1px solid rgba(129,140,248,0.2)" }}>
+          <div style={{ fontSize: "0.65rem", fontWeight: 700, color: "#a5b4fc", textTransform: "uppercase", letterSpacing: "0.06em" }}>Medium (Standar)</div>
+          <div style={{ fontSize: "0.78rem", color: "#e2e8f0", marginTop: 2 }}>{mission.standard || "-"}</div>
+        </div>
+        <div style={{ padding: "8px 10px", borderRadius: 10, background: "rgba(245,158,11,0.08)", border: "1px solid rgba(251,191,36,0.2)" }}>
+          <div style={{ fontSize: "0.65rem", fontWeight: 700, color: "#fcd34d", textTransform: "uppercase", letterSpacing: "0.06em" }}>Less (Mikro)</div>
+          <div style={{ fontSize: "0.78rem", color: "#e2e8f0", marginTop: 2 }}>{mission.micro || "-"}</div>
+        </div>
+      </div>
+
+      {mission.fun && (
+        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.76rem", color: "#c7d2fe", padding: "6px 10px", borderRadius: 10, background: "rgba(99,102,241,0.08)" }}>
+          <Icon name="sparkles" size={13} />
+          <span>Fun Pivot: {mission.fun}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function App() {
   const [state, setState] = useState(() => {
     const today = getLocalDateStr();
@@ -539,6 +598,9 @@ export default function App() {
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [detailModal, setDetailModal] = useState(null);
 
+  // Modal Drill-Down Detail Suara (Mode Peak/Medium/Less, Rincian Misi, Identitas)
+  const [suaraDrawer, setSuaraDrawer] = useState(null); // { type: 'mode'|'mission'|'identity', key, prev? }
+
   const [addOpen, setAddOpen] = useState(false);
   const [newMission, setNewMission] = useState({
     title: "",
@@ -556,10 +618,7 @@ export default function App() {
   const [triggerForm, setTriggerForm] = useState({ cue: "", old: "", solution: "" });
   const [tribeInput, setTribeInput] = useState("");
 
-  // Ref Import JSON Misi
   const missionJsonInputRef = useRef(null);
-
-  // Artikel Interaktif
   const articleInputRef = useRef(null);
   const [articles, setArticles] = useState(() => {
     try {
@@ -586,13 +645,13 @@ export default function App() {
   }, [articles]);
 
   useEffect(() => {
-    if (!activeArticle) return;
+    if (!activeArticle && !suaraDrawer) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prevOverflow;
     };
-  }, [activeArticle]);
+  }, [activeArticle, suaraDrawer]);
 
   const openArticleReader = (article) => {
     setActiveArticle(article);
@@ -1115,6 +1174,9 @@ export default function App() {
     if (v && v.trim()) setState((prev) => ({ ...prev, vision: v.trim() }));
   };
 
+  // Helper untuk mencocokkan misi dari daftar aktif maupun tempat sampah
+  const findMissionByLog = (log) => state.missions.find((m) => m.id === log.missionId || m.title === log.title) || (state.trash || []).find((m) => m.id === log.missionId || m.title === log.title) || null;
+
   // Tampilkan SEMUA identitas (tanpa batas 3)
   const identityMap = {};
   state.missions.forEach((m) => {
@@ -1136,7 +1198,7 @@ export default function App() {
   const missionBreakdownMap = {};
   state.missions.forEach((m) => {
     if ((m.suara || 0) > 0) {
-      missionBreakdownMap[m.title] = { identity: m.identity, suara: m.suara };
+      missionBreakdownMap[m.title] = { id: m.id, identity: m.identity, category: m.category, suara: m.suara };
     }
   });
   const missionBreakdown = Object.entries(missionBreakdownMap).sort((a, b) => b[1].suara - a[1].suara);
@@ -1145,6 +1207,73 @@ export default function App() {
   const missionsToday = state.missions.filter((m) => !m.doneToday && isMissionForToday(m, todayStr));
   const missionsDone = state.missions.filter((m) => m.doneToday);
   const displayedMissions = missionFilter === "today" ? missionsToday : missionFilter === "done" ? missionsDone : state.missions;
+
+  // Data dinamis untuk modal detail suara (Mode / Misi / Identitas)
+  const openSuaraDrawer = (type, key, pushHistory = false) => {
+    setSuaraDrawer((prev) => ({
+      type,
+      key,
+      prev: pushHistory && prev ? { type: prev.type, key: prev.key, prev: prev.prev } : null,
+    }));
+  };
+
+  const suaraDrawerContent = (() => {
+    if (!suaraDrawer) return null;
+
+    if (suaraDrawer.type === "mode") {
+      const modeKey = suaraDrawer.key;
+      const modeInfo = MODE_LABELS[modeKey] || MODE_LABELS.normal;
+      const logs = historyList.filter((item) => item.mode === modeKey);
+      const totalModeSuara = logs.reduce((sum, item) => sum + (item.suara || 1), 0);
+      return {
+        badge: modeInfo.badge,
+        eyebrow: `Mode ${modeInfo.label}`,
+        title: `Detail ${modeInfo.desc}`,
+        totalSuara: totalModeSuara,
+        countLabel: `${logs.length} catatan aksi`,
+        color: modeInfo.color,
+        logs,
+        mission: null,
+        identityMissions: null,
+      };
+    }
+
+    if (suaraDrawer.type === "mission") {
+      const mission = state.missions.find((m) => m.id === suaraDrawer.key || m.title === suaraDrawer.key) || (state.trash || []).find((m) => m.id === suaraDrawer.key || m.title === suaraDrawer.key) || null;
+      const logs = historyList.filter((item) => (mission && item.missionId === mission.id) || item.title === (mission?.title || suaraDrawer.key));
+      return {
+        badge: "pill-emerald",
+        eyebrow: "Asal-Usul Suara Misi",
+        title: mission?.title || suaraDrawer.key,
+        totalSuara: mission ? mission.suara || 0 : logs.reduce((s, i) => s + (i.suara || 1), 0),
+        countLabel: `${logs.length} riwayat terekam`,
+        color: "#6ee7b7",
+        logs,
+        mission,
+        identityMissions: null,
+      };
+    }
+
+    if (suaraDrawer.type === "identity") {
+      const idName = suaraDrawer.key;
+      const identityMissions = state.missions.filter((m) => (m.identity || "Konsisten") === idName).sort((a, b) => (b.suara || 0) - (a.suara || 0));
+      const logs = historyList.filter((item) => (item.identity || "Konsisten") === idName);
+      const totalIdSuara = identityMissions.reduce((sum, m) => sum + (m.suara || 0), 0);
+      return {
+        badge: "pill-indigo",
+        eyebrow: `Identitas • Lv. ${Math.floor(totalIdSuara / 5) + 1}`,
+        title: idName,
+        totalSuara: totalIdSuara,
+        countLabel: `${identityMissions.length} misi • ${logs.length} riwayat`,
+        color: "#a5b4fc",
+        logs,
+        mission: null,
+        identityMissions,
+      };
+    }
+
+    return null;
+  })();
 
   const PRIMARY_NAV = [
     { id: "home", icon: "home", label: "Home" },
@@ -1433,11 +1562,11 @@ export default function App() {
                         </div>
 
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
-                          {/* BADGE SUARA BESAR & ELEGAN */}
-                          <div style={SUARA_CARD_BADGE_STYLE}>
+                          {/* BADGE SUARA BISA DIKLIK UNTUK DETAIL */}
+                          <button type="button" onClick={() => openSuaraDrawer("mission", m.id)} title="Klik untuk melihat riwayat suara misi ini" style={{ ...SUARA_CARD_BADGE_STYLE, cursor: "pointer" }}>
                             <span style={{ fontSize: "1.35rem", fontWeight: 900, lineHeight: 1, color: "#6ee7b7" }}>{m.suara || 0}</span>
                             <span style={{ fontSize: "0.66rem", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: "#d1fae5" }}>SUARA</span>
-                          </div>
+                          </button>
                           <div className="mission-icon-actions">
                             <button type="button" className="icon-action-btn" title="Edit semua detail misi" onClick={() => openEditMission(m)}>
                               <Icon name="edit" size={15} />
@@ -1527,76 +1656,105 @@ export default function App() {
       {/* TAB 2: RIWAYAT */}
       {tab === "riwayat" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
               <div>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
                   <span style={SUARA_HERO_NUM_STYLE}>{totalSuara}</span>
-                  <span style={{ fontSize: "1.1rem", fontWeight: 800, letterSpacing: "0.06em", color: "#f8fafc" }}>SUARA IDENTITAS</span>
+                  <span style={{ fontSize: "1.05rem", fontWeight: 800, letterSpacing: "0.08em", color: "#f8fafc" }}>SUARA IDENTITAS</span>
                 </div>
-                <p className="muted">Riwayat tersinkron langsung ke Supabase (Desktop &amp; HP).</p>
+                <p className="muted" style={{ fontSize: "0.78rem" }}>
+                  Klik kartu Mode atau Rincian Misi di bawah untuk melihat detail lengkapnya.
+                </p>
               </div>
               <button className="btn btn-dark" onClick={loadFromSupabase} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <Icon name="restore" size={15} /> Refresh Riwayat
+                <Icon name="restore" size={15} /> Refresh
               </button>
             </div>
 
+            {/* 3 KARTU MODE INTERAKTIF (PEAK, MEDIUM, LESS) */}
             <div className="grid-3">
-              <div className="sub-box" style={{ borderColor: "rgba(52,211,153,0.35)" }}>
-                <span className="pill-badge pill-emerald" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                  <Icon name="zap" size={12} /> Mode Peak
-                </span>
-                <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 8 }}>
-                  <span style={{ fontSize: "2rem", fontWeight: 900, lineHeight: 1, color: "#6ee7b7" }}>{modeStats.peak}</span>
-                  <span style={{ fontSize: "0.75rem", fontWeight: 800, letterSpacing: "0.1em", color: "#a7f3d0" }}>SUARA</span>
-                </div>
-                <p className="muted" style={{ fontSize: "0.75rem", marginTop: 4 }}>
-                  Versi penuh saat energi tinggi
-                </p>
-              </div>
-              <div className="sub-box" style={{ borderColor: "rgba(129,140,248,0.35)" }}>
-                <span className="pill-badge pill-indigo" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                  <Icon name="activity" size={12} /> Mode Medium
-                </span>
-                <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 8 }}>
-                  <span style={{ fontSize: "2rem", fontWeight: 900, lineHeight: 1, color: "#a5b4fc" }}>{modeStats.normal}</span>
-                  <span style={{ fontSize: "0.75rem", fontWeight: 800, letterSpacing: "0.1em", color: "#c7d2fe" }}>SUARA</span>
-                </div>
-                <p className="muted" style={{ fontSize: "0.75rem", marginTop: 4 }}>
-                  Versi standar saat energi normal
-                </p>
-              </div>
-              <div className="sub-box" style={{ borderColor: "rgba(251,191,36,0.35)" }}>
-                <span className="pill-badge pill-amber" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                  <Icon name="battery-low" size={12} /> Mode Less
-                </span>
-                <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 8 }}>
-                  <span style={{ fontSize: "2rem", fontWeight: 900, lineHeight: 1, color: "#fcd34d" }}>{modeStats.low}</span>
-                  <span style={{ fontSize: "0.75rem", fontWeight: 800, letterSpacing: "0.1em", color: "#fde68a" }}>SUARA</span>
-                </div>
-                <p className="muted" style={{ fontSize: "0.75rem", marginTop: 4 }}>
-                  Versi mikro 2–5 menit
-                </p>
-              </div>
+              {[
+                { key: "peak", icon: "zap", label: "Mode Peak", count: modeStats.peak, desc: "Versi penuh saat energi tinggi", badge: "pill-emerald", color: "#6ee7b7", subColor: "#a7f3d0", border: "rgba(52,211,153,0.35)" },
+                { key: "normal", icon: "activity", label: "Mode Medium", count: modeStats.normal, desc: "Versi standar saat energi normal", badge: "pill-indigo", color: "#a5b4fc", subColor: "#c7d2fe", border: "rgba(129,140,248,0.35)" },
+                { key: "low", icon: "battery-low", label: "Mode Less", count: modeStats.low, desc: "Versi mikro 2–5 menit", badge: "pill-amber", color: "#fcd34d", subColor: "#fde68a", border: "rgba(251,191,36,0.35)" },
+              ].map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  className="sub-box"
+                  onClick={() => openSuaraDrawer("mode", item.key)}
+                  style={{
+                    ...INTERACTIVE_CARD_STYLE,
+                    textAlign: "left",
+                    borderColor: item.border,
+                    width: "100%",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
+                    <span className={`pill-badge ${item.badge}`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      <Icon name={item.icon} size={12} /> {item.label}
+                    </span>
+                    <span className="muted" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: "0.7rem" }}>
+                      Detail <Icon name="chevron-right" size={14} />
+                    </span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+                    <span style={{ fontSize: "2.1rem", fontWeight: 900, lineHeight: 1, color: item.color }}>{item.count}</span>
+                    <span style={{ fontSize: "0.72rem", fontWeight: 800, letterSpacing: "0.1em", color: item.subColor }}>SUARA</span>
+                  </div>
+                  <p className="muted" style={{ fontSize: "0.74rem", margin: 0 }}>
+                    {item.desc}
+                  </p>
+                </button>
+              ))}
             </div>
 
             {missionBreakdown.length > 0 && (
-              <div style={{ marginTop: 6 }}>
-                <h3 style={{ fontSize: "0.9rem", fontWeight: 700, marginBottom: 8 }}>Rincian Suara per Misi</h3>
+              <div style={{ marginTop: 2 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                  <h3 style={{ fontSize: "0.9rem", fontWeight: 700 }}>Rincian Suara per Misi</h3>
+                  <span className="muted" style={{ fontSize: "0.72rem" }}>
+                    Klik kartu untuk detail asal suara
+                  </span>
+                </div>
                 <div className="grid-2">
                   {missionBreakdown.map(([title, info]) => (
-                    <div key={title} className="sub-box" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-                      <div style={{ minWidth: 0 }}>
-                        <strong style={{ fontSize: "0.86rem" }}>{title}</strong>
-                        <div className="muted" style={{ fontSize: "0.72rem" }}>
-                          Identitas: {info.identity}
+                    <button
+                      key={title}
+                      type="button"
+                      className="sub-box"
+                      onClick={() => openSuaraDrawer("mission", info.id || title)}
+                      style={{
+                        ...INTERACTIVE_CARD_STYLE,
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 10,
+                        textAlign: "left",
+                        width: "100%",
+                      }}
+                    >
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <strong style={{ fontSize: "0.88rem", color: "#f8fafc", display: "block" }}>{title}</strong>
+                        <div className="muted" style={{ fontSize: "0.72rem", marginTop: 2, display: "flex", flexWrap: "wrap", gap: 6 }}>
+                          <span>Identitas: {info.identity}</span>
+                          {info.category && <span>• {info.category}</span>}
                         </div>
                       </div>
-                      <div style={SUARA_CARD_BADGE_STYLE}>
-                        <span style={{ fontSize: "1.2rem", fontWeight: 900, color: "#6ee7b7" }}>{info.suara}</span>
-                        <span style={{ fontSize: "0.62rem", fontWeight: 800, letterSpacing: "0.08em", color: "#d1fae5" }}>SUARA</span>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <div style={SUARA_CARD_BADGE_STYLE}>
+                          <span style={{ fontSize: "1.18rem", fontWeight: 900, color: "#6ee7b7" }}>{info.suara}</span>
+                          <span style={{ fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.08em", color: "#d1fae5" }}>SUARA</span>
+                        </div>
+                        <span className="muted">
+                          <Icon name="chevron-right" size={16} />
+                        </span>
                       </div>
-                    </div>
+                    </button>
                   ))}
                 </div>
               </div>
@@ -1613,7 +1771,22 @@ export default function App() {
               historyList.map((item) => {
                 const modeInfo = MODE_LABELS[item.mode] || MODE_LABELS.normal;
                 return (
-                  <div key={item.id} className="sub-box" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="sub-box"
+                    onClick={() => openSuaraDrawer("mission", item.missionId || item.title)}
+                    style={{
+                      ...INTERACTIVE_CARD_STYLE,
+                      display: "flex",
+                      flexWrap: "wrap",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: 8,
+                      textAlign: "left",
+                      width: "100%",
+                    }}
+                  >
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 4 }}>
                         <span className={`pill-badge ${modeInfo.badge}`}>Mode: {modeInfo.label}</span>
@@ -1624,8 +1797,8 @@ export default function App() {
                           {item.date} • {item.time}
                         </span>
                       </div>
-                      <strong style={{ fontSize: "0.9rem" }}>{item.title}</strong>
-                      <p className="muted" style={{ fontSize: "0.76rem", marginTop: 2 }}>
+                      <strong style={{ fontSize: "0.9rem", color: "#f8fafc" }}>{item.title}</strong>
+                      <p className="muted" style={{ fontSize: "0.76rem", marginTop: 2, marginBottom: 0 }}>
                         {item.targetDone}
                       </p>
                     </div>
@@ -1633,7 +1806,7 @@ export default function App() {
                       <span style={{ fontSize: "1.1rem", fontWeight: 900, color: "#6ee7b7" }}>+{item.suara}</span>
                       <span style={{ fontSize: "0.62rem", fontWeight: 800, letterSpacing: "0.08em", color: "#d1fae5" }}>SUARA</span>
                     </div>
-                  </div>
+                  </button>
                 );
               })
             )}
@@ -1797,7 +1970,7 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 5: IDENTITAS (MENAMPILKAN SEMUA IDENTITAS) */}
+      {/* TAB 5: IDENTITAS (MENAMPILKAN SEMUA IDENTITAS & BISA DIKLIK) */}
       {tab === "identitas" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -1805,7 +1978,7 @@ export default function App() {
               <div>
                 <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Semua Kartu Identitas ({allIdentities.length})</h2>
                 <p className="muted">
-                  Seluruh identitas yang sedang kamu bangun beserta total <strong style={{ color: "#6ee7b7" }}>SUARA</strong> masing-masing.
+                  Klik kartu identitas untuk melihat daftar misi &amp; riwayat <strong style={{ color: "#6ee7b7" }}>SUARA</strong> penyumbangnya.
                 </p>
               </div>
               <div style={SUARA_CARD_BADGE_STYLE}>
@@ -1823,23 +1996,43 @@ export default function App() {
                 {allIdentities.map(([name, suara]) => {
                   const level = Math.floor(suara / 5) + 1;
                   const progress = ((suara % 5) / 5) * 100;
+                  const missionCount = state.missions.filter((m) => (m.identity || "Konsisten") === name).length;
                   return (
-                    <div key={name} className="sub-box" style={{ display: "flex", flexDirection: "column", gap: 8, borderColor: "rgba(52,211,153,0.28)" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+                    <button
+                      key={name}
+                      type="button"
+                      className="sub-box"
+                      onClick={() => openSuaraDrawer("identity", name)}
+                      style={{
+                        ...INTERACTIVE_CARD_STYLE,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 8,
+                        borderColor: "rgba(52,211,153,0.28)",
+                        textAlign: "left",
+                        width: "100%",
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, width: "100%" }}>
                         <strong style={{ fontSize: "0.95rem", color: "#f8fafc" }}>{name}</strong>
                         <span className="pill-badge pill-indigo">Lv. {level}</span>
                       </div>
-                      <div style={{ display: "flex", alignItems: "baseline", gap: 7, marginTop: 2 }}>
-                        <span style={{ fontSize: "2.1rem", fontWeight: 900, lineHeight: 1, color: "#6ee7b7" }}>{suara}</span>
-                        <span style={{ fontSize: "0.74rem", fontWeight: 800, letterSpacing: "0.1em", color: "#d1fae5" }}>SUARA</span>
+                      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", width: "100%" }}>
+                        <div style={{ display: "flex", alignItems: "baseline", gap: 7 }}>
+                          <span style={{ fontSize: "2.1rem", fontWeight: 900, lineHeight: 1, color: "#6ee7b7" }}>{suara}</span>
+                          <span style={{ fontSize: "0.74rem", fontWeight: 800, letterSpacing: "0.1em", color: "#d1fae5" }}>SUARA</span>
+                        </div>
+                        <span className="muted" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: "0.7rem" }}>
+                          {missionCount} misi <Icon name="chevron-right" size={14} />
+                        </span>
                       </div>
-                      <div className="progress-track">
+                      <div className="progress-track" style={{ width: "100%" }}>
                         <div className="progress-fill" style={{ width: `${Math.max(10, progress)}%` }} />
                       </div>
                       <div className="muted" style={{ fontSize: "0.72rem" }}>
                         {5 - (suara % 5)} suara lagi menuju Lv. {level + 1}
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -2062,6 +2255,203 @@ export default function App() {
                   </button>
                 );
               })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DRILL-DOWN DETAIL SUARA (MODE / MISI / IDENTITAS) */}
+      {suaraDrawer && suaraDrawerContent && (
+        <div className="modal-backdrop" onClick={() => setSuaraDrawer(null)} style={{ zIndex: 9000, padding: 14 }}>
+          <div
+            className="modal-box"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: 680,
+              maxHeight: "88dvh",
+              display: "flex",
+              flexDirection: "column",
+              gap: 14,
+              padding: 0,
+              overflow: "hidden",
+              background: "#0f172a",
+              border: "1px solid rgba(148,163,184,0.22)",
+            }}
+          >
+            {/* Header Modal Minimalis */}
+            <div
+              style={{
+                padding: "16px 18px",
+                borderBottom: "1px solid rgba(148,163,184,0.16)",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+                gap: 12,
+                background: "rgba(15,23,42,0.95)",
+                flexShrink: 0,
+              }}
+            >
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                  {suaraDrawer.prev && (
+                    <button type="button" className="btn btn-dark" onClick={() => setSuaraDrawer(suaraDrawer.prev)} style={{ padding: "4px 8px", fontSize: "0.72rem", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      <Icon name="arrow-left" size={13} /> Kembali
+                    </button>
+                  )}
+                  <span className={`pill-badge ${suaraDrawerContent.badge}`}>{suaraDrawerContent.eyebrow}</span>
+                </div>
+                <h3 style={{ fontSize: "1.12rem", fontWeight: 800, color: "#f8fafc", lineHeight: 1.3 }}>{suaraDrawerContent.title}</h3>
+                <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
+                  <span style={{ fontSize: "1.85rem", fontWeight: 900, lineHeight: 1, color: suaraDrawerContent.color }}>{suaraDrawerContent.totalSuara}</span>
+                  <span style={{ fontSize: "0.72rem", fontWeight: 800, letterSpacing: "0.1em", color: "#cbd5e1" }}>SUARA</span>
+                  <span className="muted" style={{ fontSize: "0.76rem" }}>
+                    • {suaraDrawerContent.countLabel}
+                  </span>
+                </div>
+              </div>
+              <button type="button" className="btn btn-dark" onClick={() => setSuaraDrawer(null)} style={{ padding: "6px 12px", fontSize: "0.78rem", flexShrink: 0 }}>
+                Tutup
+              </button>
+            </div>
+
+            {/* Body Scrollable */}
+            <div style={{ padding: "16px 18px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 16 }}>
+              {/* Jika tipe = mission, tampilkan spesifikasi lengkap misinya */}
+              {suaraDrawerContent.mission && (
+                <div>
+                  <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8 }}>Detail Misi</div>
+                  <MissionSpecGrid mission={suaraDrawerContent.mission} />
+                </div>
+              )}
+
+              {/* Jika tipe = identity, tampilkan daftar misi penyumbang */}
+              {suaraDrawerContent.identityMissions && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Misi Penyumbang Suara ({suaraDrawerContent.identityMissions.length})</div>
+                  {suaraDrawerContent.identityMissions.length === 0 ? (
+                    <div className="sub-box muted" style={{ fontSize: "0.82rem" }}>
+                      Belum ada misi untuk identitas ini.
+                    </div>
+                  ) : (
+                    suaraDrawerContent.identityMissions.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        className="sub-box"
+                        onClick={() => openSuaraDrawer("mission", m.id, true)}
+                        style={{
+                          ...INTERACTIVE_CARD_STYLE,
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: 10,
+                          textAlign: "left",
+                          width: "100%",
+                        }}
+                      >
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 4 }}>
+                            {m.category && <span className="pill-badge pill-category">{m.category}</span>}
+                            <span className="muted" style={{ fontSize: "0.7rem" }}>
+                              {(REPEAT_OPTIONS[m.repeatType || "daily"] || REPEAT_OPTIONS.daily).short}
+                            </span>
+                          </div>
+                          <strong style={{ fontSize: "0.9rem", color: "#f8fafc" }}>{m.title}</strong>
+                          <p className="muted" style={{ fontSize: "0.74rem", margin: "2px 0 0 0" }}>
+                            {m.standard || m.full}
+                          </p>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <div style={SUARA_CARD_BADGE_STYLE}>
+                            <span style={{ fontSize: "1.1rem", fontWeight: 900, color: "#6ee7b7" }}>{m.suara || 0}</span>
+                            <span style={{ fontSize: "0.58rem", fontWeight: 800, letterSpacing: "0.08em", color: "#d1fae5" }}>SUARA</span>
+                          </div>
+                          <span className="muted">
+                            <Icon name="chevron-right" size={15} />
+                          </span>
+                        </div>
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {/* Daftar Riwayat / Asal-Usul Suara */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Riwayat Aksi ({suaraDrawerContent.logs.length})</div>
+
+                {suaraDrawerContent.logs.length === 0 ? (
+                  <div className="sub-box muted" style={{ fontSize: "0.82rem", textAlign: "center", padding: "18px 12px" }}>
+                    Belum ada riwayat aksi tercatat untuk kategori ini.
+                  </div>
+                ) : (
+                  suaraDrawerContent.logs.map((log) => {
+                    const logMode = MODE_LABELS[log.mode] || MODE_LABELS.normal;
+                    const linkedMission = findMissionByLog(log);
+                    return (
+                      <div
+                        key={log.id}
+                        className="sub-box"
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 8,
+                          borderColor: "rgba(148,163,184,0.18)",
+                        }}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                              <span className={`pill-badge ${logMode.badge}`}>{logMode.label}</span>
+                              <span className="pill-badge pill-indigo" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                <Icon name="identity" size={11} /> {log.identity}
+                              </span>
+                              {log.category && <span className="pill-badge pill-category">{log.category}</span>}
+                            </div>
+                            <strong style={{ fontSize: "0.92rem", color: "#f8fafc" }}>{log.title}</strong>
+                            <div className="muted" style={{ fontSize: "0.72rem", marginTop: 2, display: "flex", alignItems: "center", gap: 6 }}>
+                              <Icon name="calendar" size={12} />
+                              <span>{log.date || "-"}</span>
+                              <span>•</span>
+                              <Icon name="clock" size={12} />
+                              <span>{log.time || "-"}</span>
+                            </div>
+                          </div>
+                          <div style={SUARA_CARD_BADGE_STYLE}>
+                            <span style={{ fontSize: "1.02rem", fontWeight: 900, color: "#6ee7b7" }}>+{log.suara || 1}</span>
+                            <span style={{ fontSize: "0.56rem", fontWeight: 800, letterSpacing: "0.08em", color: "#d1fae5" }}>SUARA</span>
+                          </div>
+                        </div>
+
+                        {log.targetDone && <div style={{ fontSize: "0.8rem", color: "#e2e8f0", padding: "7px 10px", borderRadius: 8, background: "rgba(2,6,23,0.45)", border: "1px solid rgba(148,163,184,0.12)" }}>{log.targetDone}</div>}
+
+                        {suaraDrawer.type === "mode" && linkedMission && (
+                          <button
+                            type="button"
+                            onClick={() => openSuaraDrawer("mission", linkedMission.id, true)}
+                            style={{
+                              alignSelf: "flex-start",
+                              background: "none",
+                              border: "none",
+                              padding: 0,
+                              color: "#6ee7b7",
+                              fontSize: "0.74rem",
+                              fontWeight: 600,
+                              cursor: "pointer",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 4,
+                            }}
+                          >
+                            Lihat detail misi lengkap <Icon name="chevron-right" size={13} />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
             </div>
           </div>
         </div>
