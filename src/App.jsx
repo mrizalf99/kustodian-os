@@ -10,6 +10,8 @@ const MODE_LABELS = {
   low: { label: "Less", badge: "pill-amber", desc: "Versi Mikro" },
 };
 
+const CATEGORIES = ["Kesehatan", "Karya", "Pikiran", "Finansial", "Sosial", "Lainnya"];
+
 // Format YYYY-MM-DD sesuai zona waktu lokal perangkat (WIB)
 function getLocalDateStr() {
   return new Date().toLocaleDateString("en-CA");
@@ -75,6 +77,37 @@ function Icon({ name, size = 18, strokeWidth = 1.9, className = "" }) {
       return (
         <svg {...props}>
           <path d="M12 2l2.4 7.4L22 12l-7.6 2.6L12 22l-2.4-7.4L2 12l7.6-2.6L12 2z" />
+        </svg>
+      );
+    case "trash":
+      return (
+        <svg {...props}>
+          <path d="M3 6h18" />
+          <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+          <path d="M10 11v6M14 11v6" />
+        </svg>
+      );
+    case "edit":
+      return (
+        <svg {...props}>
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+        </svg>
+      );
+    case "restore":
+      return (
+        <svg {...props}>
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+      );
+    case "alert":
+      return (
+        <svg {...props}>
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+          <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
         </svg>
       );
     case "zap":
@@ -191,15 +224,15 @@ export default function App() {
         ...DEFAULT_STATE,
         ...parsed,
         missions,
+        trash: parsed.trash || [],
         history: parsed.history || [],
         lastResetDate: today,
       };
     } catch {
-      return { ...DEFAULT_STATE, history: [], lastResetDate: today };
+      return { ...DEFAULT_STATE, trash: [], history: [], lastResetDate: today };
     }
   });
 
-  // Default tab sekarang "home" untuk menampilkan profil Kustodian
   const [tab, setTab] = useState("home");
   const [toast, setToast] = useState("");
   const [showSystem, setShowSystem] = useState(true);
@@ -212,8 +245,19 @@ export default function App() {
   const [funModal, setFunModal] = useState(null);
   const [funInput, setFunInput] = useState("");
 
+  const [editModal, setEditModal] = useState(null);
+  const [deleteConfirm, setDeleteConfirm] = useState(null); // { mission, permanent: boolean }
+
   const [addOpen, setAddOpen] = useState(false);
-  const [newMission, setNewMission] = useState({ title: "", identity: "", full: "", micro: "", fun: "" });
+  const [newMission, setNewMission] = useState({
+    title: "",
+    identity: "",
+    category: "Lainnya",
+    full: "",
+    standard: "",
+    micro: "",
+    fun: "",
+  });
 
   const [tomorrowNote, setTomorrowNote] = useState("");
   const [triggerForm, setTriggerForm] = useState({ cue: "", old: "", solution: "" });
@@ -224,29 +268,29 @@ export default function App() {
     setTimeout(() => setToast(""), 3000);
   };
 
-  // Sinkronisasi awal: tarik data terbaru dari Google Sheets saat web dibuka
+  // Sinkronisasi awal dari Google Sheets (abaikan misi yang sedang di Tempat Sampah)
   useEffect(() => {
     fetchMissionsFromSheet()
       .then((sheetMissions) => {
         if (sheetMissions && sheetMissions.length > 0) {
-          setState((prev) => ({ ...prev, missions: sheetMissions }));
+          setState((prev) => {
+            const trashIds = new Set((prev.trash || []).map((t) => t.id));
+            const filtered = sheetMissions.filter((sm) => !trashIds.has(sm.id));
+            return { ...prev, missions: filtered };
+          });
         }
       })
-      .catch(() => {
-        // Tetap pakai data localStorage jika offline / API belum diisi
-      });
+      .catch(() => {});
   }, []);
 
   // Simpan otomatis ke localStorage
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // abaikan jika storage penuh
-    }
+    } catch {}
   }, [state]);
 
-  // Auto-reset tiap pergantian hari (cek setiap 1 menit jika tab dibiarkan terbuka lewat 00:00)
+  // Auto-reset tiap pergantian hari (cek setiap 1 menit)
   useEffect(() => {
     const checkDailyReset = () => {
       const today = getLocalDateStr();
@@ -255,11 +299,7 @@ export default function App() {
         const resetMissions = prev.missions.map((m) => (m.doneToday || m.status === "Selesai" || m.status === "Versi Mikro" ? { ...m, doneToday: false, status: "Belum" } : m));
         setToast("Hari baru! Misi yang sudah tercoret siap dikerjakan kembali.");
         setTimeout(() => setToast(""), 3000);
-        return {
-          ...prev,
-          missions: resetMissions,
-          lastResetDate: today,
-        };
+        return { ...prev, missions: resetMissions, lastResetDate: today };
       });
     };
 
@@ -296,11 +336,18 @@ export default function App() {
 
   const fmtTime = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
+  const setMissionMode = (id, mode) => {
+    setState((prev) => ({
+      ...prev,
+      missions: prev.missions.map((m) => (m.id === id ? { ...m, selectedMode: mode } : m)),
+    }));
+  };
+
   const completeMission = (id) => {
     const target = state.missions.find((m) => m.id === id);
     if (!target) return;
 
-    const currentMode = state.energy || "normal";
+    const currentMode = target.selectedMode || state.energy || "normal";
     const modeInfo = MODE_LABELS[currentMode] || MODE_LABELS.normal;
     const targetDone = currentMode === "peak" ? target.full : currentMode === "low" ? target.micro : target.standard || target.full;
 
@@ -356,8 +403,9 @@ export default function App() {
       id: "m_" + Date.now(),
       title: newMission.title.trim(),
       identity: newMission.identity.trim() || "Konsisten",
+      category: newMission.category || "Lainnya",
       full: newMission.full.trim() || newMission.title.trim(),
-      standard: newMission.full.trim() || newMission.title.trim(),
+      standard: newMission.standard.trim() || newMission.full.trim() || newMission.title.trim(),
       micro: newMission.micro.trim() || "Lakukan 2 menit saja",
       fun: newMission.fun.trim(),
       suara: 0,
@@ -365,16 +413,96 @@ export default function App() {
       doneToday: false,
     };
 
-    setState((prev) => ({
-      ...prev,
-      missions: [...prev.missions, newItem],
-    }));
-
+    setState((prev) => ({ ...prev, missions: [...prev.missions, newItem] }));
     addMissionToSheet(newItem).catch(() => {});
 
-    setNewMission({ title: "", identity: "", full: "", micro: "", fun: "" });
+    setNewMission({ title: "", identity: "", category: "Lainnya", full: "", standard: "", micro: "", fun: "" });
     setAddOpen(false);
     notify("Misi baru berhasil ditambahkan!");
+  };
+
+  const openEditMission = (m) => {
+    setEditModal({
+      id: m.id,
+      title: m.title || "",
+      identity: m.identity || "",
+      category: m.category || "Lainnya",
+      full: m.full || "",
+      standard: m.standard || m.full || "",
+      micro: m.micro || "",
+      fun: m.fun || "",
+    });
+  };
+
+  const submitEditMission = (e) => {
+    e.preventDefault();
+    if (!editModal || !editModal.title.trim()) return;
+
+    setState((prev) => ({
+      ...prev,
+      missions: prev.missions.map((m) =>
+        m.id === editModal.id
+          ? {
+              ...m,
+              title: editModal.title.trim(),
+              identity: editModal.identity.trim() || "Konsisten",
+              category: editModal.category || "Lainnya",
+              full: editModal.full.trim() || editModal.title.trim(),
+              standard: editModal.standard.trim() || editModal.full.trim() || editModal.title.trim(),
+              micro: editModal.micro.trim() || "Lakukan 2 menit saja",
+              fun: editModal.fun.trim(),
+            }
+          : m,
+      ),
+    }));
+
+    setEditModal(null);
+    notify("Perubahan misi berhasil disimpan!");
+  };
+
+  // Soft delete -> pindah ke Tempat Sampah
+  const moveMissionToTrash = (mission) => {
+    const deletedAt = new Date().toLocaleString("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    setState((prev) => ({
+      ...prev,
+      missions: prev.missions.filter((m) => m.id !== mission.id),
+      trash: [{ ...mission, deletedAt }, ...(prev.trash || [])],
+    }));
+
+    setDeleteConfirm(null);
+    notify(`"${mission.title}" dipindahkan ke Tempat Sampah.`);
+  };
+
+  // Pulihkan dari Tempat Sampah
+  const restoreMission = (id) => {
+    const item = (state.trash || []).find((t) => t.id === id);
+    if (!item) return;
+    const { deletedAt: _, ...cleanMission } = item;
+
+    setState((prev) => ({
+      ...prev,
+      trash: (prev.trash || []).filter((t) => t.id !== id),
+      missions: [...prev.missions, cleanMission],
+    }));
+
+    notify(`"${item.title}" berhasil dipulihkan ke Daftar Misi!`);
+  };
+
+  // Hapus permanen dari Tempat Sampah
+  const deletePermanently = (mission) => {
+    setState((prev) => ({
+      ...prev,
+      trash: (prev.trash || []).filter((t) => t.id !== mission.id),
+    }));
+    setDeleteConfirm(null);
+    notify(`"${mission.title}" telah dihapus secara permanen.`);
   };
 
   const editVision = () => {
@@ -391,6 +519,7 @@ export default function App() {
     .slice(0, 3);
 
   const historyList = state.history || [];
+  const trashList = state.trash || [];
   const modeStats = historyList.reduce(
     (acc, item) => {
       acc[item.mode] = (acc[item.mode] || 0) + (item.suara || 1);
@@ -402,10 +531,7 @@ export default function App() {
   const missionBreakdownMap = {};
   state.missions.forEach((m) => {
     if ((m.suara || 0) > 0) {
-      missionBreakdownMap[m.title] = {
-        identity: m.identity,
-        suara: m.suara,
-      };
+      missionBreakdownMap[m.title] = { identity: m.identity, suara: m.suara };
     }
   });
   const missionBreakdown = Object.entries(missionBreakdownMap).sort((a, b) => b[1].suara - a[1].suara);
@@ -417,11 +543,12 @@ export default function App() {
     { id: "estafet", icon: "relay", label: "Estafet" },
     { id: "debugger", icon: "debugger", label: "Debugger" },
     { id: "identitas", icon: "identity", label: "Identitas" },
+    { id: "sampah", icon: "trash", label: trashList.length > 0 ? `Sampah (${trashList.length})` : "Sampah" },
   ];
 
   return (
     <div className="app-container">
-      {/* HOME: PROFIL KUSTODIAN (HANYA MUNCUL DI TAB HOME) */}
+      {/* HOME */}
       {tab === "home" && (
         <header className="glass-card">
           <div className="header-top">
@@ -453,12 +580,7 @@ export default function App() {
             <div className="energy-box">
               <div className="energy-head">
                 <span style={{ color: "var(--muted)", fontWeight: 700, textTransform: "uppercase" }}>Kondisi Energi Hari Ini</span>
-                <span
-                  style={{
-                    fontWeight: 600,
-                    color: state.energy === "peak" ? "#6ee7b7" : state.energy === "low" ? "#fcd34d" : "#a5b4fc",
-                  }}
-                >
+                <span style={{ fontWeight: 600, color: state.energy === "peak" ? "#6ee7b7" : state.energy === "low" ? "#fcd34d" : "#a5b4fc" }}>
                   {state.energy === "peak" ? "Peak (Versi Penuh)" : state.energy === "low" ? "Less (Versi Mikro)" : "Medium (Standar)"}
                 </span>
               </div>
@@ -514,7 +636,7 @@ export default function App() {
         </header>
       )}
 
-      {/* TAB 1: MISI HARI INI (TANPA HEADER PROFIL) */}
+      {/* TAB 1: MISI HARI INI */}
       {tab === "misi" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
@@ -531,23 +653,48 @@ export default function App() {
 
           <div className="grid-2">
             {state.missions.map((m) => {
-              const target = state.energy === "peak" ? m.full : state.energy === "low" ? m.micro : m.standard || m.full;
+              const mode = m.selectedMode || state.energy || "normal";
+              const target = mode === "peak" ? m.full : mode === "low" ? m.micro : m.standard || m.full;
+
               return (
                 <div key={m.id} className={`glass-card mission-card ${m.doneToday ? "done" : ""}`}>
                   <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-                      <div style={{ minWidth: 0 }}>
+                      <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 6 }}>
                           <span className="pill-badge pill-indigo" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                             <Icon name="identity" size={12} /> {m.identity}
                           </span>
+                          {m.category && <span className="pill-badge pill-category">{m.category}</span>}
                           <span className="muted" style={{ fontSize: "0.74rem" }}>
                             {m.suara} suara
                           </span>
                         </div>
                         <h3 className={`mission-title ${m.doneToday ? "done" : ""}`}>{m.title}</h3>
                       </div>
-                      <span className={`pill-badge ${state.energy === "peak" ? "pill-emerald" : state.energy === "low" ? "pill-amber" : "pill-indigo"}`}>{state.energy === "peak" ? "PEAK" : state.energy === "low" ? "LESS" : "MEDIUM"}</span>
+
+                      {/* Tombol Edit & Hapus per Misi */}
+                      <div className="mission-icon-actions">
+                        <button type="button" className="icon-action-btn" title="Edit semua detail misi" onClick={() => openEditMission(m)}>
+                          <Icon name="edit" size={15} />
+                        </button>
+                        <button type="button" className="icon-action-btn danger" title="Pindahkan ke Tempat Sampah" onClick={() => setDeleteConfirm({ mission: m, permanent: false })}>
+                          <Icon name="trash" size={15} />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Pemilih 3 Mode langsung di dalam kartu misi */}
+                    <div className="mission-mode-group">
+                      <button type="button" className={`mission-mode-btn ${mode === "peak" ? "active-peak" : ""}`} onClick={() => setMissionMode(m.id, "peak")}>
+                        <Icon name="zap" size={13} /> Peak
+                      </button>
+                      <button type="button" className={`mission-mode-btn ${mode === "normal" ? "active-normal" : ""}`} onClick={() => setMissionMode(m.id, "normal")}>
+                        <Icon name="activity" size={13} /> Medium
+                      </button>
+                      <button type="button" className={`mission-mode-btn ${mode === "low" ? "active-low" : ""}`} onClick={() => setMissionMode(m.id, "low")}>
+                        <Icon name="battery-low" size={13} /> Less
+                      </button>
                     </div>
 
                     <div className="sub-box" style={{ fontSize: "0.84rem", color: "#e2e8f0" }}>
@@ -592,7 +739,7 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 2: RIWAYAT MISI & ASAL SUARA (TANPA HEADER PROFIL) */}
+      {/* TAB 2: RIWAYAT */}
       {tab === "riwayat" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -686,7 +833,7 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 3: ESTAFET KUSTODIAN (TANPA HEADER PROFIL) */}
+      {/* TAB 3: ESTAFET */}
       {tab === "estafet" && (
         <section className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
@@ -736,11 +883,7 @@ export default function App() {
             className="btn btn-indigo"
             style={{ alignSelf: "flex-start" }}
             onClick={() => {
-              setState((p) => ({
-                ...p,
-                yesterdayNote: tomorrowNote.trim() || p.yesterdayNote,
-                relayReady: true,
-              }));
+              setState((p) => ({ ...p, yesterdayNote: tomorrowNote.trim() || p.yesterdayNote, relayReady: true }));
               setTomorrowNote("");
               notify("Estafet Siap! Diri besok pasti berterima kasih padamu.");
             }}
@@ -750,7 +893,7 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 4: DEBUGGER PEMICU (TANPA HEADER PROFIL) */}
+      {/* TAB 4: DEBUGGER */}
       {tab === "debugger" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -781,10 +924,7 @@ export default function App() {
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!triggerForm.cue.trim()) return;
-                setState((p) => ({
-                  ...p,
-                  triggers: [...p.triggers, { id: "t_" + Date.now(), ...triggerForm }],
-                }));
+                setState((p) => ({ ...p, triggers: [...p.triggers, { id: "t_" + Date.now(), ...triggerForm }] }));
                 setTriggerForm({ cue: "", old: "", solution: "" });
                 notify("Peta pemicu baru ditambahkan.");
               }}
@@ -849,7 +989,7 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 5: BANGKIT & IDENTITAS (TANPA HEADER PROFIL) */}
+      {/* TAB 5: IDENTITAS */}
       {tab === "identitas" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -935,22 +1075,63 @@ export default function App() {
         </section>
       )}
 
-      {/* FOOTER */}
+      {/* TAB 6: TEMPAT SAMPAH */}
+      {tab === "sampah" && (
+        <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div>
+              <h2 style={{ fontSize: "1.1rem", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <Icon name="trash" size={18} /> Tempat Sampah
+              </h2>
+              <p className="muted">Misi yang kamu hapus tersimpan sementara di sini. Kamu bisa memulihkannya kapan saja atau menghapusnya secara permanen.</p>
+            </div>
+
+            {trashList.length === 0 ? (
+              <div className="sub-box muted" style={{ textAlign: "center", padding: "24px 16px" }}>
+                Tempat sampah masih kosong.
+              </div>
+            ) : (
+              <div className="grid-2">
+                {trashList.map((m) => (
+                  <div key={m.id} className="sub-box" style={{ display: "flex", flexDirection: "column", gap: 10, borderColor: "rgba(251, 113, 133, 0.28)" }}>
+                    <div>
+                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 6 }}>
+                        <span className="pill-badge pill-indigo">{m.identity}</span>
+                        {m.category && <span className="pill-badge pill-category">{m.category}</span>}
+                        <span className="muted" style={{ fontSize: "0.72rem" }}>
+                          {m.suara || 0} suara
+                        </span>
+                      </div>
+                      <h3 style={{ fontSize: "0.98rem", fontWeight: 700, color: "#f8fafc" }}>{m.title}</h3>
+                      {m.deletedAt && (
+                        <p className="muted" style={{ fontSize: "0.72rem", marginTop: 4 }}>
+                          Dihapus: {m.deletedAt}
+                        </p>
+                      )}
+                    </div>
+
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, paddingTop: 8, borderTop: "1px solid var(--border)" }}>
+                      <button type="button" className="btn btn-emerald-soft" onClick={() => restoreMission(m.id)}>
+                        <Icon name="restore" size={14} /> Pulihkan
+                      </button>
+                      <button type="button" className="btn btn-danger-soft" style={{ marginLeft: "auto" }} onClick={() => setDeleteConfirm({ mission: m, permanent: true })}>
+                        <Icon name="trash" size={14} /> Hapus Permanen
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* FOOTER (TANPA TOMBOL RESET DEMO) */}
       <footer className="footer">
         <span>KUSTODIAN — Sistem To-Do Anti-Gagal (Data tersimpan otomatis)</span>
-        <button
-          onClick={() => {
-            localStorage.removeItem(STORAGE_KEY);
-            setState({ ...DEFAULT_STATE, history: [], lastResetDate: getLocalDateStr() });
-            notify("Data demo dikembalikan ke awal.");
-          }}
-          style={{ background: "none", border: "none", color: "var(--muted)", textDecoration: "underline", cursor: "pointer", fontSize: "0.75rem" }}
-        >
-          Reset Demo
-        </button>
       </footer>
 
-      {/* NAVIGASI UTAMA (HOME + FITUR, IKON SVG MODERN) */}
+      {/* NAVIGASI UTAMA */}
       <nav className="mobile-nav">
         {NAV_ITEMS.map((item) => (
           <button key={item.id} className={`mobile-nav-btn ${tab === item.id ? "active" : ""}`} onClick={() => setTab(item.id)}>
@@ -1051,15 +1232,118 @@ export default function App() {
         </div>
       )}
 
+      {/* MODAL EDIT LENGKAP MISI */}
+      {editModal && (
+        <div className="modal-backdrop" onClick={() => setEditModal(null)}>
+          <form className="modal-box" onClick={(e) => e.stopPropagation()} onSubmit={submitEditMission}>
+            <h3 style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "1.05rem", fontWeight: 700 }}>
+              <Icon name="edit" size={17} /> Edit Detail Misi
+            </h3>
+
+            <label className="form-field">
+              <span>Judul Misi</span>
+              <input className="input" required value={editModal.title} onChange={(e) => setEditModal({ ...editModal, title: e.target.value })} />
+            </label>
+
+            <div className="grid-2" style={{ gap: 10 }}>
+              <label className="form-field">
+                <span>Identitas Target</span>
+                <input className="input" required value={editModal.identity} onChange={(e) => setEditModal({ ...editModal, identity: e.target.value })} />
+              </label>
+              <label className="form-field">
+                <span>Kategori</span>
+                <select className="input" value={editModal.category} onChange={(e) => setEditModal({ ...editModal, category: e.target.value })}>
+                  {CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <label className="form-field">
+              <span>Mode Peak (Versi Penuh)</span>
+              <input className="input" required value={editModal.full} onChange={(e) => setEditModal({ ...editModal, full: e.target.value })} />
+            </label>
+
+            <label className="form-field">
+              <span>Mode Medium (Versi Standar)</span>
+              <input className="input" required value={editModal.standard} onChange={(e) => setEditModal({ ...editModal, standard: e.target.value })} />
+            </label>
+
+            <label className="form-field">
+              <span>Mode Less (Versi Mikro 2–5 Menit)</span>
+              <input className="input" required value={editModal.micro} onChange={(e) => setEditModal({ ...editModal, micro: e.target.value })} />
+            </label>
+
+            <label className="form-field">
+              <span>Fun Pivot (Bikin Seru)</span>
+              <input className="input" placeholder="Opsional: cara agar terasa menyenangkan..." value={editModal.fun} onChange={(e) => setEditModal({ ...editModal, fun: e.target.value })} />
+            </label>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 4 }}>
+              <button type="button" className="btn btn-dark" onClick={() => setEditModal(null)}>
+                Batal
+              </button>
+              <button type="submit" className="btn btn-emerald">
+                Simpan Perubahan
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* MODAL PERINGATAN HAPUS */}
+      {deleteConfirm && (
+        <div className="modal-backdrop" onClick={() => setDeleteConfirm(null)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 400, textAlign: "center" }}>
+            <div style={{ display: "flex", justifyContent: "center", color: "#fb7185" }}>
+              <Icon name="alert" size={34} />
+            </div>
+            <h3 style={{ fontSize: "1.05rem", fontWeight: 700 }}>{deleteConfirm.permanent ? "Hapus Permanen?" : "Pindahkan ke Tempat Sampah?"}</h3>
+            <p className="muted" style={{ fontSize: "0.84rem" }}>
+              {deleteConfirm.permanent ? (
+                <>
+                  Misi <strong>"{deleteConfirm.mission.title}"</strong> akan dihapus selamanya dan tidak bisa dipulihkan kembali.
+                </>
+              ) : (
+                <>
+                  Misi <strong>"{deleteConfirm.mission.title}"</strong> belum terhapus permanen dan masih bisa dipulihkan kapan saja dari menu <strong>Sampah</strong>.
+                </>
+              )}
+            </p>
+            <div style={{ display: "flex", justifyContent: "center", gap: 10, marginTop: 6 }}>
+              <button type="button" className="btn btn-dark" onClick={() => setDeleteConfirm(null)}>
+                Batal
+              </button>
+              <button type="button" className="btn btn-danger" onClick={() => (deleteConfirm.permanent ? deletePermanently(deleteConfirm.mission) : moveMissionToTrash(deleteConfirm.mission))}>
+                {deleteConfirm.permanent ? "Ya, Hapus Permanen" : "Ya, Hapus"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* MODAL TAMBAH MISI */}
       {addOpen && (
         <div className="modal-backdrop" onClick={() => setAddOpen(false)}>
           <form className="modal-box" onClick={(e) => e.stopPropagation()} onSubmit={submitMission}>
             <h3 style={{ fontSize: "1.05rem", fontWeight: 700 }}>Tambah Misi Baru</h3>
             <input className="input" required placeholder="Judul Misi (cth: Membaca Buku)" value={newMission.title} onChange={(e) => setNewMission({ ...newMission, title: e.target.value })} />
-            <input className="input" required placeholder="Identitas Target (cth: Pembelajar)" value={newMission.identity} onChange={(e) => setNewMission({ ...newMission, identity: e.target.value })} />
-            <input className="input" required placeholder="Versi Penuh (Peak State)" value={newMission.full} onChange={(e) => setNewMission({ ...newMission, full: e.target.value })} />
-            <input className="input" required placeholder="Versi Mikro 2–5 Menit (Wajib)" value={newMission.micro} onChange={(e) => setNewMission({ ...newMission, micro: e.target.value })} />
+            <div className="grid-2" style={{ gap: 10 }}>
+              <input className="input" required placeholder="Identitas Target (cth: Pembelajar)" value={newMission.identity} onChange={(e) => setNewMission({ ...newMission, identity: e.target.value })} />
+              <select className="input" value={newMission.category} onChange={(e) => setNewMission({ ...newMission, category: e.target.value })}>
+                {CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <input className="input" required placeholder="Mode Peak (Versi Penuh)" value={newMission.full} onChange={(e) => setNewMission({ ...newMission, full: e.target.value })} />
+            <input className="input" placeholder="Mode Medium (Versi Standar)" value={newMission.standard} onChange={(e) => setNewMission({ ...newMission, standard: e.target.value })} />
+            <input className="input" required placeholder="Mode Less (Versi Mikro 2–5 Menit)" value={newMission.micro} onChange={(e) => setNewMission({ ...newMission, micro: e.target.value })} />
             <input className="input" placeholder="Alternatif Seru (Fun Pivot)" value={newMission.fun} onChange={(e) => setNewMission({ ...newMission, fun: e.target.value })} />
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
               <button type="button" className="btn btn-dark" onClick={() => setAddOpen(false)}>
