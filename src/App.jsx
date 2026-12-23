@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { addMissionToSheet, fetchMissionsFromSheet, updateVoteInSheet } from "./api/sheetsApi";
+import { supabase } from "./api/supabaseClient";
 import MissionDetailModal from "./components/MissionDetailModal";
 import { DEFAULT_STATE } from "./data/seedData";
 
@@ -17,6 +17,44 @@ const CATEGORIES = ["Kesehatan", "Karya", "Pikiran", "Finansial", "Sosial", "Lai
 // Format YYYY-MM-DD sesuai zona waktu lokal perangkat (WIB)
 function getLocalDateStr() {
   return new Date().toLocaleDateString("en-CA");
+}
+
+// Konversi baris Supabase -> format state React
+function mapMissionFromDb(row) {
+  return {
+    id: row.id,
+    title: row.title || "",
+    identity: row.identity || "Konsisten",
+    category: row.category || "Lainnya",
+    full: row.full_mode || row.title || "",
+    standard: row.standard_mode || row.full_mode || row.title || "",
+    micro: row.micro_mode || "Lakukan 2 menit saja",
+    fun: row.fun_pivot || "",
+    suara: row.suara || 0,
+    selectedMode: row.selected_mode || "normal",
+    doneToday: Boolean(row.done_today),
+    status: row.done_today ? (row.selected_mode === "low" ? "Versi Mikro" : "Selesai") : "Belum",
+    isDeleted: Boolean(row.is_deleted),
+    deletedAt: row.deleted_at || null,
+  };
+}
+
+function mapHistoryFromDb(row) {
+  const modeKey = row.mode || "normal";
+  const modeInfo = MODE_LABELS[modeKey] || MODE_LABELS.normal;
+  return {
+    id: row.id,
+    missionId: row.mission_id,
+    title: row.title || "",
+    identity: row.identity || "Konsisten",
+    category: row.category || "Lainnya",
+    mode: modeKey,
+    modeLabel: modeInfo.label,
+    targetDone: row.target_done || "",
+    suara: row.suara || 1,
+    date: row.logged_date || "",
+    time: row.logged_time || "",
+  };
 }
 
 // CSS tema gelap yang otomatis disuntikkan ke setiap artikel HTML yang diupload
@@ -330,9 +368,9 @@ export default function App() {
   });
 
   const [tab, setTab] = useState("home");
-  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [showSystem, setShowSystem] = useState(true);
+  const [syncStatus, setSyncStatus] = useState("loading"); // loading | synced | error
 
   // Modals
   const [timerModal, setTimerModal] = useState(null);
@@ -431,30 +469,38 @@ export default function App() {
     window.open(URL.createObjectURL(blob), "_blank", "noopener,noreferrer");
   };
 
-  // Sinkronisasi awal dari Google Sheets (abaikan Tempat Sampah & pertahankan edit lokal)
+  // Sinkronisasi awal dari Supabase (Misi + Tempat Sampah + Riwayat)
+  const loadFromSupabase = async () => {
+    try {
+      const [missionsRes, historyRes] = await Promise.all([supabase.from("missions").select("*").order("created_at", { ascending: true }), supabase.from("history_logs").select("*").order("created_at", { ascending: false }).limit(200)]);
+
+      if (missionsRes.error) throw missionsRes.error;
+      if (historyRes.error) throw historyRes.error;
+
+      const allMissions = (missionsRes.data || []).map(mapMissionFromDb);
+      const activeMissions = allMissions.filter((m) => !m.isDeleted);
+      const trashMissions = allMissions.filter((m) => m.isDeleted);
+      const mappedHistory = (historyRes.data || []).map(mapHistoryFromDb);
+
+      setState((prev) => ({
+        ...prev,
+        missions: activeMissions,
+        trash: trashMissions,
+        history: mappedHistory,
+      }));
+      setSyncStatus("synced");
+    } catch (err) {
+      console.error("Gagal memuat dari Supabase:", err);
+      setSyncStatus("error");
+      notify("Gagal sinkron Supabase: " + (err?.message || "cek koneksi/env"));
+    }
+  };
+
   useEffect(() => {
-    fetchMissionsFromSheet()
-      .then((sheetMissions) => {
-        if (sheetMissions && sheetMissions.length > 0) {
-          setState((prev) => {
-            const trashIds = new Set((prev.trash || []).map((t) => t.id));
-            const localMap = new Map(prev.missions.map((m) => [m.id, m]));
-
-            const merged = sheetMissions
-              .filter((sm) => !trashIds.has(sm.id))
-              .map((sm) => {
-                const local = localMap.get(sm.id);
-                return local?.isEdited ? { ...sm, ...local } : sm;
-              });
-
-            return { ...prev, missions: merged };
-          });
-        }
-      })
-      .catch(() => {});
+    loadFromSupabase();
   }, []);
 
-  // Simpan otomatis ke localStorage
+  // Simpan cache otomatis ke localStorage
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -468,6 +514,15 @@ export default function App() {
       setState((prev) => {
         if (prev.lastResetDate === today) return prev;
         const resetMissions = prev.missions.map((m) => (m.doneToday || m.status === "Selesai" || m.status === "Versi Mikro" ? { ...m, doneToday: false, status: "Belum" } : m));
+        // Reset status done_today di Supabase juga
+        supabase
+          .from("missions")
+          .update({ done_today: false })
+          .eq("done_today", true)
+          .then(({ error }) => {
+            if (error) console.error("Gagal reset harian di Supabase:", error);
+          });
+
         setToast("Hari baru! Misi yang sudah tercoret siap dikerjakan kembali.");
         setTimeout(() => setToast(""), 3000);
         return { ...prev, missions: resetMissions, lastResetDate: today };
@@ -507,14 +562,17 @@ export default function App() {
 
   const fmtTime = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
-  const setMissionMode = (id, mode) => {
+  const setMissionMode = async (id, mode) => {
     setState((prev) => ({
       ...prev,
       missions: prev.missions.map((m) => (m.id === id ? { ...m, selectedMode: mode } : m)),
     }));
+
+    const { error } = await supabase.from("missions").update({ selected_mode: mode }).eq("id", id);
+    if (error) console.error("Gagal ubah mode di Supabase:", error);
   };
 
-  const completeMission = (id) => {
+  const completeMission = async (id) => {
     const target = state.missions.find((m) => m.id === id);
     if (!target) return;
 
@@ -543,6 +601,7 @@ export default function App() {
       time: timeStr,
     };
 
+    // Update UI langsung (optimistic)
     setState((prev) => ({
       ...prev,
       missions: prev.missions.map((m) => (m.id === id ? { ...m, suara: nextSuara, status: nextStatus, doneToday: true } : m)),
@@ -550,23 +609,42 @@ export default function App() {
       lastResetDate: dateStr,
     }));
 
-    updateVoteInSheet({
-      id: target.id,
-      title: target.title,
-      identity: target.identity,
-      category: target.category || "Lainnya",
-      suara: nextSuara,
-      status: nextStatus,
-      mode: modeInfo.label,
-      date: dateStr,
-      time: timeStr,
-      targetDone,
-    }).catch(() => {});
+    // Simpan ke Supabase (missions + history_logs)
+    const [updateRes, logRes] = await Promise.all([
+      supabase
+        .from("missions")
+        .update({
+          suara: nextSuara,
+          done_today: true,
+          selected_mode: currentMode,
+        })
+        .eq("id", target.id),
+      supabase.from("history_logs").insert({
+        id: logEntry.id,
+        mission_id: target.id,
+        title: target.title,
+        identity: target.identity,
+        category: target.category || "Lainnya",
+        mode: currentMode,
+        target_done: targetDone,
+        suara: 1,
+        logged_date: dateStr,
+        logged_time: timeStr,
+      }),
+    ]);
 
-    notify(`+1 Suara (${modeInfo.label}) untuk "${target.identity}"!`);
+    if (updateRes.error || logRes.error) {
+      console.error("Gagal simpan selesai ke Supabase:", updateRes.error || logRes.error);
+      notify("Tersimpan lokal, tapi gagal kirim ke Supabase!");
+      setSyncStatus("error");
+      return;
+    }
+
+    setSyncStatus("synced");
+    notify(`+1 Suara (${modeInfo.label}) untuk "${target.identity}" tersimpan!`);
   };
 
-  const submitMission = (e) => {
+  const submitMission = async (e) => {
     e.preventDefault();
     if (!newMission.title.trim()) return;
 
@@ -580,16 +658,39 @@ export default function App() {
       micro: newMission.micro.trim() || "Lakukan 2 menit saja",
       fun: newMission.fun.trim(),
       suara: 0,
+      selectedMode: state.energy || "normal",
       status: "Belum",
       doneToday: false,
     };
 
     setState((prev) => ({ ...prev, missions: [...prev.missions, newItem] }));
-    addMissionToSheet(newItem).catch(() => {});
-
     setNewMission({ title: "", identity: "", category: "Lainnya", full: "", standard: "", micro: "", fun: "" });
     setAddOpen(false);
-    notify("Misi baru berhasil ditambahkan!");
+
+    const { error } = await supabase.from("missions").insert({
+      id: newItem.id,
+      title: newItem.title,
+      identity: newItem.identity,
+      category: newItem.category,
+      full_mode: newItem.full,
+      standard_mode: newItem.standard,
+      micro_mode: newItem.micro,
+      fun_pivot: newItem.fun,
+      suara: 0,
+      selected_mode: newItem.selectedMode,
+      done_today: false,
+      is_deleted: false,
+    });
+
+    if (error) {
+      console.error("Gagal tambah misi ke Supabase:", error);
+      notify("Gagal simpan misi ke Supabase: " + error.message);
+      setSyncStatus("error");
+      return;
+    }
+
+    setSyncStatus("synced");
+    notify("Misi baru berhasil disimpan ke Supabase!");
   };
 
   const openEditMission = (m) => {
@@ -605,35 +706,53 @@ export default function App() {
     });
   };
 
-  const submitEditMission = (e) => {
+  const submitEditMission = async (e) => {
     e.preventDefault();
     if (!editModal || !editModal.title.trim()) return;
 
+    const updated = {
+      title: editModal.title.trim(),
+      identity: editModal.identity.trim() || "Konsisten",
+      category: editModal.category || "Lainnya",
+      full: editModal.full.trim() || editModal.title.trim(),
+      standard: editModal.standard.trim() || editModal.full.trim() || editModal.title.trim(),
+      micro: editModal.micro.trim() || "Lakukan 2 menit saja",
+      fun: editModal.fun.trim(),
+    };
+
     setState((prev) => ({
       ...prev,
-      missions: prev.missions.map((m) =>
-        m.id === editModal.id
-          ? {
-              ...m,
-              title: editModal.title.trim(),
-              identity: editModal.identity.trim() || "Konsisten",
-              category: editModal.category || "Lainnya",
-              full: editModal.full.trim() || editModal.title.trim(),
-              standard: editModal.standard.trim() || editModal.full.trim() || editModal.title.trim(),
-              micro: editModal.micro.trim() || "Lakukan 2 menit saja",
-              fun: editModal.fun.trim(),
-              isEdited: true,
-            }
-          : m,
-      ),
+      missions: prev.missions.map((m) => (m.id === editModal.id ? { ...m, ...updated } : m)),
     }));
-
+    const editId = editModal.id;
     setEditModal(null);
-    notify("Perubahan misi berhasil disimpan!");
+
+    const { error } = await supabase
+      .from("missions")
+      .update({
+        title: updated.title,
+        identity: updated.identity,
+        category: updated.category,
+        full_mode: updated.full,
+        standard_mode: updated.standard,
+        micro_mode: updated.micro,
+        fun_pivot: updated.fun,
+      })
+      .eq("id", editId);
+
+    if (error) {
+      console.error("Gagal edit misi di Supabase:", error);
+      notify("Gagal perbarui di Supabase: " + error.message);
+      setSyncStatus("error");
+      return;
+    }
+
+    setSyncStatus("synced");
+    notify("Perubahan misi tersimpan di Supabase!");
   };
 
   // Soft delete -> pindah ke Tempat Sampah
-  const moveMissionToTrash = (mission) => {
+  const moveMissionToTrash = async (mission) => {
     const deletedAt = new Date().toLocaleString("id-ID", {
       day: "2-digit",
       month: "short",
@@ -645,35 +764,58 @@ export default function App() {
     setState((prev) => ({
       ...prev,
       missions: prev.missions.filter((m) => m.id !== mission.id),
-      trash: [{ ...mission, deletedAt }, ...(prev.trash || [])],
+      trash: [{ ...mission, isDeleted: true, deletedAt }, ...(prev.trash || [])],
     }));
-
     setDeleteConfirm(null);
+
+    const { error } = await supabase.from("missions").update({ is_deleted: true, deleted_at: deletedAt }).eq("id", mission.id);
+
+    if (error) {
+      console.error("Gagal pindah ke sampah di Supabase:", error);
+      notify("Gagal sinkron sampah ke Supabase.");
+      return;
+    }
+
     notify(`"${mission.title}" dipindahkan ke Tempat Sampah.`);
   };
 
   // Pulihkan dari Tempat Sampah
-  const restoreMission = (id) => {
+  const restoreMission = async (id) => {
     const item = (state.trash || []).find((t) => t.id === id);
     if (!item) return;
-    const { deletedAt: _, ...cleanMission } = item;
 
     setState((prev) => ({
       ...prev,
       trash: (prev.trash || []).filter((t) => t.id !== id),
-      missions: [...prev.missions, cleanMission],
+      missions: [...prev.missions, { ...item, isDeleted: false, deletedAt: null }],
     }));
+
+    const { error } = await supabase.from("missions").update({ is_deleted: false, deleted_at: null }).eq("id", id);
+
+    if (error) {
+      console.error("Gagal pulihkan misi di Supabase:", error);
+      notify("Gagal pulihkan di Supabase.");
+      return;
+    }
 
     notify(`"${item.title}" berhasil dipulihkan ke Daftar Misi!`);
   };
 
   // Hapus permanen dari Tempat Sampah
-  const deletePermanently = (mission) => {
+  const deletePermanently = async (mission) => {
     setState((prev) => ({
       ...prev,
       trash: (prev.trash || []).filter((t) => t.id !== mission.id),
     }));
     setDeleteConfirm(null);
+
+    const { error } = await supabase.from("missions").delete().eq("id", mission.id);
+    if (error) {
+      console.error("Gagal hapus permanen di Supabase:", error);
+      notify("Gagal hapus permanen di Supabase.");
+      return;
+    }
+
     notify(`"${mission.title}" telah dihapus secara permanen.`);
   };
 
@@ -734,6 +876,9 @@ export default function App() {
                     <span className="brand-title">KUSTODIAN</span>
                     <span className="pill-badge pill-emerald">ANTI-GAGAL</span>
                     <span className="pill-badge pill-indigo">Tahap: {stage}</span>
+                    <span className={`pill-badge ${syncStatus === "synced" ? "pill-emerald" : syncStatus === "error" ? "pill-amber" : "pill-indigo"}`}>
+                      {syncStatus === "synced" ? "Supabase Terhubung" : syncStatus === "error" ? "Offline / Cek Env" : "Menyinkronkan..."}
+                    </span>
                   </div>
                   <p className="muted" style={{ fontStyle: "italic" }}>
                     “Sempurna di tahap ini, namun terprogram untuk terus bertumbuh.”
@@ -886,9 +1031,14 @@ export default function App() {
                 Setiap tindakan kecil adalah <strong style={{ color: "#6ee7b7" }}>+1 suara</strong> untuk identitas yang ingin kamu wujudkan. Klik judul misi untuk melihat detail & grafik.
               </p>
             </div>
-            <button className="btn btn-emerald" style={{ display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => setAddOpen(true)}>
-              <Icon name="plus" size={15} /> Tambah Misi Baru
-            </button>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button className="btn btn-dark" onClick={loadFromSupabase} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <Icon name="restore" size={15} /> Sinkron
+              </button>
+              <button className="btn btn-emerald" style={{ display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => setAddOpen(true)}>
+                <Icon name="plus" size={15} /> Tambah Misi Baru
+              </button>
+            </div>
           </div>
 
           <div className="grid-2">
@@ -915,7 +1065,6 @@ export default function App() {
                         </h3>
                       </div>
 
-                      {/* Tombol Edit & Hapus per Misi */}
                       <div className="mission-icon-actions">
                         <button type="button" className="icon-action-btn" title="Edit semua detail misi" onClick={() => openEditMission(m)}>
                           <Icon name="edit" size={15} />
@@ -926,7 +1075,6 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* Pemilih 3 Mode langsung di dalam kartu misi */}
                     <div className="mission-mode-group">
                       <button type="button" className={`mission-mode-btn ${mode === "peak" ? "active-peak" : ""}`} onClick={() => setMissionMode(m.id, "peak")}>
                         <Icon name="zap" size={13} /> Peak
@@ -985,9 +1133,14 @@ export default function App() {
       {tab === "riwayat" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div>
-              <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Asal-Usul {totalSuara} Suara Identitas</h2>
-              <p className="muted">Ringkasan sumber suara yang tercatat dari sesi web (mode Peak / Medium / Less) maupun akumulasi per misi.</p>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+              <div>
+                <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Asal-Usul {totalSuara} Suara Identitas</h2>
+                <p className="muted">Riwayat tersinkron langsung ke Supabase (Desktop &amp; HP).</p>
+              </div>
+              <button className="btn btn-dark" onClick={loadFromSupabase} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <Icon name="restore" size={15} /> Refresh Riwayat
+              </button>
             </div>
 
             <div className="grid-3">
@@ -1044,7 +1197,7 @@ export default function App() {
             <h3 style={{ fontSize: "1rem", fontWeight: 700 }}>Riwayat Penyelesaian Misi</h3>
             {historyList.length === 0 ? (
               <div className="sub-box muted" style={{ fontSize: "0.85rem" }}>
-                Belum ada riwayat detail yang tercatat di sesi web ini. Klik <strong>Selesai (+1 Suara)</strong> pada misi mana saja untuk langsung merekam mode (Peak/Medium/Less) dan tanggalnya di sini.
+                Belum ada riwayat di Supabase. Klik <strong>Selesai (+1 Suara)</strong> pada misi mana saja untuk langsung menyimpannya di sini.
               </div>
             ) : (
               historyList.map((item) => {
@@ -1370,61 +1523,17 @@ export default function App() {
 
       {/* FOOTER */}
       <footer className="footer">
-        <span>KUSTODIAN — Sistem To-Do Anti-Gagal (Data tersimpan otomatis)</span>
+        <span>KUSTODIAN — Sistem To-Do Anti-Gagal (Terhubung ke Supabase)</span>
       </footer>
 
       {/* NAVIGASI UTAMA */}
-      {moreMenuOpen && (
-        <>
-          <div className="mobile-more-backdrop" onClick={() => setMoreMenuOpen(false)} />
-          <div className="mobile-more-popover">
-            {NAV_ITEMS.filter((item) => ["estafet", "debugger", "sampah"].includes(item.id)).map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`mobile-more-item ${tab === item.id ? "active" : ""}`}
-                onClick={() => {
-                  setTab(item.id);
-                  setMoreMenuOpen(false);
-                }}
-              >
-                <Icon name={item.icon} size={18} strokeWidth={tab === item.id ? 2.2 : 1.75} />
-                <span>{item.label}</span>
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-
       <nav className="mobile-nav">
-        {NAV_ITEMS.map((item) => {
-          const isPrimary = ["home", "misi", "riwayat", "identitas"].includes(item.id);
-          return (
-            <button
-              key={item.id}
-              className={`mobile-nav-btn ${tab === item.id ? "active" : ""} ${isPrimary ? "" : "desktop-nav-only"}`}
-              onClick={() => {
-                setTab(item.id);
-                setMoreMenuOpen(false);
-              }}
-            >
-              <Icon name={item.icon} size={18} strokeWidth={tab === item.id ? 2.2 : 1.75} />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          className={`mobile-nav-btn mobile-nav-only ${["estafet", "debugger", "sampah"].includes(tab) || moreMenuOpen ? "active" : ""}`}
-          onClick={() => setMoreMenuOpen((prev) => !prev)}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="1.5" />
-            <circle cx="19" cy="12" r="1.5" />
-            <circle cx="5" cy="12" r="1.5" />
-          </svg>
-          <span>Lainnya</span>
-        </button>
+        {NAV_ITEMS.map((item) => (
+          <button key={item.id} className={`mobile-nav-btn ${tab === item.id ? "active" : ""}`} onClick={() => setTab(item.id)}>
+            <Icon name={item.icon} size={18} strokeWidth={tab === item.id ? 2.2 : 1.75} />
+            <span>{item.label}</span>
+          </button>
+        ))}
       </nav>
 
       {/* MODAL TIMER */}
@@ -1502,13 +1611,22 @@ export default function App() {
               </button>
               <button
                 className="btn btn-indigo"
-                onClick={() => {
+                onClick={async () => {
+                  const nextFun = funInput.trim();
+                  const targetId = funModal.id;
                   setState((p) => ({
                     ...p,
-                    missions: p.missions.map((m) => (m.id === funModal.id ? { ...m, fun: funInput.trim(), isEdited: true } : m)),
+                    missions: p.missions.map((m) => (m.id === targetId ? { ...m, fun: nextFun } : m)),
                   }));
                   setFunModal(null);
-                  notify("Alternatif seru disimpan!");
+
+                  const { error } = await supabase.from("missions").update({ fun_pivot: nextFun }).eq("id", targetId);
+                  if (error) {
+                    console.error("Gagal simpan fun pivot di Supabase:", error);
+                    notify("Gagal simpan ke Supabase.");
+                    return;
+                  }
+                  notify("Alternatif seru disimpan ke Supabase!");
                 }}
               >
                 Simpan
@@ -1591,7 +1709,7 @@ export default function App() {
             <p className="muted" style={{ fontSize: "0.84rem" }}>
               {deleteConfirm.permanent ? (
                 <>
-                  Misi <strong>"{deleteConfirm.mission.title}"</strong> akan dihapus selamanya dan tidak bisa dipulihkan kembali.
+                  Misi <strong>"{deleteConfirm.mission.title}"</strong> akan dihapus selamanya dari Supabase dan tidak bisa dipulihkan kembali.
                 </>
               ) : (
                 <>
