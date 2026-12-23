@@ -53,6 +53,19 @@ export const DEFAULT_STATE = {
       suara: 1,
       doneToday: false,
     },
+    {
+      id: "m_slowly_20261223",
+      title: "Membalas Surat di Slowly",
+      identity: "Pembelajar",
+      category: "Pikiran",
+      full: "Tulis & kirim 1 balasan surat yang tulus dan mendalam di Slowly (15-20 menit)",
+      standard: "Tulis 1-2 paragraf balasan santai untuk 1 teman pena di Slowly (10 menit)",
+      micro: "Buka Slowly, baca 1 surat masuk, dan tulis 2 kalimat pembuka draf balasan (2 menit)",
+      fun: "Pilih prangko lucu/unik dan ceritakan 1 hal menarik yang terjadi hari ini",
+      suara: 0,
+      status: "Belum",
+      doneToday: false,
+    },
   ],
   triggers: [
     {
