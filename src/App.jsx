@@ -164,7 +164,7 @@ function mapArticleFromDb(row) {
   };
 }
 
-// CSS tema gelap yang otomatis disuntikkan ke setiap artikel HTML yang diupload
+// CSS tema gelap + scrollbar minimalis yang otomatis disuntikkan ke setiap artikel HTML yang diupload
 const DARK_THEME_OVERRIDE = `
 <style id="kustodian-dark-override">
   :root {
@@ -239,6 +239,34 @@ const DARK_THEME_OVERRIDE = `
   }
   .anno-text {
     fill: #e2e8f0 !important;
+  }
+
+  /* Scrollbar minimalis di dalam iframe artikel */
+  * {
+    scrollbar-width: thin !important;
+    scrollbar-color: rgba(148, 163, 184, 0.25) transparent !important;
+  }
+  *::-webkit-scrollbar {
+    width: 6px !important;
+    height: 6px !important;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent !important;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.25) !important;
+    border-radius: 999px !important;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgba(52, 211, 153, 0.55) !important;
+  }
+  *::-webkit-scrollbar-button {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+  *::-webkit-scrollbar-corner {
+    background: transparent !important;
   }
 </style>
 `;
@@ -872,7 +900,11 @@ export default function App() {
     return () => clearInterval(t);
   }, [timerRun, timerModal]);
 
-  const totalSuara = state.missions.reduce((sum, m) => sum + (m.suara || 0), 0);
+  const historyList = state.history || [];
+  const trashList = state.trash || [];
+
+  // Total suara global dihitung langsung dari riwayat aksi (history_logs) agar tetap sinkron
+  const totalSuara = historyList.reduce((sum, item) => sum + (item.suara || 1), 0);
   const stage = totalSuara >= 20 ? "Oak (Pohon Ek Kokoh)" : totalSuara >= 10 ? "Sapling (Tunas Ek)" : "Acorn (Biji Ek)";
   const pct = totalSuara >= 20 ? 100 : totalSuara >= 10 ? Math.min(100, ((totalSuara - 10) / 10) * 100) : Math.min(100, (totalSuara / 10) * 100);
 
@@ -1177,16 +1209,18 @@ export default function App() {
   // Helper untuk mencocokkan misi dari daftar aktif maupun tempat sampah
   const findMissionByLog = (log) => state.missions.find((m) => m.id === log.missionId || m.title === log.title) || (state.trash || []).find((m) => m.id === log.missionId || m.title === log.title) || null;
 
-  // Tampilkan SEMUA identitas (tanpa batas 3)
+  // Kumpulkan semua identitas dari misi aktif + seluruh riwayat aksi (history_logs)
   const identityMap = {};
   state.missions.forEach((m) => {
     const key = m.identity || "Konsisten";
-    identityMap[key] = (identityMap[key] || 0) + (m.suara || 0);
+    if (!(key in identityMap)) identityMap[key] = 0;
+  });
+  historyList.forEach((item) => {
+    const key = item.identity || "Konsisten";
+    identityMap[key] = (identityMap[key] || 0) + (item.suara || 1);
   });
   const allIdentities = Object.entries(identityMap).sort((a, b) => b[1] - a[1]);
 
-  const historyList = state.history || [];
-  const trashList = state.trash || [];
   const modeStats = historyList.reduce(
     (acc, item) => {
       acc[item.mode] = (acc[item.mode] || 0) + (item.suara || 1);
@@ -1258,13 +1292,14 @@ export default function App() {
       const idName = suaraDrawer.key;
       const identityMissions = state.missions.filter((m) => (m.identity || "Konsisten") === idName).sort((a, b) => (b.suara || 0) - (a.suara || 0));
       const logs = historyList.filter((item) => (item.identity || "Konsisten") === idName);
-      const totalIdSuara = identityMissions.reduce((sum, m) => sum + (m.suara || 0), 0);
+      // Ambil total suara dari seluruh riwayat aksi (history_logs) agar tetap sinkron
+      const totalIdSuara = logs.reduce((sum, item) => sum + (item.suara || 1), 0);
       return {
         badge: "pill-indigo",
         eyebrow: `Identitas • Lv. ${Math.floor(totalIdSuara / 5) + 1}`,
         title: idName,
         totalSuara: totalIdSuara,
-        countLabel: `${identityMissions.length} misi • ${logs.length} riwayat`,
+        countLabel: `${identityMissions.length} misi aktif • ${logs.length} riwayat`,
         color: "#a5b4fc",
         logs,
         mission: null,
@@ -2331,7 +2366,7 @@ export default function App() {
                   <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Misi Penyumbang Suara ({suaraDrawerContent.identityMissions.length})</div>
                   {suaraDrawerContent.identityMissions.length === 0 ? (
                     <div className="sub-box muted" style={{ fontSize: "0.82rem" }}>
-                      Belum ada misi untuk identitas ini.
+                      Belum ada misi aktif untuk identitas ini.
                     </div>
                   ) : (
                     suaraDrawerContent.identityMissions.map((m) => (
