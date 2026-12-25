@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./api/supabaseClient";
 import MissionDetailModal from "./components/MissionDetailModal";
 import { DEFAULT_STATE } from "./data/seedData";
@@ -19,6 +19,42 @@ const REPEAT_OPTIONS = {
 };
 
 const CATEGORIES = ["Kesehatan", "Karya", "Pikiran", "Finansial", "Sosial", "Lainnya"];
+
+const MONTH_NAMES = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+const DAY_HEADERS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+
+const ACCENT_PALETTES = {
+  emerald: {
+    main: "#34d399",
+    light: "#6ee7b7",
+    bg1: "rgba(16,185,129,0.28)",
+    bg2: "rgba(16,185,129,0.58)",
+    bg3: "rgba(52,211,153,0.88)",
+    border: "rgba(52,211,153,0.55)",
+    glow: "0 0 12px rgba(52,211,153,0.45)",
+    textOnHigh: "#062119",
+  },
+  indigo: {
+    main: "#818cf8",
+    light: "#a5b4fc",
+    bg1: "rgba(99,102,241,0.28)",
+    bg2: "rgba(99,102,241,0.58)",
+    bg3: "rgba(129,140,248,0.88)",
+    border: "rgba(129,140,248,0.55)",
+    glow: "0 0 12px rgba(129,140,248,0.45)",
+    textOnHigh: "#0f172a",
+  },
+  amber: {
+    main: "#fbbf24",
+    light: "#fcd34d",
+    bg1: "rgba(245,158,11,0.28)",
+    bg2: "rgba(245,158,11,0.58)",
+    bg3: "rgba(251,191,36,0.88)",
+    border: "rgba(251,191,36,0.55)",
+    glow: "0 0 12px rgba(251,191,36,0.45)",
+    textOnHigh: "#1e1b0a",
+  },
+};
 
 // Style khusus agar kata & angka "SUARA" selalu menjadi fokus utama
 const SUARA_HERO_NUM_STYLE = {
@@ -56,8 +92,76 @@ const INTERACTIVE_CARD_STYLE = {
 };
 
 // Format YYYY-MM-DD sesuai zona waktu lokal perangkat (WIB)
-function getLocalDateStr() {
-  return new Date().toLocaleDateString("en-CA");
+function getLocalDateStr(dateObj = new Date()) {
+  return dateObj.toLocaleDateString("en-CA");
+}
+
+function addDays(dateStr, delta) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  dt.setDate(dt.getDate() + delta);
+  return getLocalDateStr(dt);
+}
+
+function formatDateId(dateStr) {
+  if (!dateStr) return "-";
+  const [y, m, d] = dateStr.split("-").map(Number);
+  if (!y || !m || !d) return dateStr;
+  return `${d} ${MONTH_NAMES[m - 1]} ${y}`;
+}
+
+// Hitung statistik konsistensi & peta tanggal dari daftar history_logs
+function computeHabitStats(logs = []) {
+  const dateCounts = {};
+  logs.forEach((item) => {
+    if (!item?.date) return;
+    dateCounts[item.date] = (dateCounts[item.date] || 0) + (item.suara || 1);
+  });
+
+  const sortedDates = Object.keys(dateCounts).sort();
+  const activeDays = sortedDates.length;
+  const todayStr = getLocalDateStr();
+  const yesterdayStr = addDays(todayStr, -1);
+
+  // Streak saat ini (dihitung dari hari ini, atau kemarin jika hari ini belum selesai)
+  let currentStreak = 0;
+  if (dateCounts[todayStr] || dateCounts[yesterdayStr]) {
+    let cursor = dateCounts[todayStr] ? todayStr : yesterdayStr;
+    while (dateCounts[cursor]) {
+      currentStreak += 1;
+      cursor = addDays(cursor, -1);
+    }
+  }
+
+  // Streak terpanjang
+  let longestStreak = 0;
+  let running = 0;
+  let prev = null;
+  sortedDates.forEach((d) => {
+    if (prev && addDays(prev, 1) === d) {
+      running += 1;
+    } else {
+      running = 1;
+    }
+    if (running > longestStreak) longestStreak = running;
+    prev = d;
+  });
+
+  // Konsistensi 30 hari terakhir
+  let activeLast30 = 0;
+  for (let i = 0; i < 30; i += 1) {
+    if (dateCounts[addDays(todayStr, -i)]) activeLast30 += 1;
+  }
+  const rate30 = Math.round((activeLast30 / 30) * 100);
+
+  return {
+    dateCounts,
+    activeDays,
+    currentStreak,
+    longestStreak,
+    activeLast30,
+    rate30,
+  };
 }
 
 // Cek apakah sebuah misi aktif untuk tanggal hari ini
@@ -97,7 +201,7 @@ function normalizeImportedMission(raw, index, defaultEnergy) {
     standard,
     micro,
     fun: String(raw?.fun || raw?.fun_pivot || raw?.funPivot || "").trim(),
-    suara: Number.isFinite(Number(raw?.suara)) ? Math.max(0, Math.floor(Number(raw?.suara))) : 0,
+    suara: 0, // Paksa mulai dari 0 agar selalu sinkron dengan history_logs
     selectedMode,
     doneToday: false,
     status: "Belum",
@@ -374,6 +478,12 @@ function Icon({ name, size = 18, strokeWidth = 1.9, className = "" }) {
           <path d="M16 2v4M8 2v4M3 10h18" />
         </svg>
       );
+    case "chevron-left":
+      return (
+        <svg {...props}>
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+      );
     case "chevron-right":
       return (
         <svg {...props}>
@@ -536,6 +646,223 @@ function OakSvg({ total }) {
   );
 }
 
+/* ---------- MINI STRIP 7 HARI TERAKHIR (UNTUK KARTU MISI & IDENTITAS) ---------- */
+function MiniHabitStrip({ logs, accent = "emerald" }) {
+  const palette = ACCENT_PALETTES[accent] || ACCENT_PALETTES.emerald;
+  const stats = useMemo(() => computeHabitStats(logs), [logs]);
+  const todayStr = getLocalDateStr();
+  const last7 = Array.from({ length: 7 }, (_, idx) => {
+    const dStr = addDays(todayStr, idx - 6);
+    return {
+      date: dStr,
+      count: stats.dateCounts[dStr] || 0,
+      isToday: dStr === todayStr,
+    };
+  });
+
+  return (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, width: "100%" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+        {last7.map((d) => {
+          const active = d.count > 0;
+          return (
+            <span
+              key={d.date}
+              title={`${formatDateId(d.date)}: ${d.count} suara`}
+              style={{
+                width: 11,
+                height: 11,
+                borderRadius: 3,
+                background: d.count >= 3 ? palette.bg3 : d.count === 2 ? palette.bg2 : active ? palette.bg1 : "rgba(148,163,184,0.12)",
+                border: active ? `1px solid ${palette.border}` : d.isToday ? "1px dashed rgba(248,250,252,0.45)" : "1px solid rgba(148,163,184,0.16)",
+                boxShadow: active ? `0 0 6px ${palette.bg2}` : "none",
+                display: "inline-block",
+              }}
+            />
+          );
+        })}
+      </div>
+      <span style={{ fontSize: "0.68rem", color: stats.currentStreak > 0 ? palette.light : "var(--muted)", fontWeight: 600 }}>{stats.currentStreak > 0 ? `Streak ${stats.currentStreak} hari` : "7 hari terakhir"}</span>
+    </div>
+  );
+}
+
+/* ---------- PELACAK HABIT KALENDER BULANAN (DI DALAM MODAL) ---------- */
+function HabitTrackerGrid({ logs, accent = "emerald" }) {
+  const palette = ACCENT_PALETTES[accent] || ACCENT_PALETTES.emerald;
+  const stats = useMemo(() => computeHabitStats(logs), [logs]);
+  const todayStr = getLocalDateStr();
+  const now = new Date();
+
+  const [viewYear, setViewYear] = useState(now.getFullYear());
+  const [viewMonth, setViewMonth] = useState(now.getMonth()); // 0..11
+  const [selectedDate, setSelectedDate] = useState(todayStr);
+
+  const firstDayJs = new Date(viewYear, viewMonth, 1).getDay(); // 0=Min, 1=Sen, ...
+  const mondayOffset = (firstDayJs + 6) % 7;
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+  const cells = [];
+  for (let i = 0; i < mondayOffset; i += 1) cells.push(null);
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const mm = String(viewMonth + 1).padStart(2, "0");
+    const dd = String(day).padStart(2, "0");
+    const dateStr = `${viewYear}-${mm}-${dd}`;
+    cells.push({ day, dateStr, count: stats.dateCounts[dateStr] || 0 });
+  }
+
+  const goPrevMonth = () => {
+    if (viewMonth === 0) {
+      setViewMonth(11);
+      setViewYear((y) => y - 1);
+    } else {
+      setViewMonth((m) => m - 1);
+    }
+  };
+
+  const goNextMonth = () => {
+    if (viewMonth === 11) {
+      setViewMonth(0);
+      setViewYear((y) => y + 1);
+    } else {
+      setViewMonth((m) => m + 1);
+    }
+  };
+
+  const selectedCount = stats.dateCounts[selectedDate] || 0;
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 12,
+        padding: "14px",
+        borderRadius: 14,
+        background: "rgba(2,6,23,0.45)",
+        border: `1px solid ${palette.border}`,
+      }}
+    >
+      {/* Header Pelacak */}
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <span style={{ color: palette.light, display: "inline-flex" }}>
+            <Icon name="calendar" size={15} />
+          </span>
+          <span style={{ fontSize: "0.74rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em", color: "#f8fafc" }}>Pelacak Konsistensi</span>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <button type="button" className="icon-action-btn" onClick={goPrevMonth} title="Bulan sebelumnya" style={{ width: 28, height: 28 }}>
+            <Icon name="chevron-left" size={14} />
+          </button>
+          <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#e2e8f0", minWidth: 112, textAlign: "center" }}>
+            {MONTH_NAMES[viewMonth]} {viewYear}
+          </span>
+          <button type="button" className="icon-action-btn" onClick={goNextMonth} title="Bulan berikutnya" style={{ width: 28, height: 28 }}>
+            <Icon name="chevron-right" size={14} />
+          </button>
+        </div>
+      </div>
+
+      {/* 4 Kartu Statistik Konsistensi */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(95px, 1fr))", gap: 8 }}>
+        <div style={{ padding: "8px 10px", borderRadius: 10, background: "rgba(15,23,42,0.8)", border: "1px solid rgba(148,163,184,0.16)" }}>
+          <div style={{ fontSize: "0.62rem", color: "var(--muted)", textTransform: "uppercase", fontWeight: 700 }}>Streak Kini</div>
+          <div style={{ fontSize: "1.15rem", fontWeight: 900, color: palette.light, marginTop: 2 }}>
+            {stats.currentStreak} <span style={{ fontSize: "0.68rem", fontWeight: 600, color: "#cbd5e1" }}>hari</span>
+          </div>
+        </div>
+        <div style={{ padding: "8px 10px", borderRadius: 10, background: "rgba(15,23,42,0.8)", border: "1px solid rgba(148,163,184,0.16)" }}>
+          <div style={{ fontSize: "0.62rem", color: "var(--muted)", textTransform: "uppercase", fontWeight: 700 }}>Terpanjang</div>
+          <div style={{ fontSize: "1.15rem", fontWeight: 900, color: "#f8fafc", marginTop: 2 }}>
+            {stats.longestStreak} <span style={{ fontSize: "0.68rem", fontWeight: 600, color: "#cbd5e1" }}>hari</span>
+          </div>
+        </div>
+        <div style={{ padding: "8px 10px", borderRadius: 10, background: "rgba(15,23,42,0.8)", border: "1px solid rgba(148,163,184,0.16)" }}>
+          <div style={{ fontSize: "0.62rem", color: "var(--muted)", textTransform: "uppercase", fontWeight: 700 }}>Hari Aktif</div>
+          <div style={{ fontSize: "1.15rem", fontWeight: 900, color: "#f8fafc", marginTop: 2 }}>
+            {stats.activeDays} <span style={{ fontSize: "0.68rem", fontWeight: 600, color: "#cbd5e1" }}>total</span>
+          </div>
+        </div>
+        <div style={{ padding: "8px 10px", borderRadius: 10, background: "rgba(15,23,42,0.8)", border: "1px solid rgba(148,163,184,0.16)" }}>
+          <div style={{ fontSize: "0.62rem", color: "var(--muted)", textTransform: "uppercase", fontWeight: 700 }}>30 Hari</div>
+          <div style={{ fontSize: "1.15rem", fontWeight: 900, color: palette.light, marginTop: 2 }}>{stats.rate30}%</div>
+        </div>
+      </div>
+
+      {/* Header Hari */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 5, textAlign: "center" }}>
+        {DAY_HEADERS.map((h) => (
+          <div key={h} style={{ fontSize: "0.65rem", fontWeight: 700, color: "var(--muted)", paddingBottom: 2 }}>
+            {h}
+          </div>
+        ))}
+
+        {cells.map((cell, idx) => {
+          if (!cell) return <div key={`empty_${idx}`} />;
+          const active = cell.count > 0;
+          const isToday = cell.dateStr === todayStr;
+          const isSelected = cell.dateStr === selectedDate;
+          const bg = cell.count >= 3 ? palette.bg3 : cell.count === 2 ? palette.bg2 : active ? palette.bg1 : "rgba(30,41,59,0.55)";
+          const textColor = cell.count >= 3 ? palette.textOnHigh : active ? "#f8fafc" : "#64748b";
+
+          return (
+            <button
+              key={cell.dateStr}
+              type="button"
+              onClick={() => setSelectedDate(cell.dateStr)}
+              title={`${formatDateId(cell.dateStr)}: ${cell.count} suara`}
+              style={{
+                aspectRatio: "1 / 1",
+                minHeight: 32,
+                borderRadius: 8,
+                border: isSelected ? "2px solid #f8fafc" : active ? `1px solid ${palette.border}` : isToday ? `1px dashed ${palette.light}` : "1px solid rgba(148,163,184,0.12)",
+                background: bg,
+                boxShadow: active ? palette.glow : "none",
+                color: textColor,
+                fontSize: "0.75rem",
+                fontWeight: active || isToday ? 800 : 500,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+                padding: 0,
+                transition: "transform 0.12s ease, box-shadow 0.2s ease",
+              }}
+            >
+              <span>{cell.day}</span>
+              {cell.count > 1 && <span style={{ fontSize: "0.52rem", lineHeight: 1, opacity: 0.9 }}>{cell.count}x</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Info Tanggal Terpilih */}
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 8,
+          fontSize: "0.75rem",
+          paddingTop: 6,
+          borderTop: "1px solid rgba(148,163,184,0.14)",
+        }}
+      >
+        <span style={{ color: "#e2e8f0" }}>
+          <strong>{formatDateId(selectedDate)}</strong>: {selectedCount > 0 ? <span style={{ color: palette.light, fontWeight: 700 }}>{selectedCount} suara terselesaikan</span> : <span className="muted">Belum ada catatan selesai</span>}
+        </span>
+        <span className="muted" style={{ fontSize: "0.68rem" }}>
+          {stats.activeLast30}/30 hari aktif bulan ini
+        </span>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- KOMPONEN DETAIL MISI RINGKAS DI DALAM MODAL ---------- */
 function MissionSpecGrid({ mission }) {
   if (!mission) return null;
@@ -626,7 +953,7 @@ export default function App() {
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [detailModal, setDetailModal] = useState(null);
 
-  // Modal Drill-Down Detail Suara (Mode Peak/Medium/Less, Rincian Misi, Identitas)
+  // Modal Drill-Down Detail Suara + Pelacak Habit (Mode Peak/Medium/Less, Rincian Misi, Identitas)
   const [suaraDrawer, setSuaraDrawer] = useState(null); // { type: 'mode'|'mission'|'identity', key, prev? }
 
   const [addOpen, setAddOpen] = useState(false);
@@ -723,7 +1050,7 @@ export default function App() {
           standard_mode: m.standard,
           micro_mode: m.micro,
           fun_pivot: m.fun,
-          suara: m.suara,
+          suara: 0,
           selected_mode: m.selectedMode,
           done_today: false,
           is_deleted: false,
@@ -818,7 +1145,7 @@ export default function App() {
     try {
       const [missionsRes, historyRes, articlesRes] = await Promise.all([
         supabase.from("missions").select("*").order("created_at", { ascending: true }),
-        supabase.from("history_logs").select("*").order("created_at", { ascending: false }).limit(200),
+        supabase.from("history_logs").select("*").order("created_at", { ascending: false }).limit(1000),
         supabase.from("articles").select("*").order("created_at", { ascending: false }),
       ]);
 
@@ -827,16 +1154,42 @@ export default function App() {
       if (articlesRes.error) throw articlesRes.error;
 
       const allMissions = (missionsRes.data || []).map(mapMissionFromDb);
-      const activeMissions = allMissions.filter((m) => !m.isDeleted);
       const trashMissions = allMissions.filter((m) => m.isDeleted);
       const mappedHistory = (historyRes.data || []).map(mapHistoryFromDb);
       const mappedArticles = (articlesRes.data || []).map(mapArticleFromDb);
+
+      // Sinkronisasi reset harian berbasis history_logs (anti nyangkut lintas hari/perangkat)
+      const currentToday = getLocalDateStr();
+      const doneTodayIds = new Set(mappedHistory.filter((h) => h.date === currentToday).map((h) => h.missionId));
+
+      const idsToReset = [];
+      const activeMissions = allMissions
+        .filter((m) => !m.isDeleted)
+        .map((m) => {
+          const isDaily = (m.repeatType || "daily") === "daily";
+          if (isDaily && m.doneToday && !doneTodayIds.has(m.id)) {
+            idsToReset.push(m.id);
+            return { ...m, doneToday: false, status: "Belum" };
+          }
+          return m;
+        });
+
+      if (idsToReset.length > 0) {
+        supabase
+          .from("missions")
+          .update({ done_today: false })
+          .in("id", idsToReset)
+          .then(({ error }) => {
+            if (error) console.error("Gagal auto-reset misi harian di Supabase:", error);
+          });
+      }
 
       setState((prev) => ({
         ...prev,
         missions: activeMissions,
         trash: trashMissions,
         history: mappedHistory,
+        lastResetDate: currentToday,
       }));
       setArticles(mappedArticles);
       setSyncStatus("synced");
@@ -903,7 +1256,12 @@ export default function App() {
   const historyList = state.history || [];
   const trashList = state.trash || [];
 
-  // Total suara global dihitung langsung dari riwayat aksi (history_logs) agar tetap sinkron
+  // SATU-SATUNYA SUMBER KEBENARAN: semua riwayat & angka suara dihitung langsung dari history_logs
+  const getMissionLogs = (mission) => historyList.filter((item) => item.missionId === mission.id || item.title === mission.title);
+
+  const getMissionSuara = (mission) => getMissionLogs(mission).reduce((sum, item) => sum + (item.suara || 1), 0);
+
+  // Total suara global dihitung langsung dari history_logs
   const totalSuara = historyList.reduce((sum, item) => sum + (item.suara || 1), 0);
   const stage = totalSuara >= 20 ? "Oak (Pohon Ek Kokoh)" : totalSuara >= 10 ? "Sapling (Tunas Ek)" : "Acorn (Biji Ek)";
   const pct = totalSuara >= 20 ? 100 : totalSuara >= 10 ? Math.min(100, ((totalSuara - 10) / 10) * 100) : Math.min(100, (totalSuara / 10) * 100);
@@ -941,10 +1299,11 @@ export default function App() {
     const targetDone = currentMode === "peak" ? target.full : currentMode === "low" ? target.micro : target.standard || target.full;
 
     const now = new Date();
-    const dateStr = getLocalDateStr();
+    const dateStr = getLocalDateStr(now);
     const timeStr = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
 
-    const nextSuara = (target.suara || 0) + 1;
+    // Hitung suara baru dari history_logs agar kolom missions.suara tetap sejajar
+    const nextSuara = getMissionSuara(target) + 1;
     const nextStatus = currentMode === "low" ? "Versi Mikro" : "Selesai";
 
     const logEntry = {
@@ -1229,10 +1588,12 @@ export default function App() {
     { peak: 0, normal: 0, low: 0 },
   );
 
+  // Rincian suara per misi dihitung langsung dari history_logs
   const missionBreakdownMap = {};
   state.missions.forEach((m) => {
-    if ((m.suara || 0) > 0) {
-      missionBreakdownMap[m.title] = { id: m.id, identity: m.identity, category: m.category, suara: m.suara };
+    const realSuara = getMissionSuara(m);
+    if (realSuara > 0) {
+      missionBreakdownMap[m.title] = { id: m.id, identity: m.identity, category: m.category, suara: realSuara };
     }
   });
   const missionBreakdown = Object.entries(missionBreakdownMap).sort((a, b) => b[1].suara - a[1].suara);
@@ -1242,7 +1603,7 @@ export default function App() {
   const missionsDone = state.missions.filter((m) => m.doneToday);
   const displayedMissions = missionFilter === "today" ? missionsToday : missionFilter === "done" ? missionsDone : state.missions;
 
-  // Data dinamis untuk modal detail suara (Mode / Misi / Identitas)
+  // Data dinamis untuk modal detail suara + pelacak habit (Mode / Misi / Identitas)
   const openSuaraDrawer = (type, key, pushHistory = false) => {
     setSuaraDrawer((prev) => ({
       type,
@@ -1261,6 +1622,7 @@ export default function App() {
       const totalModeSuara = logs.reduce((sum, item) => sum + (item.suara || 1), 0);
       return {
         badge: modeInfo.badge,
+        accent: modeKey === "peak" ? "emerald" : modeKey === "low" ? "amber" : "indigo",
         eyebrow: `Mode ${modeInfo.label}`,
         title: `Detail ${modeInfo.desc}`,
         totalSuara: totalModeSuara,
@@ -1277,9 +1639,10 @@ export default function App() {
       const logs = historyList.filter((item) => (mission && item.missionId === mission.id) || item.title === (mission?.title || suaraDrawer.key));
       return {
         badge: "pill-emerald",
-        eyebrow: "Asal-Usul Suara Misi",
+        accent: "emerald",
+        eyebrow: "Asal-Usul Suara & Habit Misi",
         title: mission?.title || suaraDrawer.key,
-        totalSuara: mission ? mission.suara || 0 : logs.reduce((s, i) => s + (i.suara || 1), 0),
+        totalSuara: logs.reduce((s, i) => s + (i.suara || 1), 0),
         countLabel: `${logs.length} riwayat terekam`,
         color: "#6ee7b7",
         logs,
@@ -1290,12 +1653,12 @@ export default function App() {
 
     if (suaraDrawer.type === "identity") {
       const idName = suaraDrawer.key;
-      const identityMissions = state.missions.filter((m) => (m.identity || "Konsisten") === idName).sort((a, b) => (b.suara || 0) - (a.suara || 0));
+      const identityMissions = state.missions.filter((m) => (m.identity || "Konsisten") === idName).sort((a, b) => getMissionSuara(b) - getMissionSuara(a));
       const logs = historyList.filter((item) => (item.identity || "Konsisten") === idName);
-      // Ambil total suara dari seluruh riwayat aksi (history_logs) agar tetap sinkron
       const totalIdSuara = logs.reduce((sum, item) => sum + (item.suara || 1), 0);
       return {
         badge: "pill-indigo",
+        accent: "indigo",
         eyebrow: `Identitas • Lv. ${Math.floor(totalIdSuara / 5) + 1}`,
         title: idName,
         totalSuara: totalIdSuara,
@@ -1575,6 +1938,8 @@ export default function App() {
                 const rType = m.repeatType || "daily";
                 const rInfo = REPEAT_OPTIONS[rType] || REPEAT_OPTIONS.daily;
                 const isOnceAndDone = rType === "once_today" && m.doneToday;
+                const missionLogs = getMissionLogs(m);
+                const missionSuara = missionLogs.reduce((sum, item) => sum + (item.suara || 1), 0);
 
                 return (
                   <div key={m.id} className={`glass-card mission-card ${m.doneToday ? "done" : ""}`}>
@@ -1597,9 +1962,9 @@ export default function App() {
                         </div>
 
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
-                          {/* BADGE SUARA BISA DIKLIK UNTUK DETAIL */}
-                          <button type="button" onClick={() => openSuaraDrawer("mission", m.id)} title="Klik untuk melihat riwayat suara misi ini" style={{ ...SUARA_CARD_BADGE_STYLE, cursor: "pointer" }}>
-                            <span style={{ fontSize: "1.35rem", fontWeight: 900, lineHeight: 1, color: "#6ee7b7" }}>{m.suara || 0}</span>
+                          {/* BADGE SUARA BISA DIKLIK UNTUK DETAIL + PELACAK HABIT */}
+                          <button type="button" onClick={() => openSuaraDrawer("mission", m.id)} title="Klik untuk melihat pelacak habit & riwayat suara misi ini" style={{ ...SUARA_CARD_BADGE_STYLE, cursor: "pointer" }}>
+                            <span style={{ fontSize: "1.35rem", fontWeight: 900, lineHeight: 1, color: "#6ee7b7" }}>{missionSuara}</span>
                             <span style={{ fontSize: "0.66rem", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: "#d1fae5" }}>SUARA</span>
                           </button>
                           <div className="mission-icon-actions">
@@ -1612,6 +1977,23 @@ export default function App() {
                           </div>
                         </div>
                       </div>
+
+                      {/* Mini Pelacak 7 Hari Terakhir (Klik untuk buka kalender penuh) */}
+                      <button
+                        type="button"
+                        onClick={() => openSuaraDrawer("mission", m.id)}
+                        title="Klik untuk membuka kalender pelacak habit bulanan"
+                        style={{
+                          background: "rgba(15,23,42,0.5)",
+                          border: "1px solid rgba(148,163,184,0.14)",
+                          borderRadius: 9,
+                          padding: "6px 9px",
+                          cursor: "pointer",
+                          width: "100%",
+                        }}
+                      >
+                        <MiniHabitStrip logs={missionLogs} accent="emerald" />
+                      </button>
 
                       <div className="mission-mode-group">
                         <button type="button" className={`mission-mode-btn ${mode === "peak" ? "active-peak" : ""}`} onClick={() => setMissionMode(m.id, "peak")}>
@@ -1699,7 +2081,7 @@ export default function App() {
                   <span style={{ fontSize: "1.05rem", fontWeight: 800, letterSpacing: "0.08em", color: "#f8fafc" }}>SUARA IDENTITAS</span>
                 </div>
                 <p className="muted" style={{ fontSize: "0.78rem" }}>
-                  Klik kartu Mode atau Rincian Misi di bawah untuk melihat detail lengkapnya.
+                  Klik kartu Mode atau Rincian Misi di bawah untuk melihat kalender pelacak habit &amp; detail lengkapnya.
                 </p>
               </div>
               <button className="btn btn-dark" onClick={loadFromSupabase} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
@@ -1753,7 +2135,7 @@ export default function App() {
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                   <h3 style={{ fontSize: "0.9rem", fontWeight: 700 }}>Rincian Suara per Misi</h3>
                   <span className="muted" style={{ fontSize: "0.72rem" }}>
-                    Klik kartu untuk detail asal suara
+                    Klik kartu untuk kalender habit &amp; detail
                   </span>
                 </div>
                 <div className="grid-2">
@@ -2013,7 +2395,7 @@ export default function App() {
               <div>
                 <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Semua Kartu Identitas ({allIdentities.length})</h2>
                 <p className="muted">
-                  Klik kartu identitas untuk melihat daftar misi &amp; riwayat <strong style={{ color: "#6ee7b7" }}>SUARA</strong> penyumbangnya.
+                  Klik kartu identitas untuk melihat kalender pelacak habit &amp; riwayat <strong style={{ color: "#6ee7b7" }}>SUARA</strong> penyumbangnya.
                 </p>
               </div>
               <div style={SUARA_CARD_BADGE_STYLE}>
@@ -2032,6 +2414,8 @@ export default function App() {
                   const level = Math.floor(suara / 5) + 1;
                   const progress = ((suara % 5) / 5) * 100;
                   const missionCount = state.missions.filter((m) => (m.identity || "Konsisten") === name).length;
+                  const idLogs = historyList.filter((item) => (item.identity || "Konsisten") === name);
+
                   return (
                     <button
                       key={name}
@@ -2061,6 +2445,7 @@ export default function App() {
                           {missionCount} misi <Icon name="chevron-right" size={14} />
                         </span>
                       </div>
+                      <MiniHabitStrip logs={idLogs} accent="indigo" />
                       <div className="progress-track" style={{ width: "100%" }}>
                         <div className="progress-fill" style={{ width: `${Math.max(10, progress)}%` }} />
                       </div>
@@ -2160,7 +2545,7 @@ export default function App() {
                         )}
                       </div>
                       <div style={SUARA_CARD_BADGE_STYLE}>
-                        <span style={{ fontSize: "1.15rem", fontWeight: 900, color: "#6ee7b7" }}>{m.suara || 0}</span>
+                        <span style={{ fontSize: "1.15rem", fontWeight: 900, color: "#6ee7b7" }}>{getMissionSuara(m)}</span>
                         <span style={{ fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.08em", color: "#d1fae5" }}>SUARA</span>
                       </div>
                     </div>
@@ -2295,7 +2680,7 @@ export default function App() {
         </div>
       )}
 
-      {/* MODAL DRILL-DOWN DETAIL SUARA (MODE / MISI / IDENTITAS) */}
+      {/* MODAL DRILL-DOWN DETAIL SUARA + PELACAK HABIT (MODE / MISI / IDENTITAS) */}
       {suaraDrawer && suaraDrawerContent && (
         <div className="modal-backdrop" onClick={() => setSuaraDrawer(null)} style={{ zIndex: 9000, padding: 14 }}>
           <div
@@ -2352,6 +2737,9 @@ export default function App() {
 
             {/* Body Scrollable */}
             <div style={{ padding: "16px 18px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 16 }}>
+              {/* Kalender Pelacak Habit & Statistik Konsistensi */}
+              <HabitTrackerGrid logs={suaraDrawerContent.logs} accent={suaraDrawerContent.accent} />
+
               {/* Jika tipe = mission, tampilkan spesifikasi lengkap misinya */}
               {suaraDrawerContent.mission && (
                 <div>
@@ -2399,7 +2787,7 @@ export default function App() {
                         </div>
                         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                           <div style={SUARA_CARD_BADGE_STYLE}>
-                            <span style={{ fontSize: "1.1rem", fontWeight: 900, color: "#6ee7b7" }}>{m.suara || 0}</span>
+                            <span style={{ fontSize: "1.1rem", fontWeight: 900, color: "#6ee7b7" }}>{getMissionSuara(m)}</span>
                             <span style={{ fontSize: "0.58rem", fontWeight: 800, letterSpacing: "0.08em", color: "#d1fae5" }}>SUARA</span>
                           </div>
                           <span className="muted">
