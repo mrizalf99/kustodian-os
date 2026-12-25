@@ -6,10 +6,61 @@ import { DEFAULT_STATE } from "./data/seedData";
 const STORAGE_KEY = "kustodian_anti_gagal_react_v2";
 const ARTICLES_STORAGE_KEY = "kustodian_uploaded_articles_v1";
 
+// Helper konversi HEX ke RGBA untuk efek glass ringan di kartu misi
+function hexToRgba(hex, alpha = 0.2) {
+  if (!hex || typeof hex !== "string") return `rgba(148, 163, 184, ${alpha})`;
+  let clean = hex.replace("#", "").trim();
+  if (clean.length === 3) {
+    clean = clean
+      .split("")
+      .map((c) => c + c)
+      .join("");
+  }
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return `rgba(148, 163, 184, ${alpha})`;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+// Skema warna baru: Peak (Hijau), Medium (Oranye), Less (Merah) — lebih terang & menyala
 const MODE_LABELS = {
-  peak: { label: "Peak", badge: "pill-emerald", desc: "Versi Penuh", color: "#6ee7b7", border: "rgba(52,211,153,0.4)" },
-  normal: { label: "Medium", badge: "pill-indigo", desc: "Versi Standar", color: "#a5b4fc", border: "rgba(129,140,248,0.4)" },
-  low: { label: "Less", badge: "pill-amber", desc: "Versi Mikro", color: "#fcd34d", border: "rgba(251,191,36,0.4)" },
+  peak: {
+    label: "Peak",
+    badge: "pill-emerald",
+    desc: "Versi Penuh",
+    color: "#4ade80",
+    hex: "#22c55e",
+    glow: "0 0 12px rgba(34, 197, 94, 0.72)",
+    bg: "rgba(34, 197, 94, 0.2)",
+    border: "rgba(74, 222, 128, 0.65)",
+    textOnSolid: "#052e16",
+    rank: 3,
+  },
+  normal: {
+    label: "Medium",
+    badge: "pill-amber",
+    desc: "Versi Standar",
+    color: "#fb923c",
+    hex: "#f97316",
+    glow: "0 0 12px rgba(249, 115, 22, 0.72)",
+    bg: "rgba(249, 115, 22, 0.2)",
+    border: "rgba(251, 146, 60, 0.65)",
+    textOnSolid: "#431407",
+    rank: 2,
+  },
+  low: {
+    label: "Less",
+    badge: "pill-danger",
+    desc: "Versi Mikro",
+    color: "#f87171",
+    hex: "#ef4444",
+    glow: "0 0 12px rgba(239, 68, 68, 0.72)",
+    bg: "rgba(239, 68, 68, 0.2)",
+    border: "rgba(248, 113, 113, 0.65)",
+    textOnSolid: "#450a0a",
+    rank: 1,
+  },
 };
 
 const REPEAT_OPTIONS = {
@@ -25,44 +76,33 @@ const DAY_HEADERS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 
 const ACCENT_PALETTES = {
   emerald: {
-    main: "#34d399",
-    light: "#6ee7b7",
-    bg1: "rgba(16,185,129,0.28)",
-    bg2: "rgba(16,185,129,0.58)",
-    bg3: "rgba(52,211,153,0.88)",
-    border: "rgba(52,211,153,0.55)",
-    glow: "0 0 12px rgba(52,211,153,0.45)",
-    textOnHigh: "#062119",
+    main: "#22c55e",
+    light: "#4ade80",
+    border: "rgba(74, 222, 128, 0.55)",
   },
   indigo: {
     main: "#818cf8",
     light: "#a5b4fc",
-    bg1: "rgba(99,102,241,0.28)",
-    bg2: "rgba(99,102,241,0.58)",
-    bg3: "rgba(129,140,248,0.88)",
-    border: "rgba(129,140,248,0.55)",
-    glow: "0 0 12px rgba(129,140,248,0.45)",
-    textOnHigh: "#0f172a",
+    border: "rgba(129, 140, 248, 0.55)",
   },
   amber: {
-    main: "#fbbf24",
-    light: "#fcd34d",
-    bg1: "rgba(245,158,11,0.28)",
-    bg2: "rgba(245,158,11,0.58)",
-    bg3: "rgba(251,191,36,0.88)",
-    border: "rgba(251,191,36,0.55)",
-    glow: "0 0 12px rgba(251,191,36,0.45)",
-    textOnHigh: "#1e1b0a",
+    main: "#f97316",
+    light: "#fb923c",
+    border: "rgba(251, 146, 60, 0.55)",
+  },
+  red: {
+    main: "#ef4444",
+    light: "#f87171",
+    border: "rgba(248, 113, 113, 0.55)",
   },
 };
 
-// Style khusus agar kata & angka "SUARA" selalu menjadi fokus utama
 const SUARA_HERO_NUM_STYLE = {
   fontSize: "clamp(2rem, 6vw, 2.85rem)",
   fontWeight: 900,
   lineHeight: 1,
   letterSpacing: "-0.03em",
-  background: "linear-gradient(135deg, #6ee7b7 0%, #34d399 45%, #a5b4fc 100%)",
+  background: "linear-gradient(135deg, #4ade80 0%, #22c55e 45%, #a5b4fc 100%)",
   WebkitBackgroundClip: "text",
   WebkitTextFillColor: "transparent",
 };
@@ -72,7 +112,7 @@ const SUARA_HERO_LABEL_STYLE = {
   fontWeight: 800,
   letterSpacing: "0.14em",
   textTransform: "uppercase",
-  color: "#6ee7b7",
+  color: "#4ade80",
 };
 
 const SUARA_CARD_BADGE_STYLE = {
@@ -81,8 +121,8 @@ const SUARA_CARD_BADGE_STYLE = {
   gap: 5,
   padding: "5px 11px",
   borderRadius: 12,
-  background: "linear-gradient(135deg, rgba(16,185,129,0.2), rgba(99,102,241,0.14))",
-  border: "1px solid rgba(52,211,153,0.4)",
+  background: "linear-gradient(135deg, rgba(34,197,94,0.2), rgba(99,102,241,0.14))",
+  border: "1px solid rgba(74,222,128,0.45)",
   flexShrink: 0,
 };
 
@@ -90,6 +130,16 @@ const INTERACTIVE_CARD_STYLE = {
   cursor: "pointer",
   transition: "border-color 0.2s ease, transform 0.15s ease, background 0.2s ease",
 };
+
+// Style badge dinamis sesuai mode Peak (hijau) / Medium (oranye) / Less (merah)
+function getModeBadgeStyle(modeKey) {
+  const info = MODE_LABELS[modeKey] || MODE_LABELS.normal;
+  return {
+    background: info.bg,
+    color: info.color,
+    border: `1px solid ${info.border}`,
+  };
+}
 
 // Format YYYY-MM-DD sesuai zona waktu lokal perangkat (WIB)
 function getLocalDateStr(dateObj = new Date()) {
@@ -110,12 +160,19 @@ function formatDateId(dateStr) {
   return `${d} ${MONTH_NAMES[m - 1]} ${y}`;
 }
 
-// Hitung statistik konsistensi & peta tanggal dari daftar history_logs
+// Hitung statistik konsistensi, peta jumlah suara, & mode dominan per tanggal dari history_logs
 function computeHabitStats(logs = []) {
   const dateCounts = {};
+  const dateModes = {}; // menyimpan mode dominan per tanggal (Peak > Medium > Less)
+
   logs.forEach((item) => {
     if (!item?.date) return;
     dateCounts[item.date] = (dateCounts[item.date] || 0) + (item.suara || 1);
+    const mKey = MODE_LABELS[item.mode] ? item.mode : "normal";
+    const existing = dateModes[item.date];
+    if (!existing || MODE_LABELS[mKey].rank > MODE_LABELS[existing].rank) {
+      dateModes[item.date] = mKey;
+    }
   });
 
   const sortedDates = Object.keys(dateCounts).sort();
@@ -123,7 +180,6 @@ function computeHabitStats(logs = []) {
   const todayStr = getLocalDateStr();
   const yesterdayStr = addDays(todayStr, -1);
 
-  // Streak saat ini (dihitung dari hari ini, atau kemarin jika hari ini belum selesai)
   let currentStreak = 0;
   if (dateCounts[todayStr] || dateCounts[yesterdayStr]) {
     let cursor = dateCounts[todayStr] ? todayStr : yesterdayStr;
@@ -133,7 +189,6 @@ function computeHabitStats(logs = []) {
     }
   }
 
-  // Streak terpanjang
   let longestStreak = 0;
   let running = 0;
   let prev = null;
@@ -147,7 +202,6 @@ function computeHabitStats(logs = []) {
     prev = d;
   });
 
-  // Konsistensi 30 hari terakhir
   let activeLast30 = 0;
   for (let i = 0; i < 30; i += 1) {
     if (dateCounts[addDays(todayStr, -i)]) activeLast30 += 1;
@@ -156,6 +210,7 @@ function computeHabitStats(logs = []) {
 
   return {
     dateCounts,
+    dateModes,
     activeDays,
     currentStreak,
     longestStreak,
@@ -164,7 +219,6 @@ function computeHabitStats(logs = []) {
   };
 }
 
-// Cek apakah sebuah misi aktif untuk tanggal hari ini
 function isMissionForToday(mission, todayStr) {
   const type = mission.repeatType || "daily";
   if (type === "daily") return true;
@@ -173,7 +227,6 @@ function isMissionForToday(mission, todayStr) {
   return true;
 }
 
-// Normalisasi objek JSON misi ke format KUSTODIAN
 function normalizeImportedMission(raw, index, defaultEnergy) {
   const todayStr = getLocalDateStr();
   const title = String(raw?.title || raw?.judul || raw?.name || "").trim();
@@ -191,6 +244,7 @@ function normalizeImportedMission(raw, index, defaultEnergy) {
   const category = CATEGORIES.find((c) => c.toLowerCase() === rawCategory.toLowerCase()) || "Lainnya";
   const rawMode = String(raw?.selectedMode || raw?.selected_mode || defaultEnergy || "normal").toLowerCase();
   const selectedMode = ["peak", "normal", "low"].includes(rawMode) ? rawMode : "normal";
+  const cardColor = String(raw?.cardColor || raw?.card_color || "").trim();
 
   return {
     id: `m_${Date.now()}_${index}_${Math.floor(Math.random() * 1000)}`,
@@ -201,7 +255,8 @@ function normalizeImportedMission(raw, index, defaultEnergy) {
     standard,
     micro,
     fun: String(raw?.fun || raw?.fun_pivot || raw?.funPivot || "").trim(),
-    suara: 0, // Paksa mulai dari 0 agar selalu sinkron dengan history_logs
+    cardColor,
+    suara: 0,
     selectedMode,
     doneToday: false,
     status: "Belum",
@@ -212,7 +267,6 @@ function normalizeImportedMission(raw, index, defaultEnergy) {
   };
 }
 
-// Konversi baris Supabase -> format state React
 function mapMissionFromDb(row) {
   return {
     id: row.id,
@@ -223,6 +277,7 @@ function mapMissionFromDb(row) {
     standard: row.standard_mode || row.full_mode || row.title || "",
     micro: row.micro_mode || "Lakukan 2 menit saja",
     fun: row.fun_pivot || "",
+    cardColor: row.card_color || "",
     suara: row.suara || 0,
     selectedMode: row.selected_mode || "normal",
     doneToday: Boolean(row.done_today),
@@ -246,6 +301,7 @@ function mapHistoryFromDb(row) {
     mode: modeKey,
     modeLabel: modeInfo.label,
     targetDone: row.target_done || "",
+    note: row.note || "",
     suara: row.suara || 1,
     date: row.logged_date || "",
     time: row.logged_time || "",
@@ -268,7 +324,6 @@ function mapArticleFromDb(row) {
   };
 }
 
-// CSS tema gelap + scrollbar minimalis yang otomatis disuntikkan ke setiap artikel HTML yang diupload
 const DARK_THEME_OVERRIDE = `
 <style id="kustodian-dark-override">
   :root {
@@ -281,8 +336,8 @@ const DARK_THEME_OVERRIDE = `
     --on-surface-variant: #94a3b8 !important;
     --outline: #475569 !important;
     --outline-variant: #334155 !important;
-    --primary: #10b981 !important;
-    --on-primary: #062119 !important;
+    --primary: #22c55e !important;
+    --on-primary: #052e16 !important;
     --primary-container: #064e3b !important;
     --on-primary-container: #d1fae5 !important;
     --secondary: #60a5fa !important;
@@ -305,73 +360,36 @@ const DARK_THEME_OVERRIDE = `
   p, li, td, th, figcaption, blockquote {
     color: #cbd5e1 !important;
   }
-  a {
-    color: #34d399 !important;
-  }
-  input[type="text"],
-  input[type="number"],
-  select,
-  textarea {
+  a { color: #4ade80 !important; }
+  input[type="text"], input[type="number"], select, textarea {
     background-color: #0b1220 !important;
     color: #f1f5f9 !important;
     border-color: #475569 !important;
   }
-  .control-panel,
-  .vote-log-item,
-  .stage-btn,
-  .tab-chip {
+  .control-panel, .vote-log-item, .stage-btn, .tab-chip {
     background-color: #1e293b !important;
     color: #e2e8f0 !important;
     border-color: #334155 !important;
   }
-  .tab-chip[aria-pressed="true"],
-  .btn:not(.btn-secondary):not(.btn-accent) {
-    background-color: #10b981 !important;
-    color: #062119 !important;
-    border-color: #10b981 !important;
+  .tab-chip[aria-pressed="true"], .btn:not(.btn-secondary):not(.btn-accent) {
+    background-color: #22c55e !important;
+    color: #052e16 !important;
+    border-color: #22c55e !important;
   }
-  .gridline {
-    stroke: #334155 !important;
-  }
-  .baseline,
-  .anno-leader {
-    stroke: #94a3b8 !important;
-  }
-  .axis-tick,
-  .label-context {
-    fill: #94a3b8 !important;
-  }
-  .anno-text {
-    fill: #e2e8f0 !important;
-  }
-
-  /* Scrollbar minimalis di dalam iframe artikel */
+  .gridline { stroke: #334155 !important; }
+  .baseline, .anno-leader { stroke: #94a3b8 !important; }
+  .axis-tick, .label-context { fill: #94a3b8 !important; }
+  .anno-text { fill: #e2e8f0 !important; }
   * {
     scrollbar-width: thin !important;
     scrollbar-color: rgba(148, 163, 184, 0.25) transparent !important;
   }
-  *::-webkit-scrollbar {
-    width: 6px !important;
-    height: 6px !important;
-  }
-  *::-webkit-scrollbar-track {
-    background: transparent !important;
-  }
-  *::-webkit-scrollbar-thumb {
-    background: rgba(148, 163, 184, 0.25) !important;
-    border-radius: 999px !important;
-  }
-  *::-webkit-scrollbar-thumb:hover {
-    background: rgba(52, 211, 153, 0.55) !important;
-  }
-  *::-webkit-scrollbar-button {
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
-  }
-  *::-webkit-scrollbar-corner {
-    background: transparent !important;
-  }
+  *::-webkit-scrollbar { width: 6px !important; height: 6px !important; }
+  *::-webkit-scrollbar-track { background: transparent !important; }
+  *::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25) !important; border-radius: 999px !important; }
+  *::-webkit-scrollbar-thumb:hover { background: rgba(74, 222, 128, 0.55) !important; }
+  *::-webkit-scrollbar-button { display: none !important; width: 0 !important; height: 0 !important; }
+  *::-webkit-scrollbar-corner { background: transparent !important; }
 </style>
 `;
 
@@ -614,6 +632,25 @@ function Icon({ name, size = 18, strokeWidth = 1.9, className = "" }) {
           <path d="M12 5v14M5 12h14" />
         </svg>
       );
+    case "note":
+      return (
+        <svg {...props}>
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="8" y1="13" x2="16" y2="13" />
+          <line x1="8" y1="17" x2="13" y2="17" />
+        </svg>
+      );
+    case "palette":
+      return (
+        <svg {...props}>
+          <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+          <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+          <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+          <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+          <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+        </svg>
+      );
     default:
       return null;
   }
@@ -622,7 +659,7 @@ function Icon({ name, size = 18, strokeWidth = 1.9, className = "" }) {
 function OakSvg({ total }) {
   if (total >= 20) {
     return (
-      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#34d399" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#4ade80" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 22v-7" />
         <path d="M12 15c-4.5 0-8-3-8-7 0-2.5 2-4.5 4.5-4.5 1 0 2 .3 2.8.9A4.5 4.5 0 0 1 15.5 3.5C18 3.5 20 5.5 20 8c0 4-3.5 7-8 7Z" />
       </svg>
@@ -630,7 +667,7 @@ function OakSvg({ total }) {
   }
   if (total >= 10) {
     return (
-      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#4ade80" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 22v-9" />
         <path d="M12 13C12 8.5 8.5 5 4 5c0 4.5 3.5 8 8 8Z" />
         <path d="M12 13c0-4.5 3.5-8 8-8 0 4.5-3.5 8-8 8Z" />
@@ -638,7 +675,7 @@ function OakSvg({ total }) {
     );
   }
   return (
-    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fb923c" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d="M12 3c-1.5 1-2 2.5-2 3.5h4c0-1-.5-2.5-2-3.5Z" />
       <path d="M6 9a6 6 0 0 1 12 0c0 4.5-3 8.5-6 11-3-2.5-6-6.5-6-11Z" />
       <path d="M6 9h12" />
@@ -646,48 +683,50 @@ function OakSvg({ total }) {
   );
 }
 
-/* ---------- MINI STRIP 7 HARI TERAKHIR (UNTUK KARTU MISI & IDENTITAS) ---------- */
-function MiniHabitStrip({ logs, accent = "emerald" }) {
-  const palette = ACCENT_PALETTES[accent] || ACCENT_PALETTES.emerald;
+/* ---------- MINI STRIP 7 HARI TERAKHIR (WARNA MENYALA SESUAI MODE) ---------- */
+function MiniHabitStrip({ logs }) {
   const stats = useMemo(() => computeHabitStats(logs), [logs]);
   const todayStr = getLocalDateStr();
   const last7 = Array.from({ length: 7 }, (_, idx) => {
     const dStr = addDays(todayStr, idx - 6);
+    const modeKey = stats.dateModes[dStr] || null;
     return {
       date: dStr,
       count: stats.dateCounts[dStr] || 0,
+      modeKey,
       isToday: dStr === todayStr,
     };
   });
 
   return (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, width: "100%" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
         {last7.map((d) => {
           const active = d.count > 0;
+          const mInfo = active ? MODE_LABELS[d.modeKey || "normal"] : null;
           return (
             <span
               key={d.date}
-              title={`${formatDateId(d.date)}: ${d.count} suara`}
+              title={active ? `${formatDateId(d.date)}: ${d.count} suara (Mode ${mInfo.label})` : `${formatDateId(d.date)}: belum selesai`}
               style={{
-                width: 11,
-                height: 11,
-                borderRadius: 3,
-                background: d.count >= 3 ? palette.bg3 : d.count === 2 ? palette.bg2 : active ? palette.bg1 : "rgba(148,163,184,0.12)",
-                border: active ? `1px solid ${palette.border}` : d.isToday ? "1px dashed rgba(248,250,252,0.45)" : "1px solid rgba(148,163,184,0.16)",
-                boxShadow: active ? `0 0 6px ${palette.bg2}` : "none",
+                width: 12,
+                height: 12,
+                borderRadius: 3.5,
+                background: active ? mInfo.hex : "rgba(148,163,184,0.14)",
+                border: active ? `1px solid ${mInfo.color}` : d.isToday ? "1px dashed rgba(248,250,252,0.5)" : "1px solid rgba(148,163,184,0.18)",
+                boxShadow: active ? mInfo.glow : "none",
                 display: "inline-block",
               }}
             />
           );
         })}
       </div>
-      <span style={{ fontSize: "0.68rem", color: stats.currentStreak > 0 ? palette.light : "var(--muted)", fontWeight: 600 }}>{stats.currentStreak > 0 ? `Streak ${stats.currentStreak} hari` : "7 hari terakhir"}</span>
+      <span style={{ fontSize: "0.68rem", color: stats.currentStreak > 0 ? "#4ade80" : "var(--muted)", fontWeight: 700 }}>{stats.currentStreak > 0 ? `Streak ${stats.currentStreak} hari` : "7 hari terakhir"}</span>
     </div>
   );
 }
 
-/* ---------- PELACAK HABIT KALENDER BULANAN (DI DALAM MODAL) ---------- */
+/* ---------- PELACAK HABIT KALENDER BULANAN (WARNA MENYALA SESUAI MODE) ---------- */
 function HabitTrackerGrid({ logs, accent = "emerald" }) {
   const palette = ACCENT_PALETTES[accent] || ACCENT_PALETTES.emerald;
   const stats = useMemo(() => computeHabitStats(logs), [logs]);
@@ -695,10 +734,10 @@ function HabitTrackerGrid({ logs, accent = "emerald" }) {
   const now = new Date();
 
   const [viewYear, setViewYear] = useState(now.getFullYear());
-  const [viewMonth, setViewMonth] = useState(now.getMonth()); // 0..11
+  const [viewMonth, setViewMonth] = useState(now.getMonth());
   const [selectedDate, setSelectedDate] = useState(todayStr);
 
-  const firstDayJs = new Date(viewYear, viewMonth, 1).getDay(); // 0=Min, 1=Sen, ...
+  const firstDayJs = new Date(viewYear, viewMonth, 1).getDay();
   const mondayOffset = (firstDayJs + 6) % 7;
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
 
@@ -708,7 +747,12 @@ function HabitTrackerGrid({ logs, accent = "emerald" }) {
     const mm = String(viewMonth + 1).padStart(2, "0");
     const dd = String(day).padStart(2, "0");
     const dateStr = `${viewYear}-${mm}-${dd}`;
-    cells.push({ day, dateStr, count: stats.dateCounts[dateStr] || 0 });
+    cells.push({
+      day,
+      dateStr,
+      count: stats.dateCounts[dateStr] || 0,
+      modeKey: stats.dateModes[dateStr] || null,
+    });
   }
 
   const goPrevMonth = () => {
@@ -730,6 +774,8 @@ function HabitTrackerGrid({ logs, accent = "emerald" }) {
   };
 
   const selectedCount = stats.dateCounts[selectedDate] || 0;
+  const selectedModeKey = stats.dateModes[selectedDate];
+  const selectedModeInfo = selectedModeKey ? MODE_LABELS[selectedModeKey] : null;
 
   return (
     <div
@@ -739,11 +785,10 @@ function HabitTrackerGrid({ logs, accent = "emerald" }) {
         gap: 12,
         padding: "14px",
         borderRadius: 14,
-        background: "rgba(2,6,23,0.45)",
+        background: "rgba(2,6,23,0.48)",
         border: `1px solid ${palette.border}`,
       }}
     >
-      {/* Header Pelacak */}
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <span style={{ color: palette.light, display: "inline-flex" }}>
@@ -765,7 +810,23 @@ function HabitTrackerGrid({ logs, accent = "emerald" }) {
         </div>
       </div>
 
-      {/* 4 Kartu Statistik Konsistensi */}
+      {/* Legenda Warna Mode */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, fontSize: "0.68rem", color: "#cbd5e1", alignItems: "center" }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+          <span style={{ width: 10, height: 10, borderRadius: 3, background: MODE_LABELS.peak.hex, boxShadow: MODE_LABELS.peak.glow }} />
+          Peak (Hijau)
+        </span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+          <span style={{ width: 10, height: 10, borderRadius: 3, background: MODE_LABELS.normal.hex, boxShadow: MODE_LABELS.normal.glow }} />
+          Medium (Oranye)
+        </span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+          <span style={{ width: 10, height: 10, borderRadius: 3, background: MODE_LABELS.low.hex, boxShadow: MODE_LABELS.low.glow }} />
+          Less (Merah)
+        </span>
+      </div>
+
+      {/* 4 Kartu Statistik */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(95px, 1fr))", gap: 8 }}>
         <div style={{ padding: "8px 10px", borderRadius: 10, background: "rgba(15,23,42,0.8)", border: "1px solid rgba(148,163,184,0.16)" }}>
           <div style={{ fontSize: "0.62rem", color: "var(--muted)", textTransform: "uppercase", fontWeight: 700 }}>Streak Kini</div>
@@ -791,8 +852,8 @@ function HabitTrackerGrid({ logs, accent = "emerald" }) {
         </div>
       </div>
 
-      {/* Header Hari */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 5, textAlign: "center" }}>
+      {/* Grid Kalender */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6, textAlign: "center" }}>
         {DAY_HEADERS.map((h) => (
           <div key={h} style={{ fontSize: "0.65rem", fontWeight: 700, color: "var(--muted)", paddingBottom: 2 }}>
             {h}
@@ -802,27 +863,26 @@ function HabitTrackerGrid({ logs, accent = "emerald" }) {
         {cells.map((cell, idx) => {
           if (!cell) return <div key={`empty_${idx}`} />;
           const active = cell.count > 0;
+          const mInfo = active ? MODE_LABELS[cell.modeKey || "normal"] : null;
           const isToday = cell.dateStr === todayStr;
           const isSelected = cell.dateStr === selectedDate;
-          const bg = cell.count >= 3 ? palette.bg3 : cell.count === 2 ? palette.bg2 : active ? palette.bg1 : "rgba(30,41,59,0.55)";
-          const textColor = cell.count >= 3 ? palette.textOnHigh : active ? "#f8fafc" : "#64748b";
 
           return (
             <button
               key={cell.dateStr}
               type="button"
               onClick={() => setSelectedDate(cell.dateStr)}
-              title={`${formatDateId(cell.dateStr)}: ${cell.count} suara`}
+              title={active ? `${formatDateId(cell.dateStr)}: ${cell.count} suara (Mode ${mInfo.label})` : `${formatDateId(cell.dateStr)}: belum ada`}
               style={{
                 aspectRatio: "1 / 1",
-                minHeight: 32,
-                borderRadius: 8,
-                border: isSelected ? "2px solid #f8fafc" : active ? `1px solid ${palette.border}` : isToday ? `1px dashed ${palette.light}` : "1px solid rgba(148,163,184,0.12)",
-                background: bg,
-                boxShadow: active ? palette.glow : "none",
-                color: textColor,
-                fontSize: "0.75rem",
-                fontWeight: active || isToday ? 800 : 500,
+                minHeight: 34,
+                borderRadius: 9,
+                border: isSelected ? "2px solid #ffffff" : active ? `1.5px solid ${mInfo.color}` : isToday ? "1.5px dashed rgba(248,250,252,0.6)" : "1px solid rgba(148,163,184,0.14)",
+                background: active ? mInfo.hex : "rgba(30,41,59,0.5)",
+                boxShadow: active ? mInfo.glow : "none",
+                color: active ? mInfo.textOnSolid : "#64748b",
+                fontSize: "0.78rem",
+                fontWeight: active || isToday ? 900 : 500,
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
@@ -833,7 +893,7 @@ function HabitTrackerGrid({ logs, accent = "emerald" }) {
               }}
             >
               <span>{cell.day}</span>
-              {cell.count > 1 && <span style={{ fontSize: "0.52rem", lineHeight: 1, opacity: 0.9 }}>{cell.count}x</span>}
+              {cell.count > 1 && <span style={{ fontSize: "0.52rem", lineHeight: 1, fontWeight: 800 }}>{cell.count}x</span>}
             </button>
           );
         })}
@@ -847,13 +907,20 @@ function HabitTrackerGrid({ logs, accent = "emerald" }) {
           justifyContent: "space-between",
           alignItems: "center",
           gap: 8,
-          fontSize: "0.75rem",
+          fontSize: "0.76rem",
           paddingTop: 6,
           borderTop: "1px solid rgba(148,163,184,0.14)",
         }}
       >
         <span style={{ color: "#e2e8f0" }}>
-          <strong>{formatDateId(selectedDate)}</strong>: {selectedCount > 0 ? <span style={{ color: palette.light, fontWeight: 700 }}>{selectedCount} suara terselesaikan</span> : <span className="muted">Belum ada catatan selesai</span>}
+          <strong>{formatDateId(selectedDate)}</strong>:{" "}
+          {selectedCount > 0 ? (
+            <span style={{ color: selectedModeInfo?.color || palette.light, fontWeight: 800 }}>
+              {selectedCount} suara • Mode {selectedModeInfo?.label}
+            </span>
+          ) : (
+            <span className="muted">Belum ada catatan selesai</span>
+          )}
         </span>
         <span className="muted" style={{ fontSize: "0.68rem" }}>
           {stats.activeLast30}/30 hari aktif bulan ini
@@ -863,7 +930,7 @@ function HabitTrackerGrid({ logs, accent = "emerald" }) {
   );
 }
 
-/* ---------- KOMPONEN DETAIL MISI RINGKAS DI DALAM MODAL ---------- */
+/* ---------- DETAIL MISI RINGKAS DI DALAM MODAL ---------- */
 function MissionSpecGrid({ mission }) {
   if (!mission) return null;
   const rInfo = REPEAT_OPTIONS[mission.repeatType || "daily"] || REPEAT_OPTIONS.daily;
@@ -881,17 +948,17 @@ function MissionSpecGrid({ mission }) {
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8 }}>
-        <div style={{ padding: "8px 10px", borderRadius: 10, background: "rgba(16,185,129,0.08)", border: "1px solid rgba(52,211,153,0.2)" }}>
-          <div style={{ fontSize: "0.65rem", fontWeight: 700, color: "#6ee7b7", textTransform: "uppercase", letterSpacing: "0.06em" }}>Peak (Penuh)</div>
-          <div style={{ fontSize: "0.78rem", color: "#e2e8f0", marginTop: 2 }}>{mission.full || "-"}</div>
+        <div style={{ padding: "8px 10px", borderRadius: 10, background: MODE_LABELS.peak.bg, border: `1px solid ${MODE_LABELS.peak.border}` }}>
+          <div style={{ fontSize: "0.65rem", fontWeight: 800, color: MODE_LABELS.peak.color, textTransform: "uppercase", letterSpacing: "0.06em" }}>Peak (Penuh)</div>
+          <div style={{ fontSize: "0.78rem", color: "#f1f5f9", marginTop: 2 }}>{mission.full || "-"}</div>
         </div>
-        <div style={{ padding: "8px 10px", borderRadius: 10, background: "rgba(99,102,241,0.08)", border: "1px solid rgba(129,140,248,0.2)" }}>
-          <div style={{ fontSize: "0.65rem", fontWeight: 700, color: "#a5b4fc", textTransform: "uppercase", letterSpacing: "0.06em" }}>Medium (Standar)</div>
-          <div style={{ fontSize: "0.78rem", color: "#e2e8f0", marginTop: 2 }}>{mission.standard || "-"}</div>
+        <div style={{ padding: "8px 10px", borderRadius: 10, background: MODE_LABELS.normal.bg, border: `1px solid ${MODE_LABELS.normal.border}` }}>
+          <div style={{ fontSize: "0.65rem", fontWeight: 800, color: MODE_LABELS.normal.color, textTransform: "uppercase", letterSpacing: "0.06em" }}>Medium (Standar)</div>
+          <div style={{ fontSize: "0.78rem", color: "#f1f5f9", marginTop: 2 }}>{mission.standard || "-"}</div>
         </div>
-        <div style={{ padding: "8px 10px", borderRadius: 10, background: "rgba(245,158,11,0.08)", border: "1px solid rgba(251,191,36,0.2)" }}>
-          <div style={{ fontSize: "0.65rem", fontWeight: 700, color: "#fcd34d", textTransform: "uppercase", letterSpacing: "0.06em" }}>Less (Mikro)</div>
-          <div style={{ fontSize: "0.78rem", color: "#e2e8f0", marginTop: 2 }}>{mission.micro || "-"}</div>
+        <div style={{ padding: "8px 10px", borderRadius: 10, background: MODE_LABELS.low.bg, border: `1px solid ${MODE_LABELS.low.border}` }}>
+          <div style={{ fontSize: "0.65rem", fontWeight: 800, color: MODE_LABELS.low.color, textTransform: "uppercase", letterSpacing: "0.06em" }}>Less (Mikro)</div>
+          <div style={{ fontSize: "0.78rem", color: "#f1f5f9", marginTop: 2 }}>{mission.micro || "-"}</div>
         </div>
       </div>
 
@@ -901,6 +968,52 @@ function MissionSpecGrid({ mission }) {
           <span>Fun Pivot: {mission.fun}</span>
         </div>
       )}
+    </div>
+  );
+}
+
+/* ---------- KOMPONEN PEMILIH WARNA BEBAS (COLOR PICKER) ---------- */
+function CustomColorPicker({ value, onChange }) {
+  const safeHex = /^#[0-9a-fA-F]{6}$/.test(value || "") ? value : "#22c55e";
+  return (
+    <div className="form-field">
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+        <Icon name="palette" size={14} /> Warna Kartu Misi (Bebas Pilih)
+      </span>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          padding: "8px 10px",
+          borderRadius: 10,
+          background: value ? `linear-gradient(135deg, ${hexToRgba(value, 0.2)}, rgba(15,23,42,0.7))` : "rgba(15,23,42,0.6)",
+          border: `1px solid ${value ? hexToRgba(value, 0.55) : "rgba(148,163,184,0.22)"}`,
+        }}
+      >
+        <input
+          type="color"
+          value={safeHex}
+          onChange={(e) => onChange(e.target.value)}
+          title="Pilih warna kartu sesuka hati"
+          style={{
+            width: 38,
+            height: 32,
+            padding: 0,
+            border: "none",
+            borderRadius: 8,
+            background: "transparent",
+            cursor: "pointer",
+            flexShrink: 0,
+          }}
+        />
+        <input type="text" className="input" value={value || ""} placeholder="Default (glass gelap)" onChange={(e) => onChange(e.target.value)} style={{ flex: 1, padding: "6px 10px", fontSize: "0.82rem", fontFamily: "monospace" }} />
+        {value && (
+          <button type="button" className="btn btn-dark" onClick={() => onChange("")} style={{ padding: "6px 10px", fontSize: "0.74rem", flexShrink: 0 }}>
+            Reset
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -918,7 +1031,7 @@ export default function App() {
         if (isNewDay && repeatType === "daily" && (m.doneToday || m.status === "Selesai" || m.status === "Versi Mikro")) {
           return { ...m, repeatType, doneToday: false, status: "Belum" };
         }
-        return { ...m, repeatType, targetDate: m.targetDate || "" };
+        return { ...m, repeatType, targetDate: m.targetDate || "", cardColor: m.cardColor || "" };
       });
 
       return {
@@ -927,19 +1040,23 @@ export default function App() {
         missions,
         trash: parsed.trash || [],
         history: parsed.history || [],
+        missionNotes: isNewDay ? {} : parsed.missionNotes || {},
         lastResetDate: today,
       };
     } catch {
-      return { ...DEFAULT_STATE, trash: [], history: [], lastResetDate: today };
+      return { ...DEFAULT_STATE, trash: [], history: [], missionNotes: {}, lastResetDate: today };
     }
   });
 
   const [tab, setTab] = useState("home");
-  const [missionFilter, setMissionFilter] = useState("today"); // today | done | all
+  const [missionFilter, setMissionFilter] = useState("today");
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [showSystem, setShowSystem] = useState(true);
-  const [syncStatus, setSyncStatus] = useState("loading"); // loading | synced | error
+  const [syncStatus, setSyncStatus] = useState("loading");
+
+  // Catatan sementara per misi (reset otomatis saat diselesaikan & saat ganti hari)
+  const [missionNotes, setMissionNotes] = useState(() => state.missionNotes || {});
 
   // Modals
   const [timerModal, setTimerModal] = useState(null);
@@ -952,9 +1069,7 @@ export default function App() {
   const [editModal, setEditModal] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [detailModal, setDetailModal] = useState(null);
-
-  // Modal Drill-Down Detail Suara + Pelacak Habit (Mode Peak/Medium/Less, Rincian Misi, Identitas)
-  const [suaraDrawer, setSuaraDrawer] = useState(null); // { type: 'mode'|'mission'|'identity', key, prev? }
+  const [suaraDrawer, setSuaraDrawer] = useState(null);
 
   const [addOpen, setAddOpen] = useState(false);
   const [newMission, setNewMission] = useState({
@@ -965,6 +1080,7 @@ export default function App() {
     standard: "",
     micro: "",
     fun: "",
+    cardColor: "",
     repeatType: "daily",
     targetDate: getLocalDateStr(),
   });
@@ -990,6 +1106,63 @@ export default function App() {
     setToast(msg);
     setTimeout(() => setToast(""), 3200);
   };
+
+  /* ---------- DUKUNGAN TOMBOL KEMBALI (BACK BUTTON HP / BROWSER) ---------- */
+  const hasOverlayOpen = Boolean(activeArticle || timerModal || funModal || editModal || deleteConfirm || detailModal || suaraDrawer || addOpen || moreMenuOpen);
+
+  const pushedHistoryRef = useRef(false);
+
+  const closeTopOverlayRef = useRef(() => {});
+  closeTopOverlayRef.current = () => {
+    if (activeArticle) {
+      setActiveArticle(null);
+      setArticleFullscreen(false);
+    } else if (deleteConfirm) {
+      setDeleteConfirm(null);
+    } else if (timerModal) {
+      setTimerRun(false);
+      setTimerModal(null);
+    } else if (funModal) {
+      setFunModal(null);
+    } else if (editModal) {
+      setEditModal(null);
+    } else if (addOpen) {
+      setAddOpen(false);
+    } else if (detailModal) {
+      setDetailModal(null);
+    } else if (suaraDrawer) {
+      if (suaraDrawer.prev) {
+        setSuaraDrawer(suaraDrawer.prev);
+      } else {
+        setSuaraDrawer(null);
+      }
+    } else if (moreMenuOpen) {
+      setMoreMenuOpen(false);
+    }
+  };
+
+  useEffect(() => {
+    if (hasOverlayOpen && !pushedHistoryRef.current) {
+      window.history.pushState({ kustodianOverlay: true }, "");
+      pushedHistoryRef.current = true;
+    } else if (!hasOverlayOpen && pushedHistoryRef.current) {
+      pushedHistoryRef.current = false;
+      if (window.history.state && window.history.state.kustodianOverlay) {
+        window.history.back();
+      }
+    }
+  }, [hasOverlayOpen]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (pushedHistoryRef.current) {
+        pushedHistoryRef.current = false;
+        closeTopOverlayRef.current();
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   useEffect(() => {
     try {
@@ -1018,7 +1191,11 @@ export default function App() {
     setArticleFullscreen(false);
   };
 
-  // Import Misi dari File JSON (1 objek atau array banyak misi)
+  // Simpan draft catatan sementara ke localStorage bersama state
+  useEffect(() => {
+    setState((prev) => ({ ...prev, missionNotes }));
+  }, [missionNotes]);
+
   const handleImportMissionJson = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1028,7 +1205,6 @@ export default function App() {
       try {
         const parsed = JSON.parse(String(reader.result || ""));
         const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.missions) ? parsed.missions : [parsed];
-
         const normalized = list.map((item, idx) => normalizeImportedMission(item, idx, state.energy)).filter(Boolean);
 
         if (normalized.length === 0) {
@@ -1050,6 +1226,7 @@ export default function App() {
           standard_mode: m.standard,
           micro_mode: m.micro,
           fun_pivot: m.fun,
+          card_color: m.cardColor || null,
           suara: 0,
           selected_mode: m.selectedMode,
           done_today: false,
@@ -1158,7 +1335,6 @@ export default function App() {
       const mappedHistory = (historyRes.data || []).map(mapHistoryFromDb);
       const mappedArticles = (articlesRes.data || []).map(mapArticleFromDb);
 
-      // Sinkronisasi reset harian berbasis history_logs (anti nyangkut lintas hari/perangkat)
       const currentToday = getLocalDateStr();
       const doneTodayIds = new Set(mappedHistory.filter((h) => h.date === currentToday).map((h) => h.missionId));
 
@@ -1210,7 +1386,7 @@ export default function App() {
     } catch {}
   }, [state]);
 
-  // Auto-reset tiap pergantian hari (hanya mereset misi tipe 'daily')
+  // Auto-reset tiap pergantian hari (termasuk mengosongkan catatan draft harian)
   useEffect(() => {
     const checkDailyReset = () => {
       const today = getLocalDateStr();
@@ -1227,9 +1403,10 @@ export default function App() {
             if (error) console.error("Gagal reset harian di Supabase:", error);
           });
 
-        setToast("Hari baru! Misi repeat harian siap dikerjakan kembali.");
+        setMissionNotes({});
+        setToast("Hari baru! Misi & catatan harian siap diisi kembali.");
         setTimeout(() => setToast(""), 3000);
-        return { ...prev, missions: resetMissions, lastResetDate: today };
+        return { ...prev, missions: resetMissions, missionNotes: {}, lastResetDate: today };
       });
     };
 
@@ -1256,12 +1433,10 @@ export default function App() {
   const historyList = state.history || [];
   const trashList = state.trash || [];
 
-  // SATU-SATUNYA SUMBER KEBENARAN: semua riwayat & angka suara dihitung langsung dari history_logs
   const getMissionLogs = (mission) => historyList.filter((item) => item.missionId === mission.id || item.title === mission.title);
 
   const getMissionSuara = (mission) => getMissionLogs(mission).reduce((sum, item) => sum + (item.suara || 1), 0);
 
-  // Total suara global dihitung langsung dari history_logs
   const totalSuara = historyList.reduce((sum, item) => sum + (item.suara || 1), 0);
   const stage = totalSuara >= 20 ? "Oak (Pohon Ek Kokoh)" : totalSuara >= 10 ? "Sapling (Tunas Ek)" : "Acorn (Biji Ek)";
   const pct = totalSuara >= 20 ? 100 : totalSuara >= 10 ? Math.min(100, ((totalSuara - 10) / 10) * 100) : Math.min(100, (totalSuara / 10) * 100);
@@ -1297,12 +1472,12 @@ export default function App() {
     const currentMode = target.selectedMode || state.energy || "normal";
     const modeInfo = MODE_LABELS[currentMode] || MODE_LABELS.normal;
     const targetDone = currentMode === "peak" ? target.full : currentMode === "low" ? target.micro : target.standard || target.full;
+    const noteText = String(missionNotes[id] || "").trim();
 
     const now = new Date();
     const dateStr = getLocalDateStr(now);
     const timeStr = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
 
-    // Hitung suara baru dari history_logs agar kolom missions.suara tetap sejajar
     const nextSuara = getMissionSuara(target) + 1;
     const nextStatus = currentMode === "low" ? "Versi Mikro" : "Selesai";
 
@@ -1315,10 +1490,18 @@ export default function App() {
       mode: currentMode,
       modeLabel: modeInfo.label,
       targetDone,
+      note: noteText,
       suara: 1,
       date: dateStr,
       time: timeStr,
     };
+
+    // Kosongkan catatan misi setelah selesai agar bersih di misi berikutnya
+    setMissionNotes((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
 
     setState((prev) => ({
       ...prev,
@@ -1344,6 +1527,7 @@ export default function App() {
         category: target.category || "Lainnya",
         mode: currentMode,
         target_done: targetDone,
+        note: noteText || null,
         suara: 1,
         logged_date: dateStr,
         logged_time: timeStr,
@@ -1352,7 +1536,7 @@ export default function App() {
 
     if (updateRes.error || logRes.error) {
       console.error("Gagal simpan selesai ke Supabase:", updateRes.error || logRes.error);
-      notify("Tersimpan lokal, tapi gagal kirim ke Supabase!");
+      notify("Tersimpan lokal, tapi gagal kirim ke Supabase! Cek kolom 'note' di history_logs.");
       setSyncStatus("error");
       return;
     }
@@ -1368,6 +1552,7 @@ export default function App() {
     const todayStr = getLocalDateStr();
     const repeatType = newMission.repeatType || "daily";
     const targetDate = repeatType === "by_date" ? newMission.targetDate || todayStr : repeatType === "once_today" ? todayStr : null;
+    const cleanColor = String(newMission.cardColor || "").trim();
 
     const newItem = {
       id: "m_" + Date.now(),
@@ -1378,6 +1563,7 @@ export default function App() {
       standard: newMission.standard.trim() || newMission.full.trim() || newMission.title.trim(),
       micro: newMission.micro.trim() || "Lakukan 2 menit saja",
       fun: newMission.fun.trim(),
+      cardColor: cleanColor,
       suara: 0,
       selectedMode: state.energy || "normal",
       status: "Belum",
@@ -1395,6 +1581,7 @@ export default function App() {
       standard: "",
       micro: "",
       fun: "",
+      cardColor: "",
       repeatType: "daily",
       targetDate: todayStr,
     });
@@ -1409,6 +1596,7 @@ export default function App() {
       standard_mode: newItem.standard,
       micro_mode: newItem.micro,
       fun_pivot: newItem.fun,
+      card_color: cleanColor || null,
       suara: 0,
       selected_mode: newItem.selectedMode,
       done_today: false,
@@ -1438,6 +1626,7 @@ export default function App() {
       standard: m.standard || m.full || "",
       micro: m.micro || "",
       fun: m.fun || "",
+      cardColor: m.cardColor || "",
       repeatType: m.repeatType || "daily",
       targetDate: m.targetDate || getLocalDateStr(),
     });
@@ -1449,6 +1638,7 @@ export default function App() {
 
     const repeatType = editModal.repeatType || "daily";
     const targetDate = repeatType === "by_date" ? editModal.targetDate || getLocalDateStr() : repeatType === "once_today" ? editModal.targetDate || getLocalDateStr() : null;
+    const cleanColor = String(editModal.cardColor || "").trim();
 
     const updated = {
       title: editModal.title.trim(),
@@ -1458,6 +1648,7 @@ export default function App() {
       standard: editModal.standard.trim() || editModal.full.trim() || editModal.title.trim(),
       micro: editModal.micro.trim() || "Lakukan 2 menit saja",
       fun: editModal.fun.trim(),
+      cardColor: cleanColor,
       repeatType,
       targetDate: targetDate || "",
     };
@@ -1479,6 +1670,7 @@ export default function App() {
         standard_mode: updated.standard,
         micro_mode: updated.micro,
         fun_pivot: updated.fun,
+        card_color: cleanColor || null,
         repeat_type: updated.repeatType,
         target_date: targetDate,
       })
@@ -1512,7 +1704,6 @@ export default function App() {
     setDeleteConfirm(null);
 
     const { error } = await supabase.from("missions").update({ is_deleted: true, deleted_at: deletedAt }).eq("id", mission.id);
-
     if (error) {
       console.error("Gagal pindah ke sampah di Supabase:", error);
       notify("Gagal sinkron sampah ke Supabase.");
@@ -1533,7 +1724,6 @@ export default function App() {
     }));
 
     const { error } = await supabase.from("missions").update({ is_deleted: false, deleted_at: null }).eq("id", id);
-
     if (error) {
       console.error("Gagal pulihkan misi di Supabase:", error);
       notify("Gagal pulihkan di Supabase.");
@@ -1565,10 +1755,8 @@ export default function App() {
     if (v && v.trim()) setState((prev) => ({ ...prev, vision: v.trim() }));
   };
 
-  // Helper untuk mencocokkan misi dari daftar aktif maupun tempat sampah
   const findMissionByLog = (log) => state.missions.find((m) => m.id === log.missionId || m.title === log.title) || (state.trash || []).find((m) => m.id === log.missionId || m.title === log.title) || null;
 
-  // Kumpulkan semua identitas dari misi aktif + seluruh riwayat aksi (history_logs)
   const identityMap = {};
   state.missions.forEach((m) => {
     const key = m.identity || "Konsisten";
@@ -1588,7 +1776,6 @@ export default function App() {
     { peak: 0, normal: 0, low: 0 },
   );
 
-  // Rincian suara per misi dihitung langsung dari history_logs
   const missionBreakdownMap = {};
   state.missions.forEach((m) => {
     const realSuara = getMissionSuara(m);
@@ -1603,7 +1790,6 @@ export default function App() {
   const missionsDone = state.missions.filter((m) => m.doneToday);
   const displayedMissions = missionFilter === "today" ? missionsToday : missionFilter === "done" ? missionsDone : state.missions;
 
-  // Data dinamis untuk modal detail suara + pelacak habit (Mode / Misi / Identitas)
   const openSuaraDrawer = (type, key, pushHistory = false) => {
     setSuaraDrawer((prev) => ({
       type,
@@ -1622,7 +1808,8 @@ export default function App() {
       const totalModeSuara = logs.reduce((sum, item) => sum + (item.suara || 1), 0);
       return {
         badge: modeInfo.badge,
-        accent: modeKey === "peak" ? "emerald" : modeKey === "low" ? "amber" : "indigo",
+        modeKey,
+        accent: modeKey === "peak" ? "emerald" : modeKey === "low" ? "red" : "amber",
         eyebrow: `Mode ${modeInfo.label}`,
         title: `Detail ${modeInfo.desc}`,
         totalSuara: totalModeSuara,
@@ -1639,12 +1826,13 @@ export default function App() {
       const logs = historyList.filter((item) => (mission && item.missionId === mission.id) || item.title === (mission?.title || suaraDrawer.key));
       return {
         badge: "pill-emerald",
+        modeKey: null,
         accent: "emerald",
         eyebrow: "Asal-Usul Suara & Habit Misi",
         title: mission?.title || suaraDrawer.key,
         totalSuara: logs.reduce((s, i) => s + (i.suara || 1), 0),
         countLabel: `${logs.length} riwayat terekam`,
-        color: "#6ee7b7",
+        color: "#4ade80",
         logs,
         mission,
         identityMissions: null,
@@ -1658,6 +1846,7 @@ export default function App() {
       const totalIdSuara = logs.reduce((sum, item) => sum + (item.suara || 1), 0);
       return {
         badge: "pill-indigo",
+        modeKey: null,
         accent: "indigo",
         eyebrow: `Identitas • Lv. ${Math.floor(totalIdSuara / 5) + 1}`,
         title: idName,
@@ -1717,14 +1906,13 @@ export default function App() {
                     “Sempurna di tahap ini, namun terprogram untuk terus bertumbuh.”
                   </p>
 
-                  {/* HERO TOTAL SUARA */}
                   <div
                     style={{
                       marginTop: 10,
                       padding: "12px 14px",
                       borderRadius: 14,
-                      background: "linear-gradient(135deg, rgba(16,185,129,0.16) 0%, rgba(99,102,241,0.14) 100%)",
-                      border: "1px solid rgba(52,211,153,0.38)",
+                      background: "linear-gradient(135deg, rgba(34,197,94,0.16) 0%, rgba(99,102,241,0.14) 100%)",
+                      border: "1px solid rgba(74,222,128,0.42)",
                     }}
                   >
                     <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
@@ -1751,20 +1939,30 @@ export default function App() {
               <div className="energy-box">
                 <div className="energy-head">
                   <span style={{ color: "var(--muted)", fontWeight: 700, textTransform: "uppercase" }}>Kondisi Energi Hari Ini</span>
-                  <span style={{ fontWeight: 600, color: state.energy === "peak" ? "#6ee7b7" : state.energy === "low" ? "#fcd34d" : "#a5b4fc" }}>
-                    {state.energy === "peak" ? "Peak (Versi Penuh)" : state.energy === "low" ? "Less (Versi Mikro)" : "Medium (Standar)"}
-                  </span>
+                  <span style={{ fontWeight: 700, color: (MODE_LABELS[state.energy] || MODE_LABELS.normal).color }}>{state.energy === "peak" ? "Peak (Versi Penuh)" : state.energy === "low" ? "Less (Versi Mikro)" : "Medium (Standar)"}</span>
                 </div>
                 <div className="energy-grid">
-                  <button className={`energy-btn ${state.energy === "peak" ? "active-peak" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "peak" }))}>
+                  <button
+                    className="energy-btn"
+                    onClick={() => setState((p) => ({ ...p, energy: "peak" }))}
+                    style={state.energy === "peak" ? { background: MODE_LABELS.peak.bg, borderColor: MODE_LABELS.peak.border, color: MODE_LABELS.peak.color, boxShadow: "0 0 10px rgba(34,197,94,0.35)" } : undefined}
+                  >
                     <Icon name="zap" size={16} />
                     <span>Peak</span>
                   </button>
-                  <button className={`energy-btn ${state.energy === "normal" ? "active-normal" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "normal" }))}>
+                  <button
+                    className="energy-btn"
+                    onClick={() => setState((p) => ({ ...p, energy: "normal" }))}
+                    style={state.energy === "normal" ? { background: MODE_LABELS.normal.bg, borderColor: MODE_LABELS.normal.border, color: MODE_LABELS.normal.color, boxShadow: "0 0 10px rgba(249,115,22,0.35)" } : undefined}
+                  >
                     <Icon name="activity" size={16} />
                     <span>Medium</span>
                   </button>
-                  <button className={`energy-btn ${state.energy === "low" ? "active-low" : ""}`} onClick={() => setState((p) => ({ ...p, energy: "low" }))}>
+                  <button
+                    className="energy-btn"
+                    onClick={() => setState((p) => ({ ...p, energy: "low" }))}
+                    style={state.energy === "low" ? { background: MODE_LABELS.low.bg, borderColor: MODE_LABELS.low.border, color: MODE_LABELS.low.color, boxShadow: "0 0 10px rgba(239,68,68,0.35)" } : undefined}
+                  >
                     <Icon name="battery-low" size={16} />
                     <span>Less</span>
                   </button>
@@ -1773,7 +1971,7 @@ export default function App() {
             </div>
 
             {state.energy === "low" && (
-              <div className="banner-low">
+              <div className="banner-low" style={{ background: MODE_LABELS.low.bg, borderColor: MODE_LABELS.low.border, color: "#fecaca" }}>
                 <Icon name="shield" size={18} />
                 <span>
                   <strong>Reduce the Scope, Stick to the Schedule:</strong> Semua tugas otomatis menyusut menjadi versi mikro 2–5 menit. Tetap hadir di hari yang berat jauh lebih berharga.
@@ -1796,7 +1994,7 @@ export default function App() {
                 </p>
               </div>
               <div className="sub-box">
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.7rem", fontWeight: 700, color: "#fcd34d", textTransform: "uppercase", marginBottom: 4 }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.7rem", fontWeight: 700, color: "#fb923c", textTransform: "uppercase", marginBottom: 4 }}>
                   <Icon name="clock" size={14} /> Fokus 1 Jam Ke Depan
                 </span>
                 <p className="muted" style={{ color: "#cbd5e1" }}>
@@ -1806,7 +2004,6 @@ export default function App() {
             </div>
           </header>
 
-          {/* PUSTAKA ARTIKEL INTERAKTIF */}
           <section className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
               <div>
@@ -1824,14 +2021,7 @@ export default function App() {
                 type="button"
                 className="sub-box"
                 onClick={() => articleInputRef.current?.click()}
-                style={{
-                  border: "1px dashed rgba(148,163,184,0.4)",
-                  textAlign: "center",
-                  padding: "24px 16px",
-                  cursor: "pointer",
-                  color: "var(--muted)",
-                  width: "100%",
-                }}
+                style={{ border: "1px dashed rgba(148,163,184,0.4)", textAlign: "center", padding: "24px 16px", cursor: "pointer", color: "var(--muted)", width: "100%" }}
               >
                 Belum ada artikel. Klik di sini untuk mengunggah file <strong>.html</strong>
               </button>
@@ -1847,13 +2037,7 @@ export default function App() {
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") openArticleReader(art);
                     }}
-                    style={{
-                      cursor: "pointer",
-                      display: "flex",
-                      flexDirection: "column",
-                      justifyContent: "space-between",
-                      gap: 10,
-                    }}
+                    style={{ cursor: "pointer", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 10 }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                       <span className="pill-badge pill-emerald">Mode Gelap</span>
@@ -1864,7 +2048,7 @@ export default function App() {
                     <strong style={{ fontSize: "0.95rem", color: "#f8fafc", lineHeight: 1.35 }}>{art.title}</strong>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem" }}>
                       <span className="muted">Diunggah {art.uploadedAt}</span>
-                      <span style={{ color: "#6ee7b7", fontWeight: 700 }}>Baca →</span>
+                      <span style={{ color: "#4ade80", fontWeight: 700 }}>Baca →</span>
                     </div>
                   </div>
                 ))}
@@ -1881,7 +2065,7 @@ export default function App() {
             <div>
               <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Daftar Misi Anti-Gagal</h2>
               <p className="muted">
-                Setiap aksi memberi <strong style={{ color: "#6ee7b7", fontSize: "0.95rem", letterSpacing: "0.04em" }}>+1 SUARA</strong> untuk identitasmu. Hari ini: <strong>{todayStr}</strong>
+                Setiap aksi memberi <strong style={{ color: "#4ade80", fontSize: "0.95rem", letterSpacing: "0.04em" }}>+1 SUARA</strong> untuk identitasmu. Hari ini: <strong>{todayStr}</strong>
               </p>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -1911,7 +2095,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Sub-Tab Filter: Hari Ini / Sudah Selesai / Semua & Jadwal */}
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <button type="button" className={`btn ${missionFilter === "today" ? "btn-emerald" : "btn-dark"}`} onClick={() => setMissionFilter("today")} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <Icon name="target" size={14} /> Hari Ini ({missionsToday.length})
@@ -1941,8 +2124,21 @@ export default function App() {
                 const missionLogs = getMissionLogs(m);
                 const missionSuara = missionLogs.reduce((sum, item) => sum + (item.suara || 1), 0);
 
+                // Gaya glass ringan berbasis warna custom kartu misi
+                const hasCustomColor = Boolean(m.cardColor && /^#[0-9a-fA-F]{3,6}$/.test(m.cardColor));
+                const customCardStyle = hasCustomColor
+                  ? {
+                      background: `linear-gradient(145deg, ${hexToRgba(m.cardColor, 0.22)} 0%, ${hexToRgba(m.cardColor, 0.08)} 48%, rgba(15, 23, 42, 0.86) 100%)`,
+                      borderColor: hexToRgba(m.cardColor, 0.45),
+                      boxShadow: `0 6px 24px -10px ${hexToRgba(m.cardColor, 0.4)}, inset 0 1px 0 rgba(255,255,255,0.12)`,
+                    }
+                  : {
+                      background: "linear-gradient(145deg, rgba(30, 41, 59, 0.72) 0%, rgba(15, 23, 42, 0.88) 100%)",
+                      boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)",
+                    };
+
                 return (
-                  <div key={m.id} className={`glass-card mission-card ${m.doneToday ? "done" : ""}`}>
+                  <div key={m.id} className={`glass-card mission-card ${m.doneToday ? "done" : ""}`} style={customCardStyle}>
                     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
                         <div style={{ minWidth: 0, flex: 1 }}>
@@ -1962,13 +2158,12 @@ export default function App() {
                         </div>
 
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
-                          {/* BADGE SUARA BISA DIKLIK UNTUK DETAIL + PELACAK HABIT */}
                           <button type="button" onClick={() => openSuaraDrawer("mission", m.id)} title="Klik untuk melihat pelacak habit & riwayat suara misi ini" style={{ ...SUARA_CARD_BADGE_STYLE, cursor: "pointer" }}>
-                            <span style={{ fontSize: "1.35rem", fontWeight: 900, lineHeight: 1, color: "#6ee7b7" }}>{missionSuara}</span>
+                            <span style={{ fontSize: "1.35rem", fontWeight: 900, lineHeight: 1, color: "#4ade80" }}>{missionSuara}</span>
                             <span style={{ fontSize: "0.66rem", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: "#d1fae5" }}>SUARA</span>
                           </button>
                           <div className="mission-icon-actions">
-                            <button type="button" className="icon-action-btn" title="Edit semua detail misi" onClick={() => openEditMission(m)}>
+                            <button type="button" className="icon-action-btn" title="Edit semua detail & warna misi" onClick={() => openEditMission(m)}>
                               <Icon name="edit" size={15} />
                             </button>
                             <button type="button" className="icon-action-btn danger" title="Pindahkan ke Tempat Sampah" onClick={() => setDeleteConfirm({ mission: m, permanent: false })}>
@@ -1978,36 +2173,52 @@ export default function App() {
                         </div>
                       </div>
 
-                      {/* Mini Pelacak 7 Hari Terakhir (Klik untuk buka kalender penuh) */}
+                      {/* Mini Pelacak 7 Hari Terakhir (Warna Menyala Sesuai Mode) */}
                       <button
                         type="button"
                         onClick={() => openSuaraDrawer("mission", m.id)}
                         title="Klik untuk membuka kalender pelacak habit bulanan"
                         style={{
                           background: "rgba(15,23,42,0.5)",
-                          border: "1px solid rgba(148,163,184,0.14)",
+                          border: "1px solid rgba(148,163,184,0.16)",
                           borderRadius: 9,
-                          padding: "6px 9px",
+                          padding: "7px 10px",
                           cursor: "pointer",
                           width: "100%",
                         }}
                       >
-                        <MiniHabitStrip logs={missionLogs} accent="emerald" />
+                        <MiniHabitStrip logs={missionLogs} />
                       </button>
 
+                      {/* Pilihan Mode: Peak (Hijau) / Medium (Oranye) / Less (Merah) */}
                       <div className="mission-mode-group">
-                        <button type="button" className={`mission-mode-btn ${mode === "peak" ? "active-peak" : ""}`} onClick={() => setMissionMode(m.id, "peak")}>
+                        <button
+                          type="button"
+                          className="mission-mode-btn"
+                          onClick={() => setMissionMode(m.id, "peak")}
+                          style={mode === "peak" ? { background: MODE_LABELS.peak.bg, borderColor: MODE_LABELS.peak.border, color: MODE_LABELS.peak.color, fontWeight: 800 } : undefined}
+                        >
                           <Icon name="zap" size={13} /> Peak
                         </button>
-                        <button type="button" className={`mission-mode-btn ${mode === "normal" ? "active-normal" : ""}`} onClick={() => setMissionMode(m.id, "normal")}>
+                        <button
+                          type="button"
+                          className="mission-mode-btn"
+                          onClick={() => setMissionMode(m.id, "normal")}
+                          style={mode === "normal" ? { background: MODE_LABELS.normal.bg, borderColor: MODE_LABELS.normal.border, color: MODE_LABELS.normal.color, fontWeight: 800 } : undefined}
+                        >
                           <Icon name="activity" size={13} /> Medium
                         </button>
-                        <button type="button" className={`mission-mode-btn ${mode === "low" ? "active-low" : ""}`} onClick={() => setMissionMode(m.id, "low")}>
+                        <button
+                          type="button"
+                          className="mission-mode-btn"
+                          onClick={() => setMissionMode(m.id, "low")}
+                          style={mode === "low" ? { background: MODE_LABELS.low.bg, borderColor: MODE_LABELS.low.border, color: MODE_LABELS.low.color, fontWeight: 800 } : undefined}
+                        >
                           <Icon name="battery-low" size={13} /> Less
                         </button>
                       </div>
 
-                      <div className="sub-box" style={{ fontSize: "0.84rem", color: "#e2e8f0" }}>
+                      <div className="sub-box" style={{ fontSize: "0.84rem", color: "#f1f5f9", background: "rgba(2,6,23,0.38)" }}>
                         {target}
                       </div>
 
@@ -2016,6 +2227,29 @@ export default function App() {
                           <Icon name="sparkles" size={13} /> Fun Pivot: {m.fun}
                         </p>
                       )}
+
+                      {/* Input Catatan Harian untuk Misi Ini (Otomatis Tersimpan ke History & Kosong Kembali Setelah Selesai) */}
+                      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "0.68rem", color: "var(--muted)", fontWeight: 600 }}>
+                          <Icon name="note" size={12} />
+                          <span>Catatan sesi ini (ikut tersimpan ke riwayat)</span>
+                        </div>
+                        <textarea
+                          rows={2}
+                          className="textarea"
+                          placeholder="Tulis progres singkat, perasaan, atau kendala hari ini..."
+                          value={missionNotes[m.id] || ""}
+                          onChange={(e) => setMissionNotes((prev) => ({ ...prev, [m.id]: e.target.value }))}
+                          style={{
+                            fontSize: "0.78rem",
+                            padding: "8px 10px",
+                            borderRadius: 10,
+                            resize: "vertical",
+                            background: "rgba(2,6,23,0.42)",
+                            borderColor: "rgba(148,163,184,0.22)",
+                          }}
+                        />
+                      </div>
                     </div>
 
                     <div className="mission-actions">
@@ -2081,7 +2315,7 @@ export default function App() {
                   <span style={{ fontSize: "1.05rem", fontWeight: 800, letterSpacing: "0.08em", color: "#f8fafc" }}>SUARA IDENTITAS</span>
                 </div>
                 <p className="muted" style={{ fontSize: "0.78rem" }}>
-                  Klik kartu Mode atau Rincian Misi di bawah untuk melihat kalender pelacak habit &amp; detail lengkapnya.
+                  Klik kartu Mode atau Rincian Misi di bawah untuk melihat kalender pelacak habit &amp; catatan lengkapnya.
                 </p>
               </div>
               <button className="btn btn-dark" onClick={loadFromSupabase} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
@@ -2089,45 +2323,49 @@ export default function App() {
               </button>
             </div>
 
-            {/* 3 KARTU MODE INTERAKTIF (PEAK, MEDIUM, LESS) */}
+            {/* 3 KARTU MODE INTERAKTIF (Peak Hijau / Medium Oranye / Less Merah) */}
             <div className="grid-3">
               {[
-                { key: "peak", icon: "zap", label: "Mode Peak", count: modeStats.peak, desc: "Versi penuh saat energi tinggi", badge: "pill-emerald", color: "#6ee7b7", subColor: "#a7f3d0", border: "rgba(52,211,153,0.35)" },
-                { key: "normal", icon: "activity", label: "Mode Medium", count: modeStats.normal, desc: "Versi standar saat energi normal", badge: "pill-indigo", color: "#a5b4fc", subColor: "#c7d2fe", border: "rgba(129,140,248,0.35)" },
-                { key: "low", icon: "battery-low", label: "Mode Less", count: modeStats.low, desc: "Versi mikro 2–5 menit", badge: "pill-amber", color: "#fcd34d", subColor: "#fde68a", border: "rgba(251,191,36,0.35)" },
-              ].map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  className="sub-box"
-                  onClick={() => openSuaraDrawer("mode", item.key)}
-                  style={{
-                    ...INTERACTIVE_CARD_STYLE,
-                    textAlign: "left",
-                    borderColor: item.border,
-                    width: "100%",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 8,
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
-                    <span className={`pill-badge ${item.badge}`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                      <Icon name={item.icon} size={12} /> {item.label}
-                    </span>
-                    <span className="muted" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: "0.7rem" }}>
-                      Detail <Icon name="chevron-right" size={14} />
-                    </span>
-                  </div>
-                  <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                    <span style={{ fontSize: "2.1rem", fontWeight: 900, lineHeight: 1, color: item.color }}>{item.count}</span>
-                    <span style={{ fontSize: "0.72rem", fontWeight: 800, letterSpacing: "0.1em", color: item.subColor }}>SUARA</span>
-                  </div>
-                  <p className="muted" style={{ fontSize: "0.74rem", margin: 0 }}>
-                    {item.desc}
-                  </p>
-                </button>
-              ))}
+                { key: "peak", icon: "zap", label: "Mode Peak", count: modeStats.peak, desc: "Versi penuh saat energi tinggi" },
+                { key: "normal", icon: "activity", label: "Mode Medium", count: modeStats.normal, desc: "Versi standar saat energi normal" },
+                { key: "low", icon: "battery-low", label: "Mode Less", count: modeStats.low, desc: "Versi mikro 2–5 menit" },
+              ].map((item) => {
+                const mInfo = MODE_LABELS[item.key];
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    className="sub-box"
+                    onClick={() => openSuaraDrawer("mode", item.key)}
+                    style={{
+                      ...INTERACTIVE_CARD_STYLE,
+                      textAlign: "left",
+                      background: `linear-gradient(145deg, ${mInfo.bg} 0%, rgba(15,23,42,0.85) 100%)`,
+                      borderColor: mInfo.border,
+                      width: "100%",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 8,
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
+                      <span className="pill-badge" style={{ ...getModeBadgeStyle(item.key), display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        <Icon name={item.icon} size={12} /> {item.label}
+                      </span>
+                      <span className="muted" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: "0.7rem" }}>
+                        Detail <Icon name="chevron-right" size={14} />
+                      </span>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+                      <span style={{ fontSize: "2.1rem", fontWeight: 900, lineHeight: 1, color: mInfo.color }}>{item.count}</span>
+                      <span style={{ fontSize: "0.72rem", fontWeight: 800, letterSpacing: "0.1em", color: mInfo.color }}>SUARA</span>
+                    </div>
+                    <p className="muted" style={{ fontSize: "0.74rem", margin: 0 }}>
+                      {item.desc}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
 
             {missionBreakdown.length > 0 && (
@@ -2145,15 +2383,7 @@ export default function App() {
                       type="button"
                       className="sub-box"
                       onClick={() => openSuaraDrawer("mission", info.id || title)}
-                      style={{
-                        ...INTERACTIVE_CARD_STYLE,
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 10,
-                        textAlign: "left",
-                        width: "100%",
-                      }}
+                      style={{ ...INTERACTIVE_CARD_STYLE, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, textAlign: "left", width: "100%" }}
                     >
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <strong style={{ fontSize: "0.88rem", color: "#f8fafc", display: "block" }}>{title}</strong>
@@ -2164,7 +2394,7 @@ export default function App() {
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                         <div style={SUARA_CARD_BADGE_STYLE}>
-                          <span style={{ fontSize: "1.18rem", fontWeight: 900, color: "#6ee7b7" }}>{info.suara}</span>
+                          <span style={{ fontSize: "1.18rem", fontWeight: 900, color: "#4ade80" }}>{info.suara}</span>
                           <span style={{ fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.08em", color: "#d1fae5" }}>SUARA</span>
                         </div>
                         <span className="muted">
@@ -2196,33 +2426,56 @@ export default function App() {
                     style={{
                       ...INTERACTIVE_CARD_STYLE,
                       display: "flex",
-                      flexWrap: "wrap",
-                      justifyContent: "space-between",
-                      alignItems: "center",
+                      flexDirection: "column",
                       gap: 8,
                       textAlign: "left",
                       width: "100%",
+                      borderColor: modeInfo.border,
                     }}
                   >
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                        <span className={`pill-badge ${modeInfo.badge}`}>Mode: {modeInfo.label}</span>
-                        <span className="pill-badge pill-indigo" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                          <Icon name="identity" size={12} /> {item.identity}
-                        </span>
-                        <span className="muted" style={{ fontSize: "0.72rem" }}>
-                          {item.date} • {item.time}
-                        </span>
+                    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, width: "100%" }}>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                          <span className="pill-badge" style={getModeBadgeStyle(item.mode)}>
+                            Mode: {modeInfo.label}
+                          </span>
+                          <span className="pill-badge pill-indigo" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                            <Icon name="identity" size={12} /> {item.identity}
+                          </span>
+                          <span className="muted" style={{ fontSize: "0.72rem" }}>
+                            {item.date} • {item.time}
+                          </span>
+                        </div>
+                        <strong style={{ fontSize: "0.9rem", color: "#f8fafc" }}>{item.title}</strong>
+                        <p className="muted" style={{ fontSize: "0.76rem", marginTop: 2, marginBottom: 0 }}>
+                          {item.targetDone}
+                        </p>
                       </div>
-                      <strong style={{ fontSize: "0.9rem", color: "#f8fafc" }}>{item.title}</strong>
-                      <p className="muted" style={{ fontSize: "0.76rem", marginTop: 2, marginBottom: 0 }}>
-                        {item.targetDone}
-                      </p>
+                      <div style={SUARA_CARD_BADGE_STYLE}>
+                        <span style={{ fontSize: "1.1rem", fontWeight: 900, color: "#4ade80" }}>+{item.suara}</span>
+                        <span style={{ fontSize: "0.62rem", fontWeight: 800, letterSpacing: "0.08em", color: "#d1fae5" }}>SUARA</span>
+                      </div>
                     </div>
-                    <div style={SUARA_CARD_BADGE_STYLE}>
-                      <span style={{ fontSize: "1.1rem", fontWeight: 900, color: "#6ee7b7" }}>+{item.suara}</span>
-                      <span style={{ fontSize: "0.62rem", fontWeight: 800, letterSpacing: "0.08em", color: "#d1fae5" }}>SUARA</span>
-                    </div>
+
+                    {item.note && (
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "flex-start",
+                          gap: 6,
+                          fontSize: "0.78rem",
+                          color: "#f8fafc",
+                          padding: "7px 10px",
+                          borderRadius: 9,
+                          background: "rgba(15,23,42,0.7)",
+                          border: "1px solid rgba(148,163,184,0.2)",
+                          width: "100%",
+                        }}
+                      >
+                        <Icon name="note" size={13} />
+                        <span>{item.note}</span>
+                      </div>
+                    )}
                   </button>
                 );
               })
@@ -2231,7 +2484,7 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 3: ESTAFET (di dalam menu "dll") */}
+      {/* TAB 3: ESTAFET */}
       {tab === "estafet" && (
         <section className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
@@ -2291,7 +2544,7 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 4: DEBUGGER (di dalam menu "dll") */}
+      {/* TAB 4: DEBUGGER */}
       {tab === "debugger" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -2303,15 +2556,15 @@ export default function App() {
             {state.triggers.map((t) => (
               <div key={t.id} className="sub-box grid-3" style={{ fontSize: "0.78rem" }}>
                 <div>
-                  <span style={{ color: "#fcd34d", fontWeight: 700, display: "block", fontSize: "0.68rem" }}>PEMICU BERULANG</span>
+                  <span style={{ color: "#fb923c", fontWeight: 700, display: "block", fontSize: "0.68rem" }}>PEMICU BERULANG</span>
                   {t.cue}
                 </div>
                 <div>
-                  <span style={{ color: "#fda4af", fontWeight: 700, display: "block", fontSize: "0.68rem" }}>KEBIASAAN LAMA</span>
+                  <span style={{ color: "#f87171", fontWeight: 700, display: "block", fontSize: "0.68rem" }}>KEBIASAAN LAMA</span>
                   {t.old}
                 </div>
                 <div>
-                  <span style={{ color: "#6ee7b7", fontWeight: 700, display: "block", fontSize: "0.68rem" }}>SOLUSI SEHAT</span>
+                  <span style={{ color: "#4ade80", fontWeight: 700, display: "block", fontSize: "0.68rem" }}>SOLUSI SEHAT</span>
                   {t.solution}
                 </div>
               </div>
@@ -2387,7 +2640,7 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 5: IDENTITAS (MENAMPILKAN SEMUA IDENTITAS & BISA DIKLIK) */}
+      {/* TAB 5: IDENTITAS */}
       {tab === "identitas" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -2395,11 +2648,11 @@ export default function App() {
               <div>
                 <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Semua Kartu Identitas ({allIdentities.length})</h2>
                 <p className="muted">
-                  Klik kartu identitas untuk melihat kalender pelacak habit &amp; riwayat <strong style={{ color: "#6ee7b7" }}>SUARA</strong> penyumbangnya.
+                  Klik kartu identitas untuk melihat kalender pelacak habit &amp; riwayat <strong style={{ color: "#4ade80" }}>SUARA</strong> penyumbangnya.
                 </p>
               </div>
               <div style={SUARA_CARD_BADGE_STYLE}>
-                <span style={{ fontSize: "1.35rem", fontWeight: 900, color: "#6ee7b7" }}>{totalSuara}</span>
+                <span style={{ fontSize: "1.35rem", fontWeight: 900, color: "#4ade80" }}>{totalSuara}</span>
                 <span style={{ fontSize: "0.66rem", fontWeight: 800, letterSpacing: "0.08em", color: "#d1fae5" }}>TOTAL SUARA</span>
               </div>
             </div>
@@ -2427,7 +2680,7 @@ export default function App() {
                         display: "flex",
                         flexDirection: "column",
                         gap: 8,
-                        borderColor: "rgba(52,211,153,0.28)",
+                        borderColor: "rgba(74,222,128,0.28)",
                         textAlign: "left",
                         width: "100%",
                       }}
@@ -2438,14 +2691,14 @@ export default function App() {
                       </div>
                       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", width: "100%" }}>
                         <div style={{ display: "flex", alignItems: "baseline", gap: 7 }}>
-                          <span style={{ fontSize: "2.1rem", fontWeight: 900, lineHeight: 1, color: "#6ee7b7" }}>{suara}</span>
+                          <span style={{ fontSize: "2.1rem", fontWeight: 900, lineHeight: 1, color: "#4ade80" }}>{suara}</span>
                           <span style={{ fontSize: "0.74rem", fontWeight: 800, letterSpacing: "0.1em", color: "#d1fae5" }}>SUARA</span>
                         </div>
                         <span className="muted" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: "0.7rem" }}>
                           {missionCount} misi <Icon name="chevron-right" size={14} />
                         </span>
                       </div>
-                      <MiniHabitStrip logs={idLogs} accent="indigo" />
+                      <MiniHabitStrip logs={idLogs} />
                       <div className="progress-track" style={{ width: "100%" }}>
                         <div className="progress-fill" style={{ width: `${Math.max(10, progress)}%` }} />
                       </div>
@@ -2459,10 +2712,10 @@ export default function App() {
             )}
           </div>
 
-          <div className="glass-card" style={{ borderColor: "rgba(245,158,11,0.3)", display: "flex", flexDirection: "column", gap: 12 }}>
+          <div className="glass-card" style={{ borderColor: "rgba(249,115,22,0.35)", display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
               <div>
-                <h3 style={{ fontSize: "1rem", fontWeight: 700, color: "#fcd34d" }}>Protokol Bangkit Cepat (Get Back on Track)</h3>
+                <h3 style={{ fontSize: "1rem", fontWeight: 700, color: "#fb923c" }}>Protokol Bangkit Cepat (Get Back on Track)</h3>
                 <p className="muted">
                   Jangan reset ke nol. Cukup ambil <strong>5 menit yang baik</strong> untuk kembali ke jalur.
                 </p>
@@ -2490,18 +2743,18 @@ export default function App() {
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <h3 style={{ fontSize: "0.95rem", fontWeight: 700 }}>Prinsip: Sistem vs Target</h3>
-              <button onClick={() => setShowSystem((s) => !s)} style={{ background: "none", border: "none", color: "#6ee7b7", fontSize: "0.78rem", cursor: "pointer" }}>
+              <button onClick={() => setShowSystem((s) => !s)} style={{ background: "none", border: "none", color: "#4ade80", fontSize: "0.78rem", cursor: "pointer" }}>
                 {showSystem ? "Sembunyikan" : "Tampilkan"}
               </button>
             </div>
             {showSystem && (
               <div className="grid-2">
                 <div className="sub-box">
-                  <strong style={{ color: "#fda4af", fontSize: "0.82rem" }}>Target (Sekali Menang)</strong>
+                  <strong style={{ color: "#f87171", fontSize: "0.82rem" }}>Target (Sekali Menang)</strong>
                   <p className="muted">Pemenang dan yang kalah punya target yang sama.</p>
                 </div>
-                <div className="sub-box" style={{ background: "rgba(16,185,129,0.1)", borderColor: "rgba(16,185,129,0.28)" }}>
-                  <strong style={{ color: "#6ee7b7", fontSize: "0.82rem" }}>Sistem (Menang Berulang)</strong>
+                <div className="sub-box" style={{ background: "rgba(34,197,94,0.1)", borderColor: "rgba(74,222,128,0.3)" }}>
+                  <strong style={{ color: "#4ade80", fontSize: "0.82rem" }}>Sistem (Menang Berulang)</strong>
                   <p className="muted" style={{ color: "#d1fae5" }}>
                     Perbaiki kebiasaan kecil harian, maka hasil jangka panjang akan mengikuti.
                   </p>
@@ -2512,7 +2765,7 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 6: TEMPAT SAMPAH (di dalam menu "dll") */}
+      {/* TAB 6: TEMPAT SAMPAH */}
       {tab === "sampah" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -2530,7 +2783,7 @@ export default function App() {
             ) : (
               <div className="grid-2">
                 {trashList.map((m) => (
-                  <div key={m.id} className="sub-box" style={{ display: "flex", flexDirection: "column", gap: 10, borderColor: "rgba(251, 113, 133, 0.28)" }}>
+                  <div key={m.id} className="sub-box" style={{ display: "flex", flexDirection: "column", gap: 10, borderColor: "rgba(248, 113, 113, 0.35)" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
                       <div>
                         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 6 }}>
@@ -2545,7 +2798,7 @@ export default function App() {
                         )}
                       </div>
                       <div style={SUARA_CARD_BADGE_STYLE}>
-                        <span style={{ fontSize: "1.15rem", fontWeight: 900, color: "#6ee7b7" }}>{getMissionSuara(m)}</span>
+                        <span style={{ fontSize: "1.15rem", fontWeight: 900, color: "#4ade80" }}>{getMissionSuara(m)}</span>
                         <span style={{ fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.08em", color: "#d1fae5" }}>SUARA</span>
                       </div>
                     </div>
@@ -2566,12 +2819,11 @@ export default function App() {
         </section>
       )}
 
-      {/* FOOTER */}
       <footer className="footer">
         <span>KUSTODIAN — Sistem To-Do Anti-Gagal (Terhubung ke Supabase)</span>
       </footer>
 
-      {/* NAVIGASI UTAMA (5 ITEM: 4 UTAMA + "dll") */}
+      {/* NAVIGASI UTAMA */}
       <nav className="mobile-nav">
         {PRIMARY_NAV.map((item) => (
           <button
@@ -2600,7 +2852,7 @@ export default function App() {
                 height: 16,
                 padding: "0 4px",
                 borderRadius: 999,
-                background: "#fb7185",
+                background: "#ef4444",
                 color: "#fff",
                 fontSize: "0.62rem",
                 fontWeight: 700,
@@ -2643,8 +2895,8 @@ export default function App() {
                       gap: 12,
                       textAlign: "left",
                       cursor: "pointer",
-                      borderColor: active ? "rgba(52, 211, 153, 0.6)" : "var(--border)",
-                      background: active ? "rgba(16, 185, 129, 0.14)" : undefined,
+                      borderColor: active ? "rgba(74, 222, 128, 0.6)" : "var(--border)",
+                      background: active ? "rgba(34, 197, 94, 0.14)" : undefined,
                       width: "100%",
                     }}
                   >
@@ -2653,11 +2905,11 @@ export default function App() {
                         width: 36,
                         height: 36,
                         borderRadius: 10,
-                        background: active ? "rgba(16, 185, 129, 0.2)" : "rgba(148, 163, 184, 0.12)",
+                        background: active ? "rgba(34, 197, 94, 0.2)" : "rgba(148, 163, 184, 0.12)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        color: active ? "#6ee7b7" : "#cbd5e1",
+                        color: active ? "#4ade80" : "#cbd5e1",
                         flexShrink: 0,
                       }}
                     >
@@ -2680,7 +2932,7 @@ export default function App() {
         </div>
       )}
 
-      {/* MODAL DRILL-DOWN DETAIL SUARA + PELACAK HABIT (MODE / MISI / IDENTITAS) */}
+      {/* MODAL DRILL-DOWN DETAIL SUARA + PELACAK HABIT */}
       {suaraDrawer && suaraDrawerContent && (
         <div className="modal-backdrop" onClick={() => setSuaraDrawer(null)} style={{ zIndex: 9000, padding: 14 }}>
           <div
@@ -2699,7 +2951,6 @@ export default function App() {
               border: "1px solid rgba(148,163,184,0.22)",
             }}
           >
-            {/* Header Modal Minimalis */}
             <div
               style={{
                 padding: "16px 18px",
@@ -2719,7 +2970,9 @@ export default function App() {
                       <Icon name="arrow-left" size={13} /> Kembali
                     </button>
                   )}
-                  <span className={`pill-badge ${suaraDrawerContent.badge}`}>{suaraDrawerContent.eyebrow}</span>
+                  <span className={`pill-badge ${suaraDrawerContent.modeKey ? "" : suaraDrawerContent.badge}`} style={suaraDrawerContent.modeKey ? getModeBadgeStyle(suaraDrawerContent.modeKey) : undefined}>
+                    {suaraDrawerContent.eyebrow}
+                  </span>
                 </div>
                 <h3 style={{ fontSize: "1.12rem", fontWeight: 800, color: "#f8fafc", lineHeight: 1.3 }}>{suaraDrawerContent.title}</h3>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
@@ -2735,12 +2988,9 @@ export default function App() {
               </button>
             </div>
 
-            {/* Body Scrollable */}
             <div style={{ padding: "16px 18px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 16 }}>
-              {/* Kalender Pelacak Habit & Statistik Konsistensi */}
               <HabitTrackerGrid logs={suaraDrawerContent.logs} accent={suaraDrawerContent.accent} />
 
-              {/* Jika tipe = mission, tampilkan spesifikasi lengkap misinya */}
               {suaraDrawerContent.mission && (
                 <div>
                   <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8 }}>Detail Misi</div>
@@ -2748,7 +2998,6 @@ export default function App() {
                 </div>
               )}
 
-              {/* Jika tipe = identity, tampilkan daftar misi penyumbang */}
               {suaraDrawerContent.identityMissions && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Misi Penyumbang Suara ({suaraDrawerContent.identityMissions.length})</div>
@@ -2763,15 +3012,7 @@ export default function App() {
                         type="button"
                         className="sub-box"
                         onClick={() => openSuaraDrawer("mission", m.id, true)}
-                        style={{
-                          ...INTERACTIVE_CARD_STYLE,
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          gap: 10,
-                          textAlign: "left",
-                          width: "100%",
-                        }}
+                        style={{ ...INTERACTIVE_CARD_STYLE, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, textAlign: "left", width: "100%" }}
                       >
                         <div style={{ minWidth: 0, flex: 1 }}>
                           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 4 }}>
@@ -2787,7 +3028,7 @@ export default function App() {
                         </div>
                         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                           <div style={SUARA_CARD_BADGE_STYLE}>
-                            <span style={{ fontSize: "1.1rem", fontWeight: 900, color: "#6ee7b7" }}>{getMissionSuara(m)}</span>
+                            <span style={{ fontSize: "1.1rem", fontWeight: 900, color: "#4ade80" }}>{getMissionSuara(m)}</span>
                             <span style={{ fontSize: "0.58rem", fontWeight: 800, letterSpacing: "0.08em", color: "#d1fae5" }}>SUARA</span>
                           </div>
                           <span className="muted">
@@ -2800,7 +3041,6 @@ export default function App() {
                 </div>
               )}
 
-              {/* Daftar Riwayat / Asal-Usul Suara */}
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Riwayat Aksi ({suaraDrawerContent.logs.length})</div>
 
@@ -2813,20 +3053,13 @@ export default function App() {
                     const logMode = MODE_LABELS[log.mode] || MODE_LABELS.normal;
                     const linkedMission = findMissionByLog(log);
                     return (
-                      <div
-                        key={log.id}
-                        className="sub-box"
-                        style={{
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: 8,
-                          borderColor: "rgba(148,163,184,0.18)",
-                        }}
-                      >
+                      <div key={log.id} className="sub-box" style={{ display: "flex", flexDirection: "column", gap: 8, borderColor: logMode.border }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
                           <div style={{ minWidth: 0, flex: 1 }}>
                             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                              <span className={`pill-badge ${logMode.badge}`}>{logMode.label}</span>
+                              <span className="pill-badge" style={getModeBadgeStyle(log.mode)}>
+                                {logMode.label}
+                              </span>
                               <span className="pill-badge pill-indigo" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                                 <Icon name="identity" size={11} /> {log.identity}
                               </span>
@@ -2842,12 +3075,31 @@ export default function App() {
                             </div>
                           </div>
                           <div style={SUARA_CARD_BADGE_STYLE}>
-                            <span style={{ fontSize: "1.02rem", fontWeight: 900, color: "#6ee7b7" }}>+{log.suara || 1}</span>
+                            <span style={{ fontSize: "1.02rem", fontWeight: 900, color: "#4ade80" }}>+{log.suara || 1}</span>
                             <span style={{ fontSize: "0.56rem", fontWeight: 800, letterSpacing: "0.08em", color: "#d1fae5" }}>SUARA</span>
                           </div>
                         </div>
 
                         {log.targetDone && <div style={{ fontSize: "0.8rem", color: "#e2e8f0", padding: "7px 10px", borderRadius: 8, background: "rgba(2,6,23,0.45)", border: "1px solid rgba(148,163,184,0.12)" }}>{log.targetDone}</div>}
+
+                        {log.note && (
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "flex-start",
+                              gap: 6,
+                              fontSize: "0.78rem",
+                              color: "#f8fafc",
+                              padding: "7px 10px",
+                              borderRadius: 8,
+                              background: "rgba(30,41,59,0.7)",
+                              border: "1px solid rgba(148,163,184,0.22)",
+                            }}
+                          >
+                            <Icon name="note" size={13} />
+                            <span>{log.note}</span>
+                          </div>
+                        )}
 
                         {suaraDrawer.type === "mode" && linkedMission && (
                           <button
@@ -2858,7 +3110,7 @@ export default function App() {
                               background: "none",
                               border: "none",
                               padding: 0,
-                              color: "#6ee7b7",
+                              color: "#4ade80",
                               fontSize: "0.74rem",
                               fontWeight: 600,
                               cursor: "pointer",
@@ -2980,7 +3232,7 @@ export default function App() {
         </div>
       )}
 
-      {/* MODAL EDIT LENGKAP MISI */}
+      {/* MODAL EDIT LENGKAP MISI + WARNA KARTU */}
       {editModal && (
         <div className="modal-backdrop" onClick={() => setEditModal(null)}>
           <form className="modal-box" onClick={(e) => e.stopPropagation()} onSubmit={submitEditMission}>
@@ -3047,6 +3299,8 @@ export default function App() {
               <input className="input" placeholder="Opsional: cara agar terasa menyenangkan..." value={editModal.fun} onChange={(e) => setEditModal({ ...editModal, fun: e.target.value })} />
             </label>
 
+            <CustomColorPicker value={editModal.cardColor} onChange={(val) => setEditModal({ ...editModal, cardColor: val })} />
+
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 4 }}>
               <button type="button" className="btn btn-dark" onClick={() => setEditModal(null)}>
                 Batal
@@ -3063,7 +3317,7 @@ export default function App() {
       {deleteConfirm && (
         <div className="modal-backdrop" onClick={() => setDeleteConfirm(null)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 400, textAlign: "center" }}>
-            <div style={{ display: "flex", justifyContent: "center", color: "#fb7185" }}>
+            <div style={{ display: "flex", justifyContent: "center", color: "#f87171" }}>
               <Icon name="alert" size={34} />
             </div>
             <h3 style={{ fontSize: "1.05rem", fontWeight: 700 }}>{deleteConfirm.permanent ? "Hapus Permanen?" : "Pindahkan ke Tempat Sampah?"}</h3>
@@ -3090,7 +3344,7 @@ export default function App() {
         </div>
       )}
 
-      {/* MODAL TAMBAH MISI */}
+      {/* MODAL TAMBAH MISI + WARNA KARTU */}
       {addOpen && (
         <div className="modal-backdrop" onClick={() => setAddOpen(false)}>
           <form className="modal-box" onClick={(e) => e.stopPropagation()} onSubmit={submitMission}>
@@ -3118,6 +3372,9 @@ export default function App() {
             <input className="input" placeholder="Mode Medium (Versi Standar)" value={newMission.standard} onChange={(e) => setNewMission({ ...newMission, standard: e.target.value })} />
             <input className="input" required placeholder="Mode Less (Versi Mikro 2–5 Menit)" value={newMission.micro} onChange={(e) => setNewMission({ ...newMission, micro: e.target.value })} />
             <input className="input" placeholder="Alternatif Seru (Fun Pivot)" value={newMission.fun} onChange={(e) => setNewMission({ ...newMission, fun: e.target.value })} />
+
+            <CustomColorPicker value={newMission.cardColor} onChange={(val) => setNewMission({ ...newMission, cardColor: val })} />
+
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
               <button type="button" className="btn btn-dark" onClick={() => setAddOpen(false)}>
                 Batal
@@ -3133,7 +3390,7 @@ export default function App() {
       {/* MODAL DETAIL MISI + 3 GRAFIK */}
       {detailModal && <MissionDetailModal mission={detailModal} onClose={() => setDetailModal(null)} onStartTimer={(m) => openTimer(m.title, 180, "Bersedialah tidak nyaman selama 3 menit pertama, sisanya akan mengalir.")} />}
 
-      {/* MODAL PEMBACA ARTIKEL (FULLSCREEN DI DALAM WEB) */}
+      {/* MODAL PEMBACA ARTIKEL */}
       {activeArticle && (
         <div
           className="modal-backdrop"
@@ -3177,17 +3434,7 @@ export default function App() {
               }}
             >
               <div style={{ minWidth: 0, flex: 1 }}>
-                <h3
-                  style={{
-                    fontSize: articleFullscreen ? "0.9rem" : "0.98rem",
-                    fontWeight: 700,
-                    whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                  }}
-                >
-                  {activeArticle.title}
-                </h3>
+                <h3 style={{ fontSize: articleFullscreen ? "0.9rem" : "0.98rem", fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{activeArticle.title}</h3>
                 {!articleFullscreen && (
                   <span className="muted" style={{ fontSize: "0.72rem" }}>
                     {activeArticle.fileName} • Tema Gelap Otomatis
@@ -3204,19 +3451,7 @@ export default function App() {
                 </button>
               </div>
             </div>
-            <iframe
-              title={activeArticle.title}
-              srcDoc={activeArticle.html}
-              sandbox="allow-scripts allow-downloads allow-same-origin"
-              style={{
-                flex: 1,
-                width: "100%",
-                height: "100%",
-                border: 0,
-                display: "block",
-                background: "#0f172a",
-              }}
-            />
+            <iframe title={activeArticle.title} srcDoc={activeArticle.html} sandbox="allow-scripts allow-downloads allow-same-origin" style={{ flex: 1, width: "100%", height: "100%", border: 0, display: "block", background: "#0f172a" }} />
           </div>
         </div>
       )}
