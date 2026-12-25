@@ -1634,38 +1634,61 @@ export default function App() {
       targetDate: targetDate || "",
     };
 
+    const editId = editModal.id;
+    const oldMission = state.missions.find((m) => m.id === editId);
+
+    // Ikut perbarui state.missions dan riwayat (state.history) agar suara langsung pindah
     setState((prev) => ({
       ...prev,
-      missions: prev.missions.map((m) => (m.id === editModal.id ? { ...m, ...updated } : m)),
+      missions: prev.missions.map((m) => (m.id === editId ? { ...m, ...updated } : m)),
+      history: (prev.history || []).map((log) =>
+        log.missionId === editId || (oldMission && log.title === oldMission.title)
+          ? {
+              ...log,
+              title: updated.title,
+              identity: updated.identity,
+              category: updated.category,
+            }
+          : log,
+      ),
     }));
-    const editId = editModal.id;
     setEditModal(null);
 
-    const { error } = await supabase
-      .from("missions")
-      .update({
-        title: updated.title,
-        identity: updated.identity,
-        category: updated.category,
-        full_mode: updated.full,
-        standard_mode: updated.standard,
-        micro_mode: updated.micro,
-        fun_pivot: updated.fun,
-        card_color: cleanColor || null,
-        repeat_type: updated.repeatType,
-        target_date: targetDate,
-      })
-      .eq("id", editId);
+    const [missionRes, historyRes] = await Promise.all([
+      supabase
+        .from("missions")
+        .update({
+          title: updated.title,
+          identity: updated.identity,
+          category: updated.category,
+          full_mode: updated.full,
+          standard_mode: updated.standard,
+          micro_mode: updated.micro,
+          fun_pivot: updated.fun,
+          card_color: cleanColor || null,
+          repeat_type: updated.repeatType,
+          target_date: targetDate,
+        })
+        .eq("id", editId),
+      supabase
+        .from("history_logs")
+        .update({
+          title: updated.title,
+          identity: updated.identity,
+          category: updated.category,
+        })
+        .eq("mission_id", editId),
+    ]);
 
-    if (error) {
-      console.error("Gagal edit misi di Supabase:", error);
-      notify("Gagal perbarui di Supabase: " + error.message);
+    if (missionRes.error || historyRes.error) {
+      console.error("Gagal edit misi / riwayat di Supabase:", missionRes.error || historyRes.error);
+      notify("Gagal perbarui di Supabase: " + (missionRes.error || historyRes.error).message);
       setSyncStatus("error");
       return;
     }
 
     setSyncStatus("synced");
-    notify("Perubahan misi tersimpan di Supabase!");
+    notify("Perubahan misi & riwayat suara tersimpan di Supabase!");
   };
 
   const moveMissionToTrash = async (mission) => {
