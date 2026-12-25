@@ -23,7 +23,7 @@ function hexToRgba(hex, alpha = 0.2) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-// Skema warna baru: Peak (Hijau), Medium (Oranye), Less (Merah) — lebih terang & menyala
+// Skema warna: Peak (Hijau), Medium (Oranye), Less (Merah) — lebih terang & menyala
 const MODE_LABELS = {
   peak: {
     label: "Peak",
@@ -131,7 +131,6 @@ const INTERACTIVE_CARD_STYLE = {
   transition: "border-color 0.2s ease, transform 0.15s ease, background 0.2s ease",
 };
 
-// Style badge dinamis sesuai mode Peak (hijau) / Medium (oranye) / Less (merah)
 function getModeBadgeStyle(modeKey) {
   const info = MODE_LABELS[modeKey] || MODE_LABELS.normal;
   return {
@@ -141,7 +140,6 @@ function getModeBadgeStyle(modeKey) {
   };
 }
 
-// Format YYYY-MM-DD sesuai zona waktu lokal perangkat (WIB)
 function getLocalDateStr(dateObj = new Date()) {
   return dateObj.toLocaleDateString("en-CA");
 }
@@ -160,10 +158,9 @@ function formatDateId(dateStr) {
   return `${d} ${MONTH_NAMES[m - 1]} ${y}`;
 }
 
-// Hitung statistik konsistensi, peta jumlah suara, & mode dominan per tanggal dari history_logs
 function computeHabitStats(logs = []) {
   const dateCounts = {};
-  const dateModes = {}; // menyimpan mode dominan per tanggal (Peak > Medium > Less)
+  const dateModes = {};
 
   logs.forEach((item) => {
     if (!item?.date) return;
@@ -470,15 +467,6 @@ function Icon({ name, size = 18, strokeWidth = 1.9, className = "" }) {
       return (
         <svg {...props}>
           <path d="M12 2l2.4 7.4L22 12l-7.6 2.6L12 22l-2.4-7.4L2 12l7.6-2.6L12 2z" />
-        </svg>
-      );
-    case "more":
-      return (
-        <svg {...props}>
-          <rect x="4" y="4" width="6" height="6" rx="1.5" />
-          <rect x="14" y="4" width="6" height="6" rx="1.5" />
-          <rect x="4" y="14" width="6" height="6" rx="1.5" />
-          <rect x="14" y="14" width="6" height="6" rx="1.5" />
         </svg>
       );
     case "upload":
@@ -1050,12 +1038,10 @@ export default function App() {
 
   const [tab, setTab] = useState("home");
   const [missionFilter, setMissionFilter] = useState("today");
-  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [showSystem, setShowSystem] = useState(true);
   const [syncStatus, setSyncStatus] = useState("loading");
 
-  // Catatan sementara per misi (reset otomatis saat diselesaikan & saat ganti hari)
   const [missionNotes, setMissionNotes] = useState(() => state.missionNotes || {});
 
   // Modals
@@ -1108,7 +1094,7 @@ export default function App() {
   };
 
   /* ---------- DUKUNGAN TOMBOL KEMBALI (BACK BUTTON HP / BROWSER) ---------- */
-  const hasOverlayOpen = Boolean(activeArticle || timerModal || funModal || editModal || deleteConfirm || detailModal || suaraDrawer || addOpen || moreMenuOpen);
+  const hasOverlayOpen = Boolean(activeArticle || timerModal || funModal || editModal || deleteConfirm || detailModal || suaraDrawer || addOpen);
 
   const pushedHistoryRef = useRef(false);
 
@@ -1136,8 +1122,6 @@ export default function App() {
       } else {
         setSuaraDrawer(null);
       }
-    } else if (moreMenuOpen) {
-      setMoreMenuOpen(false);
     }
   };
 
@@ -1191,7 +1175,6 @@ export default function App() {
     setArticleFullscreen(false);
   };
 
-  // Simpan draft catatan sementara ke localStorage bersama state
   useEffect(() => {
     setState((prev) => ({ ...prev, missionNotes }));
   }, [missionNotes]);
@@ -1386,7 +1369,6 @@ export default function App() {
     } catch {}
   }, [state]);
 
-  // Auto-reset tiap pergantian hari (termasuk mengosongkan catatan draft harian)
   useEffect(() => {
     const checkDailyReset = () => {
       const today = getLocalDateStr();
@@ -1496,7 +1478,6 @@ export default function App() {
       time: timeStr,
     };
 
-    // Kosongkan catatan misi setelah selesai agar bersih di misi berikutnya
     setMissionNotes((prev) => {
       const next = { ...prev };
       delete next[id];
@@ -1862,25 +1843,15 @@ export default function App() {
     return null;
   })();
 
-  const PRIMARY_NAV = [
+  const NAV_ITEMS = [
     { id: "home", icon: "home", label: "Home" },
     { id: "misi", icon: "target", label: "Misi" },
     { id: "riwayat", icon: "history", label: "Riwayat" },
     { id: "identitas", icon: "identity", label: "Identitas" },
+    { id: "estafet", icon: "relay", label: "Estafet" },
+    { id: "debugger", icon: "debugger", label: "Debugger" },
+    { id: "sampah", icon: "trash", label: "Sampah", badge: trashList.length },
   ];
-
-  const MORE_NAV = [
-    { id: "estafet", icon: "relay", label: "Estafet", desc: "Checklist & catatan untuk diri besok" },
-    { id: "debugger", icon: "debugger", label: "Debugger", desc: "Pemicu, aturan friksi & tribe pendukung" },
-    {
-      id: "sampah",
-      icon: "trash",
-      label: trashList.length > 0 ? `Sampah (${trashList.length})` : "Sampah",
-      desc: "Misi yang dihapus sementara & pemulihan",
-    },
-  ];
-
-  const isMoreTabActive = MORE_NAV.some((item) => item.id === tab);
 
   return (
     <div className="app-container">
@@ -2124,7 +2095,6 @@ export default function App() {
                 const missionLogs = getMissionLogs(m);
                 const missionSuara = missionLogs.reduce((sum, item) => sum + (item.suara || 1), 0);
 
-                // Gaya glass ringan berbasis warna custom kartu misi
                 const hasCustomColor = Boolean(m.cardColor && /^#[0-9a-fA-F]{3,6}$/.test(m.cardColor));
                 const customCardStyle = hasCustomColor
                   ? {
@@ -2173,7 +2143,6 @@ export default function App() {
                         </div>
                       </div>
 
-                      {/* Mini Pelacak 7 Hari Terakhir (Warna Menyala Sesuai Mode) */}
                       <button
                         type="button"
                         onClick={() => openSuaraDrawer("mission", m.id)}
@@ -2190,7 +2159,6 @@ export default function App() {
                         <MiniHabitStrip logs={missionLogs} />
                       </button>
 
-                      {/* Pilihan Mode: Peak (Hijau) / Medium (Oranye) / Less (Merah) */}
                       <div className="mission-mode-group">
                         <button
                           type="button"
@@ -2228,7 +2196,6 @@ export default function App() {
                         </p>
                       )}
 
-                      {/* Input Catatan Harian untuk Misi Ini (Otomatis Tersimpan ke History & Kosong Kembali Setelah Selesai) */}
                       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "0.68rem", color: "var(--muted)", fontWeight: 600 }}>
                           <Icon name="note" size={12} />
@@ -2323,7 +2290,6 @@ export default function App() {
               </button>
             </div>
 
-            {/* 3 KARTU MODE INTERAKTIF (Peak Hijau / Medium Oranye / Less Merah) */}
             <div className="grid-3">
               {[
                 { key: "peak", icon: "zap", label: "Mode Peak", count: modeStats.peak, desc: "Versi penuh saat energi tinggi" },
@@ -2823,114 +2789,33 @@ export default function App() {
         <span>KUSTODIAN — Sistem To-Do Anti-Gagal (Terhubung ke Supabase)</span>
       </footer>
 
-      {/* NAVIGASI UTAMA */}
-      <nav className="mobile-nav">
-        {PRIMARY_NAV.map((item) => (
-          <button
-            key={item.id}
-            className={`mobile-nav-btn ${tab === item.id ? "active" : ""}`}
-            onClick={() => {
-              setTab(item.id);
-              setMoreMenuOpen(false);
-            }}
-          >
-            <Icon name={item.icon} size={18} strokeWidth={tab === item.id ? 2.2 : 1.75} />
-            <span>{item.label}</span>
-          </button>
-        ))}
-
-        <button className={`mobile-nav-btn ${isMoreTabActive || moreMenuOpen ? "active" : ""}`} onClick={() => setMoreMenuOpen((prev) => !prev)} style={{ position: "relative" }}>
-          <Icon name="more" size={18} strokeWidth={isMoreTabActive || moreMenuOpen ? 2.2 : 1.75} />
-          <span>dll</span>
-          {trashList.length > 0 && (
-            <span
-              style={{
-                position: "absolute",
-                top: 4,
-                right: "22%",
-                minWidth: 16,
-                height: 16,
-                padding: "0 4px",
-                borderRadius: 999,
-                background: "#ef4444",
-                color: "#fff",
-                fontSize: "0.62rem",
-                fontWeight: 700,
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
+      {/* NAVIGASI BAWAH — SCROLL HORIZONTAL MODERN & MINIMALIS */}
+      <nav className="mobile-nav mobile-nav-scroll" aria-label="Navigasi utama">
+        {NAV_ITEMS.map((item) => {
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`mobile-nav-btn ${active ? "active" : ""}`}
+              onClick={(e) => {
+                setTab(item.id);
+                e.currentTarget.scrollIntoView({
+                  behavior: "smooth",
+                  inline: "center",
+                  block: "nearest",
+                });
               }}
             >
-              {trashList.length}
-            </span>
-          )}
-        </button>
+              <span className="nav-icon-wrap">
+                <Icon name={item.icon} size={18} strokeWidth={active ? 2.2 : 1.75} />
+                {item.badge > 0 && <span className="nav-badge">{item.badge}</span>}
+              </span>
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
       </nav>
-
-      {/* POPUP MENU "dll" */}
-      {moreMenuOpen && (
-        <div className="modal-backdrop" onClick={() => setMoreMenuOpen(false)} style={{ alignItems: "flex-end", paddingBottom: 80 }}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 420, gap: 10 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <h3 style={{ fontSize: "1rem", fontWeight: 700 }}>Menu Lainnya (dll)</h3>
-              <button type="button" className="btn btn-dark" onClick={() => setMoreMenuOpen(false)} style={{ padding: "5px 10px", fontSize: "0.75rem" }}>
-                Tutup
-              </button>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {MORE_NAV.map((item) => {
-                const active = tab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="sub-box"
-                    onClick={() => {
-                      setTab(item.id);
-                      setMoreMenuOpen(false);
-                    }}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 12,
-                      textAlign: "left",
-                      cursor: "pointer",
-                      borderColor: active ? "rgba(74, 222, 128, 0.6)" : "var(--border)",
-                      background: active ? "rgba(34, 197, 94, 0.14)" : undefined,
-                      width: "100%",
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: 10,
-                        background: active ? "rgba(34, 197, 94, 0.2)" : "rgba(148, 163, 184, 0.12)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        color: active ? "#4ade80" : "#cbd5e1",
-                        flexShrink: 0,
-                      }}
-                    >
-                      <Icon name={item.icon} size={18} />
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <strong style={{ fontSize: "0.9rem", color: "#f8fafc", display: "block" }}>{item.label}</strong>
-                      <span className="muted" style={{ fontSize: "0.74rem" }}>
-                        {item.desc}
-                      </span>
-                    </div>
-                    <span className="muted" style={{ fontSize: "0.85rem" }}>
-                      →
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* MODAL DRILL-DOWN DETAIL SUARA + PELACAK HABIT */}
       {suaraDrawer && suaraDrawerContent && (
@@ -3328,7 +3213,7 @@ export default function App() {
                 </>
               ) : (
                 <>
-                  Misi <strong>"{deleteConfirm.mission.title}"</strong> belum terhapus permanen dan masih bisa dipulihkan kapan saja dari menu <strong>dll → Sampah</strong>.
+                  Misi <strong>"{deleteConfirm.mission.title}"</strong> belum terhapus permanen dan masih bisa dipulihkan kapan saja dari tab <strong>Sampah</strong>.
                 </>
               )}
             </p>
