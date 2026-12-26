@@ -1147,7 +1147,16 @@ function ReorderableNav({ items, activeTab, onSelectTab, onReorder }) {
   const [dragOffsetX, setDragOffsetX] = useState(0);
   const navRef = useRef(null);
   const longPressTimerRef = useRef(null);
-  const dragStateRef = useRef({ active: false, id: null, startX: 0, lastSwapIdx: -1, suppressClick: false });
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+
+  const dragStateRef = useRef({
+    active: false,
+    id: null,
+    startX: 0,
+    lastX: 0,
+    suppressClick: false,
+  });
 
   const clearLongPress = () => {
     if (longPressTimerRef.current) {
@@ -1156,43 +1165,17 @@ function ReorderableNav({ items, activeTab, onSelectTab, onReorder }) {
     }
   };
 
-  const handlePointerDown = (e, itemId) => {
-    if (e.button !== undefined && e.button !== 0) return;
-    const startX = e.clientX;
-    dragStateRef.current.suppressClick = false;
-
-    clearLongPress();
-    longPressTimerRef.current = setTimeout(() => {
-      dragStateRef.current = {
-        active: true,
-        id: itemId,
-        startX,
-        lastSwapIdx: items.findIndex((i) => i.id === itemId),
-        suppressClick: true,
-      };
-      setDraggingId(itemId);
-      setDragOffsetX(0);
-      if (navigator.vibrate) {
-        try {
-          navigator.vibrate(25);
-        } catch {}
-      }
-    }, 320);
-  };
-
-  const handlePointerMove = (e) => {
-    if (!dragStateRef.current.active) {
-      return;
-    }
-    const currentX = e.clientX;
+  const updateDragPosition = (currentX) => {
     const dx = currentX - dragStateRef.current.startX;
+    dragStateRef.current.lastX = currentX;
     setDragOffsetX(dx);
 
     const navEl = navRef.current;
     if (!navEl) return;
     const buttons = Array.from(navEl.querySelectorAll("[data-nav-id]"));
     const dragId = dragStateRef.current.id;
-    const fromIdx = items.findIndex((i) => i.id === dragId);
+    const currentItems = itemsRef.current;
+    const fromIdx = currentItems.findIndex((i) => i.id === dragId);
     if (fromIdx === -1) return;
 
     let targetIdx = fromIdx;
@@ -1205,13 +1188,33 @@ function ReorderableNav({ items, activeTab, onSelectTab, onReorder }) {
     }
 
     if (targetIdx !== fromIdx) {
-      const next = [...items];
+      const next = [...currentItems];
       const [moved] = next.splice(fromIdx, 1);
       next.splice(targetIdx, 0, moved);
       onReorder(next.map((x) => x.id));
       dragStateRef.current.startX = currentX;
       setDragOffsetX(0);
     }
+  };
+
+  const startHold = (clientX, itemId) => {
+    dragStateRef.current.suppressClick = false;
+    dragStateRef.current.startX = clientX;
+    dragStateRef.current.lastX = clientX;
+
+    clearLongPress();
+    longPressTimerRef.current = setTimeout(() => {
+      dragStateRef.current.active = true;
+      dragStateRef.current.id = itemId;
+      dragStateRef.current.suppressClick = true;
+      setDraggingId(itemId);
+      setDragOffsetX(0);
+      if (navigator.vibrate) {
+        try {
+          navigator.vibrate(25);
+        } catch {}
+      }
+    }, 320);
   };
 
   const endDrag = () => {
@@ -1225,28 +1228,60 @@ function ReorderableNav({ items, activeTab, onSelectTab, onReorder }) {
   };
 
   useEffect(() => {
-    const onMove = (e) => handlePointerMove(e);
-    const onUp = () => endDrag();
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
+    // Handler Mouse (Laptop)
+    const onMouseMove = (e) => {
+      if (!dragStateRef.current.active) return;
+      updateDragPosition(e.clientX);
+    };
+    const onMouseUp = () => endDrag();
+
+    // Handler Touch (HP) — passive: false agar bisa preventDefault saat mode drag aktif
+    const onTouchMove = (e) => {
+      if (!e.touches || e.touches.length === 0) return;
+      const x = e.touches[0].clientX;
+
+      if (!dragStateRef.current.active) {
+        // Jika jari bergeser > 8px sebelum 320ms, batalkan long-press supaya user bisa scroll navbar
+        if (Math.abs(x - dragStateRef.current.startX) > 8) {
+          clearLongPress();
+        }
+        return;
+      }
+
+      // Saat sedang drag tombol, hentikan scroll navbar agar tombol ikut jari
+      e.preventDefault();
+      updateDragPosition(x);
+    };
+    const onTouchEnd = () => endDrag();
+
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("touchend", onTouchEnd);
+    window.addEventListener("touchcancel", onTouchEnd);
+
     return () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchcancel", onTouchEnd);
       clearLongPress();
     };
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <nav
       ref={navRef}
       className="mobile-nav mobile-nav-scroll"
       aria-label="Navigasi utama (tekan lama untuk memindahkan urutan)"
+      onContextMenu={(e) => e.preventDefault()}
       style={{
-        touchAction: draggingId ? "none" : "pan-x",
         userSelect: "none",
         WebkitUserSelect: "none",
+        WebkitTouchCallout: "none",
+        overflowX: draggingId ? "hidden" : "auto",
       }}
     >
       {items.map((item) => {
@@ -1258,7 +1293,15 @@ function ReorderableNav({ items, activeTab, onSelectTab, onReorder }) {
             data-nav-id={item.id}
             type="button"
             className={`mobile-nav-btn ${active ? "active" : ""}`}
-            onPointerDown={(e) => handlePointerDown(e, item.id)}
+            onMouseDown={(e) => {
+              if (e.button === 0) startHold(e.clientX, item.id);
+            }}
+            onTouchStart={(e) => {
+              if (e.touches && e.touches.length > 0) {
+                startHold(e.touches[0].clientX, item.id);
+              }
+            }}
+            onContextMenu={(e) => e.preventDefault()}
             onClick={(e) => {
               if (dragStateRef.current.suppressClick) {
                 dragStateRef.current.suppressClick = false;
@@ -1279,6 +1322,7 @@ function ReorderableNav({ items, activeTab, onSelectTab, onReorder }) {
               borderColor: isDragging ? "rgba(74,222,128,0.8)" : undefined,
               opacity: draggingId && !isDragging ? 0.72 : 1,
               cursor: isDragging ? "grabbing" : "pointer",
+              WebkitTouchCallout: "none",
             }}
           >
             <span className="nav-icon-wrap">
