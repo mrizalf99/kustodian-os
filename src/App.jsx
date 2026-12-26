@@ -6,6 +6,9 @@ import { DEFAULT_STATE } from "./data/seedData";
 
 const STORAGE_KEY = "kustodian_anti_gagal_react_v2";
 const ARTICLES_STORAGE_KEY = "kustodian_uploaded_articles_v1";
+const NAV_ORDER_KEY = "kustodian_nav_order_v1";
+
+const DEFAULT_NAV_ORDER = ["home", "misi", "riwayat", "identitas", "estafet", "debugger", "sampah"];
 
 // Helper konversi HEX ke RGBA untuk efek glass ringan di kartu misi
 function hexToRgba(hex, alpha = 0.2) {
@@ -24,7 +27,7 @@ function hexToRgba(hex, alpha = 0.2) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-// Skema warna: Peak (Hijau), Medium (Oranye), Less (Merah) — lebih terang & menyala
+// Skema warna: Peak (Hijau), Medium (Oranye), Less (Merah)
 const MODE_LABELS = {
   peak: {
     label: "Peak",
@@ -74,28 +77,13 @@ const CATEGORIES = ["Kesehatan", "Karya", "Pikiran", "Finansial", "Sosial", "Lai
 
 const MONTH_NAMES = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 const DAY_HEADERS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+const DAY_NAMES_FULL = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
 const ACCENT_PALETTES = {
-  emerald: {
-    main: "#22c55e",
-    light: "#4ade80",
-    border: "rgba(74, 222, 128, 0.55)",
-  },
-  indigo: {
-    main: "#818cf8",
-    light: "#a5b4fc",
-    border: "rgba(129, 140, 248, 0.55)",
-  },
-  amber: {
-    main: "#f97316",
-    light: "#fb923c",
-    border: "rgba(251, 146, 60, 0.55)",
-  },
-  red: {
-    main: "#ef4444",
-    light: "#f87171",
-    border: "rgba(248, 113, 113, 0.55)",
-  },
+  emerald: { main: "#22c55e", light: "#4ade80", border: "rgba(74, 222, 128, 0.55)" },
+  indigo: { main: "#818cf8", light: "#a5b4fc", border: "rgba(129, 140, 248, 0.55)" },
+  amber: { main: "#f97316", light: "#fb923c", border: "rgba(251, 146, 60, 0.55)" },
+  red: { main: "#ef4444", light: "#f87171", border: "rgba(248, 113, 113, 0.55)" },
 };
 
 const SUARA_HERO_NUM_STYLE = {
@@ -132,6 +120,18 @@ const INTERACTIVE_CARD_STYLE = {
   transition: "border-color 0.2s ease, transform 0.15s ease, background 0.2s ease",
 };
 
+const SELECT_COMPACT_STYLE = {
+  background: "rgba(15,23,42,0.92)",
+  color: "#f8fafc",
+  border: "1px solid rgba(148,163,184,0.28)",
+  borderRadius: 8,
+  padding: "4px 8px",
+  fontSize: "0.76rem",
+  fontWeight: 700,
+  cursor: "pointer",
+  outline: "none",
+};
+
 function getModeBadgeStyle(modeKey) {
   const info = MODE_LABELS[modeKey] || MODE_LABELS.normal;
   return {
@@ -156,20 +156,42 @@ function formatDateId(dateStr) {
   if (!dateStr) return "-";
   const [y, m, d] = dateStr.split("-").map(Number);
   if (!y || !m || !d) return dateStr;
-  return `${d} ${MONTH_NAMES[m - 1]} ${y}`;
+  const dt = new Date(y, m - 1, d);
+  const dayName = DAY_NAMES_FULL[dt.getDay()];
+  return `${dayName}, ${d} ${MONTH_NAMES[m - 1]} ${y}`;
+}
+
+function formatLiveClock(dateObj) {
+  const h = String(dateObj.getHours()).padStart(2, "0");
+  const m = String(dateObj.getMinutes()).padStart(2, "0");
+  const s = String(dateObj.getSeconds()).padStart(2, "0");
+  return `${h}:${m}:${s}`;
+}
+
+function buildYearOptions(currentYear) {
+  const start = currentYear - 2;
+  const end = currentYear + 5;
+  const list = [];
+  for (let y = start; y <= end; y += 1) list.push(y);
+  return list;
 }
 
 function computeHabitStats(logs = []) {
   const dateCounts = {};
   const dateModes = {};
+  const byDate = {};
 
   logs.forEach((item) => {
-    if (!item?.date) return;
-    dateCounts[item.date] = (dateCounts[item.date] || 0) + (item.suara || 1);
+    const d = item?.date || item?.logged_date;
+    if (!d) return;
+    dateCounts[d] = (dateCounts[d] || 0) + (item.suara || 1);
+    if (!byDate[d]) byDate[d] = [];
+    byDate[d].push(item);
+
     const mKey = MODE_LABELS[item.mode] ? item.mode : "normal";
-    const existing = dateModes[item.date];
+    const existing = dateModes[d];
     if (!existing || MODE_LABELS[mKey].rank > MODE_LABELS[existing].rank) {
-      dateModes[item.date] = mKey;
+      dateModes[d] = mKey;
     }
   });
 
@@ -209,6 +231,7 @@ function computeHabitStats(logs = []) {
   return {
     dateCounts,
     dateModes,
+    byDate,
     activeDays,
     currentStreak,
     longestStreak,
@@ -672,7 +695,7 @@ function OakSvg({ total }) {
   );
 }
 
-/* ---------- MINI STRIP 7 HARI TERAKHIR (WARNA MENYALA SESUAI MODE) ---------- */
+/* ---------- MINI STRIP 7 HARI TERAKHIR ---------- */
 function MiniHabitStrip({ logs }) {
   const stats = useMemo(() => computeHabitStats(logs), [logs]);
   const todayStr = getLocalDateStr();
@@ -715,15 +738,89 @@ function MiniHabitStrip({ logs }) {
   );
 }
 
-/* ---------- PELACAK HABIT KALENDER BULANAN (WARNA MENYALA SESUAI MODE) ---------- */
-function HabitTrackerGrid({ logs, accent = "emerald" }) {
+/* ---------- DAFTAR DETAIL MISI SAAT TANGGAL DIKALENDER DIKLIK (REVISI 2) ---------- */
+function SelectedDayLogs({ selectedDate, logs = [] }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 8,
+        paddingTop: 10,
+        borderTop: "1px solid rgba(148,163,184,0.18)",
+      }}
+    >
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 6, fontSize: "0.78rem" }}>
+        <strong style={{ color: "#f8fafc", display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <Icon name="calendar" size={14} /> {formatDateId(selectedDate)}
+        </strong>
+        <span className="pill-badge pill-emerald" style={{ fontSize: "0.66rem" }}>
+          {logs.length} misi selesai
+        </span>
+      </div>
+
+      {logs.length === 0 ? (
+        <p className="muted" style={{ fontSize: "0.76rem", margin: 0, padding: "8px 10px", borderRadius: 9, background: "rgba(15,23,42,0.55)" }}>
+          Belum ada misi yang diselesaikan pada tanggal ini.
+        </p>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          {logs.map((log, idx) => {
+            const mInfo = MODE_LABELS[log.mode] || MODE_LABELS.normal;
+            return (
+              <div
+                key={log.id || `${selectedDate}_${idx}`}
+                style={{
+                  padding: "9px 11px",
+                  borderRadius: 10,
+                  background: "rgba(15,23,42,0.88)",
+                  borderLeft: `3.5px solid ${mInfo.hex}`,
+                  borderTop: "1px solid rgba(148,163,184,0.12)",
+                  borderRight: "1px solid rgba(148,163,184,0.12)",
+                  borderBottom: "1px solid rgba(148,163,184,0.12)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 4,
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <strong style={{ fontSize: "0.84rem", color: "#f8fafc" }}>{log.title}</strong>
+                  <span style={{ fontSize: "0.68rem", fontWeight: 800, color: mInfo.color, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                    {mInfo.label} • <Icon name="clock" size={11} /> {log.time || "-"}
+                  </span>
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, fontSize: "0.71rem" }} className="muted">
+                  <span>Identitas: {log.identity || "Konsisten"}</span>
+                  {log.category && <span>• {log.category}</span>}
+                  <span>• Target: {log.targetDone || "-"}</span>
+                </div>
+                {log.note && <div style={{ fontSize: "0.74rem", color: "#e2e8f0", fontStyle: "italic", paddingTop: 2 }}>“{log.note}”</div>}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- PELACAK HABIT KALENDER BULANAN PENUH (REVISI 2, 3, 6) ---------- */
+function HabitTrackerGrid({ logs, accent = "emerald", title = "Pelacak Konsistensi", showStats = true, compact = false }) {
   const palette = ACCENT_PALETTES[accent] || ACCENT_PALETTES.emerald;
   const stats = useMemo(() => computeHabitStats(logs), [logs]);
-  const todayStr = getLocalDateStr();
-  const now = new Date();
+  const [nowTick, setNowTick] = useState(() => new Date());
 
-  const [viewYear, setViewYear] = useState(now.getFullYear());
-  const [viewMonth, setViewMonth] = useState(now.getMonth());
+  useEffect(() => {
+    const t = setInterval(() => setNowTick(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const todayStr = getLocalDateStr(nowTick);
+  const currentYear = nowTick.getFullYear();
+  const yearOptions = useMemo(() => buildYearOptions(currentYear), [currentYear]);
+
+  const [viewYear, setViewYear] = useState(currentYear);
+  const [viewMonth, setViewMonth] = useState(nowTick.getMonth());
   const [selectedDate, setSelectedDate] = useState(todayStr);
 
   const firstDayJs = new Date(viewYear, viewMonth, 1).getDay();
@@ -736,11 +833,15 @@ function HabitTrackerGrid({ logs, accent = "emerald" }) {
     const mm = String(viewMonth + 1).padStart(2, "0");
     const dd = String(day).padStart(2, "0");
     const dateStr = `${viewYear}-${mm}-${dd}`;
+    const dayLogs = stats.byDate[dateStr] || [];
     cells.push({
       day,
       dateStr,
       count: stats.dateCounts[dateStr] || 0,
       modeKey: stats.dateModes[dateStr] || null,
+      peak: dayLogs.filter((l) => l.mode === "peak").length,
+      normal: dayLogs.filter((l) => l.mode === "normal").length,
+      low: dayLogs.filter((l) => l.mode === "low").length,
     });
   }
 
@@ -762,9 +863,14 @@ function HabitTrackerGrid({ logs, accent = "emerald" }) {
     }
   };
 
-  const selectedCount = stats.dateCounts[selectedDate] || 0;
-  const selectedModeKey = stats.dateModes[selectedDate];
-  const selectedModeInfo = selectedModeKey ? MODE_LABELS[selectedModeKey] : null;
+  const goToday = () => {
+    const dt = new Date();
+    setViewYear(dt.getFullYear());
+    setViewMonth(dt.getMonth());
+    setSelectedDate(getLocalDateStr(dt));
+  };
+
+  const selectedLogs = stats.byDate[selectedDate] || [];
 
   return (
     <div
@@ -772,29 +878,76 @@ function HabitTrackerGrid({ logs, accent = "emerald" }) {
         display: "flex",
         flexDirection: "column",
         gap: 12,
-        padding: "14px",
+        padding: compact ? "12px" : "14px",
         borderRadius: 14,
         background: "rgba(2,6,23,0.48)",
         border: `1px solid ${palette.border}`,
       }}
     >
+      {/* Header + Jam Real-Time */}
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
           <span style={{ color: palette.light, display: "inline-flex" }}>
             <Icon name="calendar" size={15} />
           </span>
-          <span style={{ fontSize: "0.74rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em", color: "#f8fafc" }}>Pelacak Konsistensi</span>
+          <span style={{ fontSize: "0.78rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.07em", color: "#f8fafc" }}>{title}</span>
+          <span
+            style={{
+              fontSize: "0.68rem",
+              fontWeight: 700,
+              color: "#94a3b8",
+              padding: "2px 7px",
+              borderRadius: 999,
+              background: "rgba(15,23,42,0.85)",
+              border: "1px solid rgba(148,163,184,0.18)",
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            {formatLiveClock(nowTick)} WIB
+          </span>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        {/* Kontrol Pilih Bulan, Tahun, dan Tombol Hari Ini */}
+        <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
           <button type="button" className="icon-action-btn" onClick={goPrevMonth} title="Bulan sebelumnya" style={{ width: 28, height: 28 }}>
             <Icon name="chevron-left" size={14} />
           </button>
-          <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#e2e8f0", minWidth: 112, textAlign: "center" }}>
-            {MONTH_NAMES[viewMonth]} {viewYear}
-          </span>
+
+          <select aria-label="Pilih bulan" value={viewMonth} onChange={(e) => setViewMonth(Number(e.target.value))} style={SELECT_COMPACT_STYLE}>
+            {MONTH_NAMES.map((mName, idx) => (
+              <option key={mName} value={idx}>
+                {mName}
+              </option>
+            ))}
+          </select>
+
+          <select aria-label="Pilih tahun" value={viewYear} onChange={(e) => setViewYear(Number(e.target.value))} style={SELECT_COMPACT_STYLE}>
+            {yearOptions.map((yr) => (
+              <option key={yr} value={yr}>
+                {yr}
+              </option>
+            ))}
+          </select>
+
           <button type="button" className="icon-action-btn" onClick={goNextMonth} title="Bulan berikutnya" style={{ width: 28, height: 28 }}>
             <Icon name="chevron-right" size={14} />
+          </button>
+
+          <button
+            type="button"
+            onClick={goToday}
+            style={{
+              background: "rgba(34,197,94,0.14)",
+              color: "#4ade80",
+              border: "1px solid rgba(74,222,128,0.4)",
+              borderRadius: 8,
+              padding: "4px 8px",
+              fontSize: "0.7rem",
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            Hari Ini
           </button>
         </div>
       </div>
@@ -813,38 +966,43 @@ function HabitTrackerGrid({ logs, accent = "emerald" }) {
           <span style={{ width: 10, height: 10, borderRadius: 3, background: MODE_LABELS.low.hex, boxShadow: MODE_LABELS.low.glow }} />
           Less (Merah)
         </span>
+        <span className="muted" style={{ marginLeft: "auto", fontSize: "0.66rem" }}>
+          {daysInMonth} hari penuh ditampilkan
+        </span>
       </div>
 
       {/* 4 Kartu Statistik */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(95px, 1fr))", gap: 8 }}>
-        <div style={{ padding: "8px 10px", borderRadius: 10, background: "rgba(15,23,42,0.8)", border: "1px solid rgba(148,163,184,0.16)" }}>
-          <div style={{ fontSize: "0.62rem", color: "var(--muted)", textTransform: "uppercase", fontWeight: 700 }}>Streak Kini</div>
-          <div style={{ fontSize: "1.15rem", fontWeight: 900, color: palette.light, marginTop: 2 }}>
-            {stats.currentStreak} <span style={{ fontSize: "0.68rem", fontWeight: 600, color: "#cbd5e1" }}>hari</span>
+      {showStats && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(92px, 1fr))", gap: 8 }}>
+          <div style={{ padding: "8px 10px", borderRadius: 10, background: "rgba(15,23,42,0.8)", border: "1px solid rgba(148,163,184,0.16)" }}>
+            <div style={{ fontSize: "0.62rem", color: "var(--muted)", textTransform: "uppercase", fontWeight: 700 }}>Streak Kini</div>
+            <div style={{ fontSize: "1.12rem", fontWeight: 900, color: palette.light, marginTop: 2 }}>
+              {stats.currentStreak} <span style={{ fontSize: "0.66rem", fontWeight: 600, color: "#cbd5e1" }}>hari</span>
+            </div>
+          </div>
+          <div style={{ padding: "8px 10px", borderRadius: 10, background: "rgba(15,23,42,0.8)", border: "1px solid rgba(148,163,184,0.16)" }}>
+            <div style={{ fontSize: "0.62rem", color: "var(--muted)", textTransform: "uppercase", fontWeight: 700 }}>Terpanjang</div>
+            <div style={{ fontSize: "1.12rem", fontWeight: 900, color: "#f8fafc", marginTop: 2 }}>
+              {stats.longestStreak} <span style={{ fontSize: "0.66rem", fontWeight: 600, color: "#cbd5e1" }}>hari</span>
+            </div>
+          </div>
+          <div style={{ padding: "8px 10px", borderRadius: 10, background: "rgba(15,23,42,0.8)", border: "1px solid rgba(148,163,184,0.16)" }}>
+            <div style={{ fontSize: "0.62rem", color: "var(--muted)", textTransform: "uppercase", fontWeight: 700 }}>Hari Aktif</div>
+            <div style={{ fontSize: "1.12rem", fontWeight: 900, color: "#f8fafc", marginTop: 2 }}>
+              {stats.activeDays} <span style={{ fontSize: "0.66rem", fontWeight: 600, color: "#cbd5e1" }}>total</span>
+            </div>
+          </div>
+          <div style={{ padding: "8px 10px", borderRadius: 10, background: "rgba(15,23,42,0.8)", border: "1px solid rgba(148,163,184,0.16)" }}>
+            <div style={{ fontSize: "0.62rem", color: "var(--muted)", textTransform: "uppercase", fontWeight: 700 }}>30 Hari</div>
+            <div style={{ fontSize: "1.12rem", fontWeight: 900, color: palette.light, marginTop: 2 }}>{stats.rate30}%</div>
           </div>
         </div>
-        <div style={{ padding: "8px 10px", borderRadius: 10, background: "rgba(15,23,42,0.8)", border: "1px solid rgba(148,163,184,0.16)" }}>
-          <div style={{ fontSize: "0.62rem", color: "var(--muted)", textTransform: "uppercase", fontWeight: 700 }}>Terpanjang</div>
-          <div style={{ fontSize: "1.15rem", fontWeight: 900, color: "#f8fafc", marginTop: 2 }}>
-            {stats.longestStreak} <span style={{ fontSize: "0.68rem", fontWeight: 600, color: "#cbd5e1" }}>hari</span>
-          </div>
-        </div>
-        <div style={{ padding: "8px 10px", borderRadius: 10, background: "rgba(15,23,42,0.8)", border: "1px solid rgba(148,163,184,0.16)" }}>
-          <div style={{ fontSize: "0.62rem", color: "var(--muted)", textTransform: "uppercase", fontWeight: 700 }}>Hari Aktif</div>
-          <div style={{ fontSize: "1.15rem", fontWeight: 900, color: "#f8fafc", marginTop: 2 }}>
-            {stats.activeDays} <span style={{ fontSize: "0.68rem", fontWeight: 600, color: "#cbd5e1" }}>total</span>
-          </div>
-        </div>
-        <div style={{ padding: "8px 10px", borderRadius: 10, background: "rgba(15,23,42,0.8)", border: "1px solid rgba(148,163,184,0.16)" }}>
-          <div style={{ fontSize: "0.62rem", color: "var(--muted)", textTransform: "uppercase", fontWeight: 700 }}>30 Hari</div>
-          <div style={{ fontSize: "1.15rem", fontWeight: 900, color: palette.light, marginTop: 2 }}>{stats.rate30}%</div>
-        </div>
-      </div>
+      )}
 
-      {/* Grid Kalender */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6, textAlign: "center" }}>
+      {/* Grid Kalender Penuh 7 Kolom (Tanpa Scroll Horizontal) */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: compact ? 4 : 6, textAlign: "center" }}>
         {DAY_HEADERS.map((h) => (
-          <div key={h} style={{ fontSize: "0.65rem", fontWeight: 700, color: "var(--muted)", paddingBottom: 2 }}>
+          <div key={h} style={{ fontSize: "0.64rem", fontWeight: 700, color: "var(--muted)", paddingBottom: 2 }}>
             {h}
           </div>
         ))}
@@ -861,60 +1019,36 @@ function HabitTrackerGrid({ logs, accent = "emerald" }) {
               key={cell.dateStr}
               type="button"
               onClick={() => setSelectedDate(cell.dateStr)}
-              title={active ? `${formatDateId(cell.dateStr)}: ${cell.count} suara (Mode ${mInfo.label})` : `${formatDateId(cell.dateStr)}: belum ada`}
+              title={active ? `${formatDateId(cell.dateStr)}: ${cell.count} suara (Peak ${cell.peak}, Medium ${cell.normal}, Less ${cell.low})` : `${formatDateId(cell.dateStr)}: belum ada`}
               style={{
                 aspectRatio: "1 / 1",
-                minHeight: 34,
+                minHeight: compact ? 34 : 38,
                 borderRadius: 9,
-                border: isSelected ? "2px solid #ffffff" : active ? `1.5px solid ${mInfo.color}` : isToday ? "1.5px dashed rgba(248,250,252,0.6)" : "1px solid rgba(148,163,184,0.14)",
+                border: isSelected ? "2px solid #ffffff" : active ? `1.5px solid ${mInfo.color}` : isToday ? "1.5px dashed rgba(248,250,252,0.7)" : "1px solid rgba(148,163,184,0.14)",
                 background: active ? mInfo.hex : "rgba(30,41,59,0.5)",
                 boxShadow: active ? mInfo.glow : "none",
-                color: active ? mInfo.textOnSolid : "#64748b",
-                fontSize: "0.78rem",
-                fontWeight: active || isToday ? 900 : 500,
+                color: active ? mInfo.textOnSolid : isToday ? "#f8fafc" : "#64748b",
+                fontSize: compact ? "0.72rem" : "0.78rem",
+                fontWeight: active || isToday ? 900 : 600,
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
                 justifyContent: "center",
                 cursor: "pointer",
-                padding: 0,
+                padding: 1,
+                lineHeight: 1.05,
                 transition: "transform 0.12s ease, box-shadow 0.2s ease",
               }}
             >
               <span>{cell.day}</span>
-              {cell.count > 1 && <span style={{ fontSize: "0.52rem", lineHeight: 1, fontWeight: 800 }}>{cell.count}x</span>}
+              {cell.count > 1 && <span style={{ fontSize: "0.52rem", fontWeight: 900 }}>{cell.count}x</span>}
             </button>
           );
         })}
       </div>
 
-      {/* Info Tanggal Terpilih */}
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 8,
-          fontSize: "0.76rem",
-          paddingTop: 6,
-          borderTop: "1px solid rgba(148,163,184,0.14)",
-        }}
-      >
-        <span style={{ color: "#e2e8f0" }}>
-          <strong>{formatDateId(selectedDate)}</strong>:{" "}
-          {selectedCount > 0 ? (
-            <span style={{ color: selectedModeInfo?.color || palette.light, fontWeight: 800 }}>
-              {selectedCount} suara • Mode {selectedModeInfo?.label}
-            </span>
-          ) : (
-            <span className="muted">Belum ada catatan selesai</span>
-          )}
-        </span>
-        <span className="muted" style={{ fontSize: "0.68rem" }}>
-          {stats.activeLast30}/30 hari aktif bulan ini
-        </span>
-      </div>
+      {/* Daftar Misi yang Selesai di Tanggal Terpilih */}
+      <SelectedDayLogs selectedDate={selectedDate} logs={selectedLogs} />
     </div>
   );
 }
@@ -1007,144 +1141,155 @@ function CustomColorPicker({ value, onChange }) {
   );
 }
 
-/* ---------- PAPAN 30 HARI TERAKHIR ---------- */
-function History30DayBoard({ logs = [], title = "Papan 30 Hari Terakhir" }) {
-  const todayStr = getLocalDateStr();
-  const [selectedDate, setSelectedDate] = useState(todayStr);
+/* ---------- NAVBAR BAWAH REORDERABLE (LONG-PRESS & DRAG RINGAN - REVISI 4) ---------- */
+function ReorderableNav({ items, activeTab, onSelectTab, onReorder }) {
+  const [draggingId, setDraggingId] = useState(null);
+  const [dragOffsetX, setDragOffsetX] = useState(0);
+  const navRef = useRef(null);
+  const longPressTimerRef = useRef(null);
+  const dragStateRef = useRef({ active: false, id: null, startX: 0, lastSwapIdx: -1, suppressClick: false });
 
-  const byDate = useMemo(() => {
-    const map = {};
-    logs.forEach((item) => {
-      const d = item.date || item.logged_date;
-      if (!d) return;
-      if (!map[d]) map[d] = [];
-      map[d].push(item);
-    });
-    return map;
-  }, [logs]);
+  const clearLongPress = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
 
-  const days = useMemo(() => {
-    return Array.from({ length: 30 }, (_, i) => {
-      const dStr = addDays(todayStr, -(29 - i));
-      const dayLogs = byDate[dStr] || [];
-      const peak = dayLogs.filter((l) => l.mode === "peak").length;
-      const normal = dayLogs.filter((l) => l.mode === "normal").length;
-      const low = dayLogs.filter((l) => l.mode === "low").length;
-      return {
-        dateStr: dStr,
-        dayNum: Number(dStr.slice(8)),
-        peak,
-        normal,
-        low,
-        total: dayLogs.length,
-        score: peak * 3 + normal * 2 + low * 1,
+  const handlePointerDown = (e, itemId) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    const startX = e.clientX;
+    dragStateRef.current.suppressClick = false;
+
+    clearLongPress();
+    longPressTimerRef.current = setTimeout(() => {
+      dragStateRef.current = {
+        active: true,
+        id: itemId,
+        startX,
+        lastSwapIdx: items.findIndex((i) => i.id === itemId),
+        suppressClick: true,
       };
-    });
-  }, [todayStr, byDate]);
+      setDraggingId(itemId);
+      setDragOffsetX(0);
+      if (navigator.vibrate) {
+        try {
+          navigator.vibrate(25);
+        } catch {}
+      }
+    }, 320);
+  };
 
-  const selectedLogs = byDate[selectedDate] || [];
+  const handlePointerMove = (e) => {
+    if (!dragStateRef.current.active) {
+      return;
+    }
+    const currentX = e.clientX;
+    const dx = currentX - dragStateRef.current.startX;
+    setDragOffsetX(dx);
+
+    const navEl = navRef.current;
+    if (!navEl) return;
+    const buttons = Array.from(navEl.querySelectorAll("[data-nav-id]"));
+    const dragId = dragStateRef.current.id;
+    const fromIdx = items.findIndex((i) => i.id === dragId);
+    if (fromIdx === -1) return;
+
+    let targetIdx = fromIdx;
+    for (let i = 0; i < buttons.length; i += 1) {
+      const rect = buttons[i].getBoundingClientRect();
+      if (currentX >= rect.left && currentX <= rect.right) {
+        targetIdx = i;
+        break;
+      }
+    }
+
+    if (targetIdx !== fromIdx) {
+      const next = [...items];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(targetIdx, 0, moved);
+      onReorder(next.map((x) => x.id));
+      dragStateRef.current.startX = currentX;
+      setDragOffsetX(0);
+    }
+  };
+
+  const endDrag = () => {
+    clearLongPress();
+    if (dragStateRef.current.active) {
+      dragStateRef.current.active = false;
+      dragStateRef.current.id = null;
+      setDraggingId(null);
+      setDragOffsetX(0);
+    }
+  };
+
+  useEffect(() => {
+    const onMove = (e) => handlePointerMove(e);
+    const onUp = () => endDrag();
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      clearLongPress();
+    };
+  });
 
   return (
-    <div
+    <nav
+      ref={navRef}
+      className="mobile-nav mobile-nav-scroll"
+      aria-label="Navigasi utama (tekan lama untuk memindahkan urutan)"
       style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 10,
-        padding: "12px",
-        borderRadius: 14,
-        background: "rgba(2,6,23,0.45)",
-        border: "1px solid rgba(148,163,184,0.2)",
+        touchAction: draggingId ? "none" : "pan-x",
+        userSelect: "none",
+        WebkitUserSelect: "none",
       }}
     >
-      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-        <strong style={{ fontSize: "0.82rem", color: "#f8fafc" }}>{title}</strong>
-        <div style={{ display: "flex", gap: 8, fontSize: "0.68rem", fontWeight: 700 }}>
-          <span style={{ color: "#86efac" }}>■ Peak</span>
-          <span style={{ color: "#fdba74" }}>■ Medium</span>
-          <span style={{ color: "#fca5a5" }}>■ Less</span>
-        </div>
-      </div>
-
-      {/* GRID 30 HARI */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(46px, 1fr))", gap: 6 }}>
-        {days.map((d) => {
-          const isSelected = d.dateStr === selectedDate;
-          const isToday = d.dateStr === todayStr;
-          return (
-            <button
-              key={d.dateStr}
-              type="button"
-              onClick={() => setSelectedDate(d.dateStr)}
-              title={`${formatDateId(d.dateStr)}: ${d.peak} Peak, ${d.normal} Medium, ${d.low} Less`}
-              style={{
-                padding: "6px 4px",
-                borderRadius: 9,
-                border: isSelected ? "2px solid #f8fafc" : isToday ? "1px dashed #22c55e" : "1px solid rgba(148,163,184,0.16)",
-                background: isSelected ? "rgba(99,102,241,0.28)" : d.total > 0 ? "rgba(15,23,42,0.85)" : "rgba(15,23,42,0.35)",
-                color: "#f8fafc",
-                cursor: "pointer",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 4,
-              }}
-            >
-              <span style={{ fontSize: "0.74rem", fontWeight: 800 }}>{d.dayNum}</span>
-              {/* Kotak kecil Hijau / Oranye / Merah */}
-              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 2, minHeight: 10 }}>
-                {d.peak > 0 && <span style={{ fontSize: "0.56rem", fontWeight: 800, padding: "0 3px", borderRadius: 3, background: "#22c55e", color: "#052e16" }}>{d.peak}</span>}
-                {d.normal > 0 && <span style={{ fontSize: "0.56rem", fontWeight: 800, padding: "0 3px", borderRadius: 3, background: "#f97316", color: "#431407" }}>{d.normal}</span>}
-                {d.low > 0 && <span style={{ fontSize: "0.56rem", fontWeight: 800, padding: "0 3px", borderRadius: 3, background: "#ef4444", color: "#450a0a" }}>{d.low}</span>}
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* DETAIL MISI SAAT TANGGAL DIKLIK */}
-      <div style={{ paddingTop: 8, borderTop: "1px solid rgba(148,163,184,0.16)", display: "flex", flexDirection: "column", gap: 6 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.76rem" }}>
-          <strong style={{ color: "#e2e8f0" }}>{formatDateId(selectedDate)}</strong>
-          <span className="muted">{selectedLogs.length} misi selesai</span>
-        </div>
-
-        {selectedLogs.length === 0 ? (
-          <p className="muted" style={{ fontSize: "0.76rem", margin: 0 }}>
-            Tidak ada misi yang diselesaikan di tanggal ini.
-          </p>
-        ) : (
-          selectedLogs.map((log) => {
-            const modeColor = log.mode === "peak" ? "#22c55e" : log.mode === "low" ? "#ef4444" : "#f97316";
-            const modeText = log.mode === "peak" ? "Peak" : log.mode === "low" ? "Less" : "Medium";
-            return (
-              <div
-                key={log.id}
-                style={{
-                  padding: "8px 10px",
-                  borderRadius: 9,
-                  background: "rgba(15,23,42,0.85)",
-                  borderLeft: `3px solid ${modeColor}`,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 3,
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <strong style={{ fontSize: "0.82rem", color: "#f8fafc" }}>{log.title}</strong>
-                  <span style={{ fontSize: "0.68rem", fontWeight: 700, color: modeColor }}>
-                    {modeText} • {log.time || "-"}
-                  </span>
-                </div>
-                <span className="muted" style={{ fontSize: "0.72rem" }}>
-                  Target: {log.targetDone || "-"}
-                </span>
-                {log.note && <span style={{ fontSize: "0.74rem", color: "#cbd5e1", fontStyle: "italic" }}>Catatan: “{log.note}”</span>}
-              </div>
-            );
-          })
-        )}
-      </div>
-    </div>
+      {items.map((item) => {
+        const active = activeTab === item.id;
+        const isDragging = draggingId === item.id;
+        return (
+          <button
+            key={item.id}
+            data-nav-id={item.id}
+            type="button"
+            className={`mobile-nav-btn ${active ? "active" : ""}`}
+            onPointerDown={(e) => handlePointerDown(e, item.id)}
+            onClick={(e) => {
+              if (dragStateRef.current.suppressClick) {
+                dragStateRef.current.suppressClick = false;
+                return;
+              }
+              onSelectTab(item.id);
+              e.currentTarget.scrollIntoView({
+                behavior: "smooth",
+                inline: "center",
+                block: "nearest",
+              });
+            }}
+            style={{
+              transform: isDragging ? `translate3d(${dragOffsetX}px, -6px, 0) scale(1.06)` : "translate3d(0,0,0) scale(1)",
+              transition: isDragging ? "none" : "transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease",
+              zIndex: isDragging ? 20 : 1,
+              boxShadow: isDragging ? "0 10px 24px rgba(34,197,94,0.35)" : undefined,
+              borderColor: isDragging ? "rgba(74,222,128,0.8)" : undefined,
+              opacity: draggingId && !isDragging ? 0.72 : 1,
+              cursor: isDragging ? "grabbing" : "pointer",
+            }}
+          >
+            <span className="nav-icon-wrap">
+              <Icon name={item.icon} size={18} strokeWidth={active ? 2.2 : 1.75} />
+              {item.badge > 0 && <span className="nav-badge">{item.badge}</span>}
+            </span>
+            <span>{item.label}</span>
+          </button>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -1179,6 +1324,30 @@ export default function App() {
   });
 
   const [tab, setTab] = useState("home");
+  const [navOrder, setNavOrder] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(NAV_ORDER_KEY) || "null");
+      if (Array.isArray(saved) && saved.length > 0) {
+        const valid = saved.filter((id) => DEFAULT_NAV_ORDER.includes(id));
+        const missing = DEFAULT_NAV_ORDER.filter((id) => !valid.includes(id));
+        return [...valid, ...missing];
+      }
+    } catch {}
+    return DEFAULT_NAV_ORDER;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(NAV_ORDER_KEY, JSON.stringify(navOrder));
+    } catch {}
+  }, [navOrder]);
+
+  // Revisi 4: Pindah tab otomatis scroll halaman ke paling atas
+  const handleSelectTab = (nextTab) => {
+    setTab(nextTab);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const [missionFilter, setMissionFilter] = useState("today");
   const [toast, setToast] = useState("");
   const [showSystem, setShowSystem] = useState(true);
@@ -1238,7 +1407,6 @@ export default function App() {
   const hasOverlayOpen = Boolean(activeArticle || timerModal || funModal || editModal || deleteConfirm || detailModal || suaraDrawer || addOpen);
 
   const pushedHistoryRef = useRef(false);
-
   const closeTopOverlayRef = useRef(() => {});
   closeTopOverlayRef.current = () => {
     if (activeArticle) {
@@ -1778,7 +1946,6 @@ export default function App() {
     const editId = editModal.id;
     const oldMission = state.missions.find((m) => m.id === editId);
 
-    // Ikut perbarui state.missions dan riwayat (state.history) agar suara langsung pindah
     setState((prev) => ({
       ...prev,
       missions: prev.missions.map((m) => (m.id === editId ? { ...m, ...updated } : m)),
@@ -1931,8 +2098,13 @@ export default function App() {
   const missionBreakdown = Object.entries(missionBreakdownMap).sort((a, b) => b[1].suara - a[1].suara);
 
   const todayStr = getLocalDateStr();
-  const missionsToday = state.missions.filter((m) => !m.doneToday && isMissionForToday(m, todayStr));
+  const missionsScheduledToday = state.missions.filter((m) => isMissionForToday(m, todayStr));
+  const missionsToday = missionsScheduledToday.filter((m) => !m.doneToday);
+  const missionsDoneTodayCount = missionsScheduledToday.filter((m) => m.doneToday).length;
   const missionsDone = state.missions.filter((m) => m.doneToday);
+  const missionTotalToday = missionsScheduledToday.length;
+  const missionProgressPct = missionTotalToday > 0 ? Math.round((missionsDoneTodayCount / missionTotalToday) * 100) : 0;
+
   const displayedMissions = missionFilter === "today" ? missionsToday : missionFilter === "done" ? missionsDone : state.missions;
 
   const openSuaraDrawer = (type, key, pushHistory = false) => {
@@ -2007,15 +2179,16 @@ export default function App() {
     return null;
   })();
 
-  const NAV_ITEMS = [
-    { id: "home", icon: "home", label: "Home" },
-    { id: "misi", icon: "target", label: "Misi" },
-    { id: "riwayat", icon: "history", label: "Riwayat" },
-    { id: "identitas", icon: "identity", label: "Identitas" },
-    { id: "estafet", icon: "relay", label: "Estafet" },
-    { id: "debugger", icon: "debugger", label: "Debugger" },
-    { id: "sampah", icon: "trash", label: "Sampah", badge: trashList.length },
-  ];
+  const NAV_CATALOG = {
+    home: { id: "home", icon: "home", label: "Home" },
+    misi: { id: "misi", icon: "target", label: "Misi" },
+    riwayat: { id: "riwayat", icon: "history", label: "Riwayat" },
+    identitas: { id: "identitas", icon: "identity", label: "Identitas" },
+    estafet: { id: "estafet", icon: "relay", label: "Estafet" },
+    debugger: { id: "debugger", icon: "debugger", label: "Debugger" },
+    sampah: { id: "sampah", icon: "trash", label: "Sampah", badge: trashList.length },
+  };
+  const orderedNavItems = navOrder.map((id) => NAV_CATALOG[id]).filter(Boolean);
 
   return (
     <div className="app-container">
@@ -2200,7 +2373,7 @@ export default function App() {
             <div>
               <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Daftar Misi Anti-Gagal</h2>
               <p className="muted">
-                Setiap aksi memberi <strong style={{ color: "#4ade80", fontSize: "0.95rem", letterSpacing: "0.04em" }}>+1 SUARA</strong> untuk identitasmu. Hari ini: <strong>{todayStr}</strong>
+                Setiap aksi memberi <strong style={{ color: "#4ade80", fontSize: "0.95rem", letterSpacing: "0.04em" }}>+1 SUARA</strong> untuk identitasmu. Hari ini: <strong>{formatDateId(todayStr)}</strong>
               </p>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -2227,6 +2400,65 @@ export default function App() {
               >
                 <Icon name="plus" size={15} /> Tambah Misi Baru
               </button>
+            </div>
+          </div>
+
+          {/* REVISI 5: PROGRESS BAR MISI HARIAN (ALA GAMBAR 2) */}
+          <div
+            className="glass-card"
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 10,
+              padding: "14px 16px",
+              borderColor: missionProgressPct === 100 ? "rgba(74,222,128,0.6)" : "rgba(148,163,184,0.22)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <div>
+                <div style={{ fontSize: "0.95rem", fontWeight: 800, color: "#f8fafc" }}>
+                  Progres Misi Hari Ini ({missionsDoneTodayCount}/{missionTotalToday})
+                </div>
+                <p className="muted" style={{ fontSize: "0.75rem", margin: "2px 0 0 0" }}>
+                  {missionTotalToday === 0 ? "Belum ada misi terjadwal untuk hari ini." : missionProgressPct === 100 ? "Luar biasa! Seluruh misi hari ini telah diselesaikan." : "Selesaikan satu misi kecil untuk memajukan bar ke kanan."}
+                </p>
+              </div>
+              <span
+                style={{
+                  fontSize: "1.1rem",
+                  fontWeight: 900,
+                  color: missionProgressPct === 100 ? "#4ade80" : "#a5b4fc",
+                  padding: "4px 12px",
+                  borderRadius: 999,
+                  background: missionProgressPct === 100 ? "rgba(34,197,94,0.16)" : "rgba(99,102,241,0.16)",
+                  border: `1px solid ${missionProgressPct === 100 ? "rgba(74,222,128,0.5)" : "rgba(129,140,248,0.45)"}`,
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
+                {missionProgressPct}%
+              </span>
+            </div>
+
+            <div
+              style={{
+                width: "100%",
+                height: 11,
+                borderRadius: 999,
+                background: "rgba(15,23,42,0.92)",
+                border: "1px solid rgba(148,163,184,0.16)",
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{
+                  width: `${missionProgressPct > 0 ? Math.max(4, missionProgressPct) : 0}%`,
+                  height: "100%",
+                  borderRadius: 999,
+                  background: "linear-gradient(90deg, #10b981 0%, #34d399 45%, #818cf8 100%)",
+                  boxShadow: missionProgressPct > 0 ? "0 0 12px rgba(52,211,153,0.45)" : "none",
+                  transition: "width 0.45s cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
+              />
             </div>
           </div>
 
@@ -2435,9 +2667,11 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 2: RIWAYAT */}
+      {/* TAB 2: RIWAYAT (REVISI 1: KALENDER 30 HARI / BULANAN DI PALING ATAS) */}
       {tab === "riwayat" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <HabitTrackerGrid logs={historyList} accent="emerald" title="Kalender Riwayat Lengkap" />
+
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
               <div>
@@ -2538,8 +2772,6 @@ export default function App() {
             )}
           </div>
 
-          <History30DayBoard logs={historyList} />
-
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <h3 style={{ fontSize: "1rem", fontWeight: 700 }}>Riwayat Penyelesaian Misi</h3>
             {historyList.length === 0 ? (
@@ -2575,7 +2807,7 @@ export default function App() {
                             <Icon name="identity" size={12} /> {item.identity}
                           </span>
                           <span className="muted" style={{ fontSize: "0.72rem" }}>
-                            {item.date} • {item.time}
+                            {formatDateId(item.date)} • {item.time}
                           </span>
                         </div>
                         <strong style={{ fontSize: "0.9rem", color: "#f8fafc" }}>{item.title}</strong>
@@ -2898,33 +3130,8 @@ export default function App() {
         <span>KUSTODIAN — Sistem To-Do Anti-Gagal (Terhubung ke Supabase)</span>
       </footer>
 
-      {/* NAVIGASI BAWAH — SCROLL HORIZONTAL MODERN & MINIMALIS */}
-      <nav className="mobile-nav mobile-nav-scroll" aria-label="Navigasi utama">
-        {NAV_ITEMS.map((item) => {
-          const active = tab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={`mobile-nav-btn ${active ? "active" : ""}`}
-              onClick={(e) => {
-                setTab(item.id);
-                e.currentTarget.scrollIntoView({
-                  behavior: "smooth",
-                  inline: "center",
-                  block: "nearest",
-                });
-              }}
-            >
-              <span className="nav-icon-wrap">
-                <Icon name={item.icon} size={18} strokeWidth={active ? 2.2 : 1.75} />
-                {item.badge > 0 && <span className="nav-badge">{item.badge}</span>}
-              </span>
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+      {/* NAVIGASI BAWAH — SCROLL HORIZONTAL + TEKAN LAMA UNTUK ATUR URUTAN */}
+      <ReorderableNav items={orderedNavItems} activeTab={tab} onSelectTab={handleSelectTab} onReorder={setNavOrder} />
 
       {/* MODAL DRILL-DOWN DETAIL SUARA + PELACAK HABIT */}
       {suaraDrawer && suaraDrawerContent && (
@@ -3036,7 +3243,7 @@ export default function App() {
               )}
 
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Riwayat Aksi ({suaraDrawerContent.logs.length})</div>
+                <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Semua Riwayat Aksi ({suaraDrawerContent.logs.length})</div>
 
                 {suaraDrawerContent.logs.length === 0 ? (
                   <div className="sub-box muted" style={{ fontSize: "0.82rem", textAlign: "center", padding: "18px 12px" }}>
@@ -3062,7 +3269,7 @@ export default function App() {
                             <strong style={{ fontSize: "0.92rem", color: "#f8fafc" }}>{log.title}</strong>
                             <div className="muted" style={{ fontSize: "0.72rem", marginTop: 2, display: "flex", alignItems: "center", gap: 6 }}>
                               <Icon name="calendar" size={12} />
-                              <span>{log.date || "-"}</span>
+                              <span>{formatDateId(log.date)}</span>
                               <span>•</span>
                               <Icon name="clock" size={12} />
                               <span>{log.time || "-"}</span>
