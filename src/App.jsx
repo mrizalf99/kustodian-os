@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./api/supabaseClient";
 import MissionDetailModal from "./components/MissionDetailModal";
+import RelayTab from "./components/RelayTab";
 import { DEFAULT_STATE } from "./data/seedData";
 
 const STORAGE_KEY = "kustodian_anti_gagal_react_v2";
@@ -2474,64 +2475,7 @@ export default function App() {
       )}
 
       {/* TAB 3: ESTAFET */}
-      {tab === "estafet" && (
-        <section className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
-            <div>
-              <h2 style={{ fontSize: "1.1rem", fontWeight: 700 }}>Estafet Kustodian (Multiplayer Tomorrow)</h2>
-              <p className="muted">Kamu adalah penjaga sementara hari ini yang mewariskan kondisi ke pemain besok.</p>
-            </div>
-            {state.relayReady && (
-              <span className="pill-badge pill-emerald" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                <Icon name="check" size={12} /> Estafet Siap!
-              </span>
-            )}
-          </div>
-
-          <div className="sub-box" style={{ background: "rgba(99,102,241,0.12)", borderColor: "rgba(99,102,241,0.3)" }}>
-            <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#a5b4fc", textTransform: "uppercase" }}>Pesan dari Kustodian Kemarin</span>
-            <p style={{ fontSize: "0.86rem", marginTop: 4, lineHeight: 1.5 }}>“{state.yesterdayNote}”</p>
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <h3 style={{ fontSize: "0.9rem", fontWeight: 700 }}>Tinggalkan Posisi Lebih Baik untuk Besok</h3>
-            {state.relayChecklist.map((r) => (
-              <label key={r.id} className="check-row">
-                <input
-                  type="checkbox"
-                  checked={r.done}
-                  onChange={() =>
-                    setState((p) => ({
-                      ...p,
-                      relayChecklist: p.relayChecklist.map((x) => (x.id === r.id ? { ...x, done: !x.done } : x)),
-                    }))
-                  }
-                />
-                <span style={{ textDecoration: r.done ? "line-through" : "none", color: r.done ? "var(--muted)" : "#e2e8f0" }}>{r.text}</span>
-              </label>
-            ))}
-          </div>
-
-          <div>
-            <label className="muted" style={{ display: "block", marginBottom: 6 }}>
-              Catatan Estafet untuk Diri Besok:
-            </label>
-            <textarea className="textarea" rows={3} placeholder="Contoh: Meja sudah rapi, sepatu lari di dekat pintu. Mulai cukup 3 menit saja!" value={tomorrowNote} onChange={(e) => setTomorrowNote(e.target.value)} />
-          </div>
-
-          <button
-            className="btn btn-indigo"
-            style={{ alignSelf: "flex-start" }}
-            onClick={() => {
-              setState((p) => ({ ...p, yesterdayNote: tomorrowNote.trim() || p.yesterdayNote, relayReady: true }));
-              setTomorrowNote("");
-              notify("Estafet Siap! Diri besok pasti berterima kasih padamu.");
-            }}
-          >
-            Mulai Estafet Besok
-          </button>
-        </section>
-      )}
+      {tab === "estafet" && <RelayTab historyLogs={state.history || []} yesterdayNoteFallback={state.yesterdayNote} onNotify={notify} />}
 
       {/* TAB 4: DEBUGGER */}
       {tab === "debugger" && (
