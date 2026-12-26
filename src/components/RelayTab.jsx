@@ -7,6 +7,9 @@ const MODE_META = {
   low: { label: "Less", color: "#ef4444", soft: "rgba(239,68,68,0.18)", text: "#fca5a5", weight: 1 },
 };
 
+const DAY_HEADERS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
 function getLocalDateStr(offsetDays = 0) {
   const d = new Date();
   d.setDate(d.getDate() + offsetDays);
@@ -20,11 +23,16 @@ function addDaysStr(baseDateStr, offsetDays) {
   return dt.toLocaleDateString("en-CA");
 }
 
+function getMondayOffset(dateStr) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  return (dt.getDay() + 6) % 7;
+}
+
 function formatShortDateId(dateStr) {
   if (!dateStr) return "-";
   const [, m, d] = dateStr.split("-");
-  const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-  return `${Number(d)} ${months[Number(m) - 1]}`;
+  return `${Number(d)} ${MONTHS_SHORT[Number(m) - 1]}`;
 }
 
 function countByMode(logs = []) {
@@ -55,55 +63,96 @@ function pickDailyVariant(arr, seedStr) {
   return arr[Math.abs(hash) % arr.length];
 }
 
-function buildDetailedLetter(dateStr, dayLogs, customNote) {
+// Menghasilkan struktur paragraf Surat Kustodian yang rapi, termasuk seluruh detail misi & catatan
+function buildLetterParagraphs(dateStr, dayLogs, customNote) {
   const stats = calcKustodianScore(dayLogs);
   const total = stats.total;
+  const paragraphs = [];
 
-  let opening = "";
   if (total === 0) {
-    opening = pickDailyVariant(
-      [
-        `Hai, kamu yang membuka giliran setelah tanggal ${formatShortDateId(dateStr)}. Aku harus jujur tanpa mencari alasan: pada tanggal itu aku tidak menyelesaikan satu misi pun (0 misi). Mungkin badanku lelah, pikiranku penuh, atau aku kalah oleh rasa malas. Tapi tolong jangan ikut merusak harimu hari ini karena kelalaianku. Ambil papan ini kembali—cukup 1 langkah paling ringan hari ini agar rantai kita hidup lagi.`,
-        `Selamat datang di giliran berikutnya. Pada ${formatShortDateId(dateStr)}, aku pulang dengan tangan kosong: 0 misi tercatat. Tidak usah berlama-lama menghukum diriku kemarin, karena mengutuk masa lalu tidak akan menghasilkan 1 suara pun hari ini. Fokusmu sekarang hanya satu: hadir lagi dengan langkah terkecil.`,
-      ],
-      dateStr + "_zero",
-    );
+    paragraphs.push({
+      type: "opening",
+      text: pickDailyVariant(
+        [
+          `Hai, kamu yang membuka giliran setelah tanggal ${formatShortDateId(dateStr)}. Aku harus jujur tanpa mencari alasan: pada tanggal itu aku tidak menyelesaikan satu misi pun (0 misi). Mungkin badanku lelah, pikiranku penuh, atau aku kalah oleh rasa malas. Tapi tolong jangan ikut merusak harimu hari ini karena kelalaianku. Ambil papan ini kembali—cukup 1 langkah paling ringan hari ini agar rantai kita hidup lagi.`,
+          `Selamat datang di giliran berikutnya. Pada ${formatShortDateId(dateStr)}, aku pulang dengan tangan kosong: 0 misi tercatat. Tidak usah berlama-lama menghukum diriku kemarin, karena mengutuk masa lalu tidak akan menghasilkan 1 suara pun hari ini. Fokusmu sekarang hanya satu: hadir lagi dengan langkah terkecil.`,
+        ],
+        dateStr + "_zero",
+      ),
+    });
   } else {
     const parts = [];
-    if (stats.peak > 0) parts.push(`${stats.peak} misi Peak (Hijau)`);
-    if (stats.normal > 0) parts.push(`${stats.normal} misi Medium (Oranye)`);
-    if (stats.low > 0) parts.push(`${stats.low} misi Less (Merah)`);
+    if (stats.peak > 0) parts.push(`${stats.peak} Peak`);
+    if (stats.normal > 0) parts.push(`${stats.normal} Medium`);
+    if (stats.low > 0) parts.push(`${stats.low} Less`);
     const summaryText = parts.join(", ");
 
-    const detailLines = dayLogs
-      .map((log, idx) => {
-        const mLabel = (MODE_META[log.mode] || MODE_META.normal).label;
-        const noteText = log.note && log.note.trim() ? `dengan catatan: “${log.note.trim()}”` : "tanpa catatan tambahan";
-        return `${idx + 1}. ${log.title} dalam mode ${mLabel} ${noteText}`;
-      })
-      .join("\n");
+    paragraphs.push({
+      type: "opening",
+      text:
+        total === 1 || stats.low === total
+          ? `Hai, rekan satu tim. Pada ${formatShortDateId(dateStr)}, energiku memang terbatas, tapi aku tetap menolak menyerah menjadi nol. Aku berhasil menjaga rantai tetap hidup dengan ${total} misi (${summaryText}) — skor Kustodian: ${stats.score} poin.`
+          : `Hai, selamat datang di giliranmu! Pada ${formatShortDateId(dateStr)}, aku sudah berjuang dan berhasil menyelesaikan ${total} misi (${summaryText}) — skor Kustodian: ${stats.score} poin.`,
+    });
 
-    const intro =
-      total === 1 || stats.low === total
-        ? `Hai, rekan satu tim. Pada ${formatShortDateId(dateStr)}, energiku memang terbatas, tapi aku tetap menolak menyerah menjadi nol. Aku berhasil menyelesaikan ${total} misi (${summaryText}) — skor Kustodian: ${stats.score} poin.`
-        : `Hai, selamat datang di giliranmu! Pada ${formatShortDateId(dateStr)}, aku sudah berjuang dan berhasil menyelesaikan ${total} misi (${summaryText}) — skor Kustodian: ${stats.score} poin.`;
+    // Paragraf intro sebelum rincian misi
+    paragraphs.push({
+      type: "mission_intro",
+      text: `Berikut adalah rincian misi beserta catatan yang benar-benar kutuntaskan pada tanggal ${formatShortDateId(dateStr)}:`,
+    });
 
-    opening = `${intro}\n\nIni bukti nyata yang kutinggalkan untukmu:\n${detailLines}`;
+    // Tiap misi disusun menjadi kalimat paragraf naratif lengkap (mode, waktu, target, identitas, kategori, dan catatan)
+    const missionSentences = dayLogs.map((log, idx) => {
+      const mInfo = MODE_META[log.mode] || MODE_META.normal;
+      const title = log.title || "Misi Tanpa Judul";
+      const identity = log.identity || "Konsisten";
+      const category = log.category ? ` (kategori ${log.category})` : "";
+      const targetText = String(log.targetDone || log.target_done || "").trim();
+      const timeText = String(log.time || log.logged_time || "").trim();
+      const noteText = String(log.note || "").trim();
+
+      const timePart = timeText ? ` pada pukul ${timeText}` : "";
+      const targetPart = targetText ? ` dengan target “${targetText}”` : "";
+      const notePart = noteText ? ` Aku juga meninggalkan catatan: “${noteText}”.` : "";
+
+      return {
+        index: idx + 1,
+        mode: log.mode || "normal",
+        text: `Aku menyelesaikan misi “${title}” dalam mode ${mInfo.label}${timePart}${targetPart}, sebagai +1 suara untuk identitas ${identity}${category}.${notePart}`,
+      };
+    });
+
+    paragraphs.push({
+      type: "mission_list",
+      items: missionSentences,
+    });
   }
 
-  const core = pickDailyVariant(
-    [
-      "Sekarang giliranmu. Berhenti memikirkan masa depan yang terlalu jauh dan belum tentu terjadi, apalagi menyesali masa lalu yang memang sudah tidak bisa kamu ubah satu detik pun. Satu-satunya tempat di mana kamu benar-benar hidup dan memegang kendali adalah HARI INI.",
-      "Lepaskan beban minggu depan dan kubur penyesalan kemarin. Tidak ada gunanya berdebat dengan hari yang sudah lewat atau takut pada hari yang belum datang. Fokusmu sederhana: jaga giliran hari ini dengan penuh tanggung jawab.",
-    ],
-    dateStr + "_core",
-  );
+  paragraphs.push({
+    type: "core",
+    text: pickDailyVariant(
+      [
+        "Sekarang giliranmu. Berhenti memikirkan masa depan yang terlalu jauh dan belum tentu terjadi, apalagi menyesali masa lalu yang memang sudah tidak bisa kamu ubah satu detik pun. Satu-satunya tempat di mana kamu benar-benar hidup dan memegang kendali adalah HARI INI.",
+        "Lepaskan beban minggu depan dan kubur penyesalan kemarin. Tidak ada gunanya berdebat dengan hari yang sudah lewat atau takut pada hari yang belum datang. Fokusmu sederhana: jaga giliran hari ini dengan penuh tanggung jawab.",
+      ],
+      dateStr + "_core",
+    ),
+  });
 
-  const closing = "Kalau hari ini berat, jangan lari—cukup turunkan versinya ke Less (2–5 menit). Yang terpenting adalah jangan meninggalkan kekacauan bagi dirimu yang akan bangun besok pagi.";
+  paragraphs.push({
+    type: "closing",
+    text: "Kalau hari ini berat, jangan lari—cukup turunkan versinya ke Less (2–5 menit). Yang terpenting adalah jangan meninggalkan kekacauan bagi dirimu yang akan bangun besok pagi.",
+  });
 
-  const noteLine = customNote && customNote.trim() ? `\n\nPesan tambahan tertulis dari tanggal ${formatShortDateId(dateStr)}:\n“${customNote.trim()}”` : "";
+  if (customNote && customNote.trim()) {
+    paragraphs.push({
+      type: "note",
+      label: `Pesan tertulis dari tanggal ${formatShortDateId(dateStr)}:`,
+      text: `“${customNote.trim()}”`,
+    });
+  }
 
-  return `${opening}\n\n${core}\n\n${closing}${noteLine}`;
+  return paragraphs;
 }
 
 function getDeltaBadge(current, previous) {
@@ -147,21 +196,34 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
     return map;
   }, [historyLogs]);
 
-  // Data 30 hari terakhir untuk strip tanggal Shift Masuk
-  const last30Days = useMemo(() => {
-    return Array.from({ length: 30 }, (_, i) => {
+  // Grid kalender 30 hari penuh (sejajar kolom Sen-Min, tanpa scroll horizontal)
+  const calendarCells = useMemo(() => {
+    const startDateStr = addDaysStr(today, -29);
+    const offset = getMondayOffset(startDateStr);
+    const cells = [];
+
+    for (let i = 0; i < offset; i += 1) {
+      cells.push(null);
+    }
+
+    for (let i = 0; i < 30; i += 1) {
       const dateStr = addDaysStr(today, -(29 - i));
       const dayLogs = logsByDate[dateStr] || [];
-      return {
+      const counts = countByMode(dayLogs);
+      const relayEntry = allLogsMap[dateStr];
+      cells.push({
         dateStr,
         label: dateStr.slice(8),
-        shortMonth: formatShortDateId(dateStr),
+        monthShort: formatShortDateId(dateStr).split(" ")[1] || "",
         logs: dayLogs,
-        counts: countByMode(dayLogs),
+        counts,
         score: calcKustodianScore(dayLogs).score,
-      };
-    });
-  }, [today, logsByDate]);
+        hasRelayNote: Boolean(relayEntry?.note_for_tomorrow?.trim()),
+      });
+    }
+
+    return cells;
+  }, [today, logsByDate, allLogsMap]);
 
   // Algoritma Analisa Perbandingan (Real-time)
   const analytics = useMemo(() => {
@@ -334,6 +396,8 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
 
   const customNoteForSelected = selectedRelayLog?.note_for_tomorrow || (selectedShiftDate === yesterday ? yesterdayNoteFallback : "");
 
+  const letterParagraphs = useMemo(() => buildLetterParagraphs(selectedShiftDate, selectedDayLogs, customNoteForSelected), [selectedShiftDate, selectedDayLogs, customNoteForSelected]);
+
   const bTodayVsY = getDeltaBadge(analytics.sToday.score, analytics.sYesterday.score);
   const bYVsTwo = getDeltaBadge(analytics.sYesterday.score, analytics.sTwoDaysAgo.score);
   const bWeek = getDeltaBadge(analytics.sThisWeek.score, analytics.sLastWeek.score);
@@ -478,13 +542,13 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
         </div>
       </div>
 
-      {/* FASE 1: SHIFT MASUK + RIWAYAT 30 HARI SURAT KUSTODIAN */}
+      {/* FASE 1: SHIFT MASUK + KALENDER GRID 30 HARI PENUH (TANPA SCROLL HORIZONTAL) */}
       <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
           <div>
             <h3 style={{ fontSize: "0.95rem", fontWeight: 700 }}>1. Shift Masuk — Arsip 30 Hari Surat Kustodian</h3>
             <p className="muted" style={{ fontSize: "0.76rem" }}>
-              Klik tanggal mana pun di bawah untuk membaca surat, jumlah Peak/Medium/Less, dan catatan misi hari itu.
+              Klik tanggal mana pun di bawah untuk membaca Surat Kustodian lengkap dengan narasi tiap misi &amp; catatannya.
             </p>
           </div>
           <div style={{ display: "flex", gap: 6 }}>
@@ -507,89 +571,188 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
           </div>
         </div>
 
-        {/* STRIP 30 HARI DENGAN KOTAK WARNA KECIL (PEAK / MEDIUM / LESS) */}
+        {/* KALENDER 30 HARI FULL GRID 7 KOLOM */}
         <div
           style={{
-            display: "flex",
+            display: "grid",
+            gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
             gap: 6,
-            overflowX: "auto",
-            paddingBottom: 6,
+            textAlign: "center",
           }}
         >
-          {last30Days.map((day) => {
+          {DAY_HEADERS.map((h) => (
+            <div key={h} style={{ fontSize: "0.64rem", fontWeight: 700, color: "var(--muted)", paddingBottom: 2 }}>
+              {h}
+            </div>
+          ))}
+
+          {calendarCells.map((day, idx) => {
+            if (!day) return <div key={`empty_${idx}`} />;
+
             const isSelected = day.dateStr === selectedShiftDate;
             const isTodayCell = day.dateStr === today;
             const hasLogs = day.logs.length > 0;
+
             return (
               <button
                 key={day.dateStr}
                 type="button"
                 onClick={() => setSelectedShiftDate(day.dateStr)}
+                title={`${formatShortDateId(day.dateStr)} — ${day.counts.peak} Peak, ${day.counts.normal} Medium, ${day.counts.low} Less`}
                 style={{
-                  minWidth: 52,
-                  padding: "7px 5px",
+                  minHeight: 50,
+                  padding: "6px 2px",
                   borderRadius: 10,
-                  border: isSelected ? "2px solid #f8fafc" : isTodayCell ? "1px dashed #22c55e" : "1px solid rgba(148,163,184,0.2)",
-                  background: isSelected ? "rgba(99,102,241,0.28)" : hasLogs ? "rgba(15,23,42,0.85)" : "rgba(15,23,42,0.4)",
+                  border: isSelected ? "2px solid #818cf8" : isTodayCell ? "1.5px dashed #22c55e" : hasLogs ? "1px solid rgba(148,163,184,0.3)" : "1px solid rgba(148,163,184,0.14)",
+                  background: isSelected ? "rgba(99,102,241,0.3)" : hasLogs ? "rgba(15,23,42,0.88)" : "rgba(15,23,42,0.42)",
+                  boxShadow: isSelected ? "0 0 12px rgba(129,140,248,0.4)" : "none",
                   color: "#f8fafc",
                   cursor: "pointer",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
-                  gap: 4,
-                  flexShrink: 0,
+                  justifyContent: "center",
+                  gap: 2,
+                  transition: "transform 0.12s ease, border-color 0.15s ease",
                 }}
               >
-                <span style={{ fontSize: "0.75rem", fontWeight: 800 }}>{day.label}</span>
-                <span style={{ fontSize: "0.58rem", color: "#94a3b8" }}>{isTodayCell ? "Kini" : day.shortMonth.split(" ")[1]}</span>
-                <div style={{ display: "flex", gap: 2, minHeight: 8 }}>
-                  {day.counts.peak > 0 && <span title={`${day.counts.peak} Peak`} style={{ width: 8, height: 8, borderRadius: 2, background: "#22c55e", display: "inline-block" }} />}
-                  {day.counts.normal > 0 && <span title={`${day.counts.normal} Medium`} style={{ width: 8, height: 8, borderRadius: 2, background: "#f97316", display: "inline-block" }} />}
-                  {day.counts.low > 0 && <span title={`${day.counts.low} Less`} style={{ width: 8, height: 8, borderRadius: 2, background: "#ef4444", display: "inline-block" }} />}
-                  {!hasLogs && <span style={{ width: 6, height: 6, borderRadius: 2, background: "rgba(148,163,184,0.25)", display: "inline-block" }} />}
+                <span style={{ fontSize: "0.8rem", fontWeight: 800, lineHeight: 1.05 }}>{day.label}</span>
+                <span style={{ fontSize: "0.56rem", color: isTodayCell ? "#4ade80" : "#94a3b8", lineHeight: 1 }}>{isTodayCell ? "Kini" : day.monthShort}</span>
+                <div style={{ display: "flex", gap: 2, minHeight: 7, marginTop: 2, alignItems: "center" }}>
+                  {day.counts.peak > 0 && <span title={`${day.counts.peak} Peak`} style={{ width: 6, height: 6, borderRadius: 2, background: "#22c55e", display: "inline-block" }} />}
+                  {day.counts.normal > 0 && <span title={`${day.counts.normal} Medium`} style={{ width: 6, height: 6, borderRadius: 2, background: "#f97316", display: "inline-block" }} />}
+                  {day.counts.low > 0 && <span title={`${day.counts.low} Less`} style={{ width: 6, height: 6, borderRadius: 2, background: "#ef4444", display: "inline-block" }} />}
+                  {!hasLogs && (
+                    <span
+                      style={{
+                        width: 5,
+                        height: 5,
+                        borderRadius: "50%",
+                        background: day.hasRelayNote ? "#a5b4fc" : "rgba(148,163,184,0.28)",
+                        display: "inline-block",
+                      }}
+                    />
+                  )}
                 </div>
               </button>
             );
           })}
         </div>
 
-        {/* SURAT LENGKAP DARI TANGGAL TERPILIH */}
-        <div
+        {/* SURAT KUSTODIAN MODERN — SEMUA DETAIL MISI & CATATAN MENYATU SEBAGAI PARAGRAF */}
+        <article
           className="sub-box"
           style={{
-            background: "linear-gradient(145deg, rgba(99,102,241,0.12), rgba(15,23,42,0.65))",
-            borderColor: "rgba(99,102,241,0.35)",
+            background: "linear-gradient(155deg, rgba(30,41,59,0.92) 0%, rgba(15,23,42,0.96) 65%, rgba(49,46,129,0.24) 100%)",
+            borderColor: "rgba(129,140,248,0.38)",
+            borderRadius: 16,
+            padding: "20px 22px",
+            boxShadow: "0 12px 32px rgba(2,6,23,0.45)",
+            display: "flex",
+            flexDirection: "column",
+            gap: 14,
           }}
         >
-          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-            <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#a5b4fc", textTransform: "uppercase" }}>
+          {/* Header Surat */}
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 8,
+              paddingBottom: 12,
+              borderBottom: "1px solid rgba(148,163,184,0.18)",
+            }}
+          >
+            <span style={{ fontSize: "0.72rem", fontWeight: 800, color: "#a5b4fc", textTransform: "uppercase", letterSpacing: "0.08em" }}>
               Surat Kustodian • {formatShortDateId(selectedShiftDate)} ({selectedShiftDate})
             </span>
-            <div style={{ display: "flex", gap: 6 }}>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               {(() => {
                 const c = countByMode(selectedDayLogs);
                 return (
                   <>
-                    <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#86efac" }}>■ {c.peak} Peak</span>
-                    <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#fdba74" }}>■ {c.normal} Medium</span>
-                    <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#fca5a5" }}>■ {c.low} Less</span>
+                    <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#86efac" }}>■ {c.peak} Peak</span>
+                    <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#fdba74" }}>■ {c.normal} Medium</span>
+                    <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#fca5a5" }}>■ {c.low} Less</span>
                   </>
                 );
               })()}
             </div>
           </div>
-          <p
-            style={{
-              fontSize: "0.86rem",
-              marginTop: 10,
-              lineHeight: 1.7,
-              color: "#e2e8f0",
-              whiteSpace: "pre-line",
-            }}
-          >
-            {buildDetailedLetter(selectedShiftDate, selectedDayLogs, customNoteForSelected)}
-          </p>
-        </div>
+
+          {/* Isi Surat Berbentuk Paragraf Rapi */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, fontSize: "0.89rem", lineHeight: 1.78, color: "#e2e8f0" }}>
+            {letterParagraphs.map((block, idx) => {
+              if (block.type === "mission_list") {
+                return (
+                  <ol
+                    key={`missions_${idx}`}
+                    style={{
+                      margin: 0,
+                      paddingLeft: 20,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 10,
+                      borderLeft: "2.5px solid rgba(129,140,248,0.45)",
+                      marginLeft: 2,
+                    }}
+                  >
+                    {block.items.map((item) => {
+                      const mInfo = MODE_META[item.mode] || MODE_META.normal;
+                      return (
+                        <li
+                          key={item.index}
+                          style={{
+                            color: "#e2e8f0",
+                            paddingLeft: 4,
+                            lineHeight: 1.72,
+                            markerColor: mInfo.color,
+                          }}
+                        >
+                          {item.text}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                );
+              }
+
+              if (block.type === "note") {
+                return (
+                  <div
+                    key={`note_${idx}`}
+                    style={{
+                      marginTop: 4,
+                      paddingTop: 12,
+                      borderTop: "1px dashed rgba(148,163,184,0.22)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 4,
+                    }}
+                  >
+                    <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#94a3b8" }}>{block.label}</span>
+                    <p style={{ margin: 0, color: "#f1f5f9", fontStyle: "italic", lineHeight: 1.7 }}>{block.text}</p>
+                  </div>
+                );
+              }
+
+              return (
+                <p
+                  key={`${block.type}_${idx}`}
+                  style={{
+                    margin: 0,
+                    color: block.type === "mission_intro" ? "#cbd5e1" : "#e2e8f0",
+                    fontWeight: block.type === "mission_intro" ? 600 : 400,
+                  }}
+                >
+                  {block.text}
+                </p>
+              );
+            })}
+          </div>
+        </article>
 
         {/* PROTOKOL ANTI-INTING */}
         {conditionInherited === "heavy" && (
