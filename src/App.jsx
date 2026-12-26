@@ -1007,6 +1007,147 @@ function CustomColorPicker({ value, onChange }) {
   );
 }
 
+/* ---------- PAPAN 30 HARI TERAKHIR ---------- */
+function History30DayBoard({ logs = [], title = "Papan 30 Hari Terakhir" }) {
+  const todayStr = getLocalDateStr();
+  const [selectedDate, setSelectedDate] = useState(todayStr);
+
+  const byDate = useMemo(() => {
+    const map = {};
+    logs.forEach((item) => {
+      const d = item.date || item.logged_date;
+      if (!d) return;
+      if (!map[d]) map[d] = [];
+      map[d].push(item);
+    });
+    return map;
+  }, [logs]);
+
+  const days = useMemo(() => {
+    return Array.from({ length: 30 }, (_, i) => {
+      const dStr = addDays(todayStr, -(29 - i));
+      const dayLogs = byDate[dStr] || [];
+      const peak = dayLogs.filter((l) => l.mode === "peak").length;
+      const normal = dayLogs.filter((l) => l.mode === "normal").length;
+      const low = dayLogs.filter((l) => l.mode === "low").length;
+      return {
+        dateStr: dStr,
+        dayNum: Number(dStr.slice(8)),
+        peak,
+        normal,
+        low,
+        total: dayLogs.length,
+        score: peak * 3 + normal * 2 + low * 1,
+      };
+    });
+  }, [todayStr, byDate]);
+
+  const selectedLogs = byDate[selectedDate] || [];
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 10,
+        padding: "12px",
+        borderRadius: 14,
+        background: "rgba(2,6,23,0.45)",
+        border: "1px solid rgba(148,163,184,0.2)",
+      }}
+    >
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+        <strong style={{ fontSize: "0.82rem", color: "#f8fafc" }}>{title}</strong>
+        <div style={{ display: "flex", gap: 8, fontSize: "0.68rem", fontWeight: 700 }}>
+          <span style={{ color: "#86efac" }}>■ Peak</span>
+          <span style={{ color: "#fdba74" }}>■ Medium</span>
+          <span style={{ color: "#fca5a5" }}>■ Less</span>
+        </div>
+      </div>
+
+      {/* GRID 30 HARI */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(46px, 1fr))", gap: 6 }}>
+        {days.map((d) => {
+          const isSelected = d.dateStr === selectedDate;
+          const isToday = d.dateStr === todayStr;
+          return (
+            <button
+              key={d.dateStr}
+              type="button"
+              onClick={() => setSelectedDate(d.dateStr)}
+              title={`${formatDateId(d.dateStr)}: ${d.peak} Peak, ${d.normal} Medium, ${d.low} Less`}
+              style={{
+                padding: "6px 4px",
+                borderRadius: 9,
+                border: isSelected ? "2px solid #f8fafc" : isToday ? "1px dashed #22c55e" : "1px solid rgba(148,163,184,0.16)",
+                background: isSelected ? "rgba(99,102,241,0.28)" : d.total > 0 ? "rgba(15,23,42,0.85)" : "rgba(15,23,42,0.35)",
+                color: "#f8fafc",
+                cursor: "pointer",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: 4,
+              }}
+            >
+              <span style={{ fontSize: "0.74rem", fontWeight: 800 }}>{d.dayNum}</span>
+              {/* Kotak kecil Hijau / Oranye / Merah */}
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 2, minHeight: 10 }}>
+                {d.peak > 0 && <span style={{ fontSize: "0.56rem", fontWeight: 800, padding: "0 3px", borderRadius: 3, background: "#22c55e", color: "#052e16" }}>{d.peak}</span>}
+                {d.normal > 0 && <span style={{ fontSize: "0.56rem", fontWeight: 800, padding: "0 3px", borderRadius: 3, background: "#f97316", color: "#431407" }}>{d.normal}</span>}
+                {d.low > 0 && <span style={{ fontSize: "0.56rem", fontWeight: 800, padding: "0 3px", borderRadius: 3, background: "#ef4444", color: "#450a0a" }}>{d.low}</span>}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* DETAIL MISI SAAT TANGGAL DIKLIK */}
+      <div style={{ paddingTop: 8, borderTop: "1px solid rgba(148,163,184,0.16)", display: "flex", flexDirection: "column", gap: 6 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.76rem" }}>
+          <strong style={{ color: "#e2e8f0" }}>{formatDateId(selectedDate)}</strong>
+          <span className="muted">{selectedLogs.length} misi selesai</span>
+        </div>
+
+        {selectedLogs.length === 0 ? (
+          <p className="muted" style={{ fontSize: "0.76rem", margin: 0 }}>
+            Tidak ada misi yang diselesaikan di tanggal ini.
+          </p>
+        ) : (
+          selectedLogs.map((log) => {
+            const modeColor = log.mode === "peak" ? "#22c55e" : log.mode === "low" ? "#ef4444" : "#f97316";
+            const modeText = log.mode === "peak" ? "Peak" : log.mode === "low" ? "Less" : "Medium";
+            return (
+              <div
+                key={log.id}
+                style={{
+                  padding: "8px 10px",
+                  borderRadius: 9,
+                  background: "rgba(15,23,42,0.85)",
+                  borderLeft: `3px solid ${modeColor}`,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 3,
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <strong style={{ fontSize: "0.82rem", color: "#f8fafc" }}>{log.title}</strong>
+                  <span style={{ fontSize: "0.68rem", fontWeight: 700, color: modeColor }}>
+                    {modeText} • {log.time || "-"}
+                  </span>
+                </div>
+                <span className="muted" style={{ fontSize: "0.72rem" }}>
+                  Target: {log.targetDone || "-"}
+                </span>
+                {log.note && <span style={{ fontSize: "0.74rem", color: "#cbd5e1", fontStyle: "italic" }}>Catatan: “{log.note}”</span>}
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [state, setState] = useState(() => {
     const today = getLocalDateStr();
@@ -1072,7 +1213,6 @@ export default function App() {
     targetDate: getLocalDateStr(),
   });
 
-  const [tomorrowNote, setTomorrowNote] = useState("");
   const [triggerForm, setTriggerForm] = useState({ cue: "", old: "", solution: "" });
   const [tribeInput, setTribeInput] = useState("");
 
@@ -2397,6 +2537,8 @@ export default function App() {
               </div>
             )}
           </div>
+
+          <History30DayBoard logs={historyList} />
 
           <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <h3 style={{ fontSize: "1rem", fontWeight: 700 }}>Riwayat Penyelesaian Misi</h3>
