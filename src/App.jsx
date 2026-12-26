@@ -179,16 +179,25 @@ function buildYearOptions(currentYear) {
 function computeHabitStats(logs = []) {
   const dateCounts = {};
   const dateModes = {};
+  const dateModeCounts = {};
   const byDate = {};
 
   logs.forEach((item) => {
     const d = item?.date || item?.logged_date;
     if (!d) return;
-    dateCounts[d] = (dateCounts[d] || 0) + (item.suara || 1);
+
+    const suara = item.suara || 1;
+    dateCounts[d] = (dateCounts[d] || 0) + suara;
+
     if (!byDate[d]) byDate[d] = [];
     byDate[d].push(item);
 
     const mKey = MODE_LABELS[item.mode] ? item.mode : "normal";
+    if (!dateModeCounts[d]) {
+      dateModeCounts[d] = { peak: 0, normal: 0, low: 0 };
+    }
+    dateModeCounts[d][mKey] += suara;
+
     const existing = dateModes[d];
     if (!existing || MODE_LABELS[mKey].rank > MODE_LABELS[existing].rank) {
       dateModes[d] = mKey;
@@ -231,6 +240,7 @@ function computeHabitStats(logs = []) {
   return {
     dateCounts,
     dateModes,
+    dateModeCounts,
     byDate,
     activeDays,
     currentStreak,
@@ -738,7 +748,7 @@ function MiniHabitStrip({ logs }) {
   );
 }
 
-/* ---------- DAFTAR DETAIL MISI SAAT TANGGAL DIKALENDER DIKLIK (REVISI 2) ---------- */
+/* ---------- DAFTAR DETAIL MISI SAAT TANGGAL DIKALENDER DIKLIK ---------- */
 function SelectedDayLogs({ selectedDate, logs = [] }) {
   return (
     <div
@@ -804,7 +814,7 @@ function SelectedDayLogs({ selectedDate, logs = [] }) {
   );
 }
 
-/* ---------- PELACAK HABIT KALENDER BULANAN PENUH (REVISI 2, 3, 6) ---------- */
+/* ---------- PELACAK HABIT KALENDER BULANAN PENUH (MERAH/ORANYE/HIJAU SINKRON) ---------- */
 function HabitTrackerGrid({ logs, accent = "emerald", title = "Pelacak Konsistensi", showStats = true, compact = false }) {
   const palette = ACCENT_PALETTES[accent] || ACCENT_PALETTES.emerald;
   const stats = useMemo(() => computeHabitStats(logs), [logs]);
@@ -833,15 +843,16 @@ function HabitTrackerGrid({ logs, accent = "emerald", title = "Pelacak Konsisten
     const mm = String(viewMonth + 1).padStart(2, "0");
     const dd = String(day).padStart(2, "0");
     const dateStr = `${viewYear}-${mm}-${dd}`;
-    const dayLogs = stats.byDate[dateStr] || [];
+    const mc = stats.dateModeCounts[dateStr] || { peak: 0, normal: 0, low: 0 };
     cells.push({
       day,
       dateStr,
       count: stats.dateCounts[dateStr] || 0,
       modeKey: stats.dateModes[dateStr] || null,
-      peak: dayLogs.filter((l) => l.mode === "peak").length,
-      normal: dayLogs.filter((l) => l.mode === "normal").length,
-      low: dayLogs.filter((l) => l.mode === "low").length,
+      modeCounts: mc,
+      peak: mc.peak,
+      normal: mc.normal,
+      low: mc.low,
     });
   }
 
@@ -871,6 +882,8 @@ function HabitTrackerGrid({ logs, accent = "emerald", title = "Pelacak Konsisten
   };
 
   const selectedLogs = stats.byDate[selectedDate] || [];
+  const selectedCount = stats.dateCounts[selectedDate] || 0;
+  const selectedModes = stats.dateModeCounts[selectedDate] || { peak: 0, normal: 0, low: 0 };
 
   return (
     <div
@@ -999,7 +1012,7 @@ function HabitTrackerGrid({ logs, accent = "emerald", title = "Pelacak Konsisten
         </div>
       )}
 
-      {/* Grid Kalender Penuh 7 Kolom (Tanpa Scroll Horizontal) */}
+      {/* Grid Kalender Penuh 7 Kolom (Multi-warna Merah/Oranye/Hijau) */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: compact ? 4 : 6, textAlign: "center" }}>
         {DAY_HEADERS.map((h) => (
           <div key={h} style={{ fontSize: "0.64rem", fontWeight: 700, color: "var(--muted)", paddingBottom: 2 }}>
@@ -1010,41 +1023,93 @@ function HabitTrackerGrid({ logs, accent = "emerald", title = "Pelacak Konsisten
         {cells.map((cell, idx) => {
           if (!cell) return <div key={`empty_${idx}`} />;
           const active = cell.count > 0;
+          const { peak, normal, low } = cell.modeCounts;
+          const activeModes = [
+            peak > 0 ? { key: "peak", color: MODE_LABELS.peak.hex, count: peak } : null,
+            normal > 0 ? { key: "normal", color: MODE_LABELS.normal.hex, count: normal } : null,
+            low > 0 ? { key: "low", color: MODE_LABELS.low.hex, count: low } : null,
+          ].filter(Boolean);
+
           const mInfo = active ? MODE_LABELS[cell.modeKey || "normal"] : null;
           const isToday = cell.dateStr === todayStr;
           const isSelected = cell.dateStr === selectedDate;
+
+          let cellBg = "rgba(30,41,59,0.5)";
+          if (activeModes.length === 1) {
+            cellBg = activeModes[0].color;
+          } else if (activeModes.length > 1) {
+            const step = 100 / activeModes.length;
+            const stops = activeModes.flatMap((m, i) => [`${m.color} ${i * step}%`, `${m.color} ${(i + 1) * step}%`]);
+            cellBg = `linear-gradient(135deg, ${stops.join(", ")})`;
+          }
 
           return (
             <button
               key={cell.dateStr}
               type="button"
               onClick={() => setSelectedDate(cell.dateStr)}
-              title={active ? `${formatDateId(cell.dateStr)}: ${cell.count} suara (Peak ${cell.peak}, Medium ${cell.normal}, Less ${cell.low})` : `${formatDateId(cell.dateStr)}: belum ada`}
+              title={active ? `${formatDateId(cell.dateStr)}: ${peak} Peak, ${normal} Medium, ${low} Less` : `${formatDateId(cell.dateStr)}: belum ada`}
               style={{
                 aspectRatio: "1 / 1",
                 minHeight: compact ? 34 : 38,
                 borderRadius: 9,
                 border: isSelected ? "2px solid #ffffff" : active ? `1.5px solid ${mInfo.color}` : isToday ? "1.5px dashed rgba(248,250,252,0.7)" : "1px solid rgba(148,163,184,0.14)",
-                background: active ? mInfo.hex : "rgba(30,41,59,0.5)",
+                background: cellBg,
                 boxShadow: active ? mInfo.glow : "none",
-                color: active ? mInfo.textOnSolid : isToday ? "#f8fafc" : "#64748b",
+                color: active ? "#052e16" : isToday ? "#f8fafc" : "#64748b",
                 fontSize: compact ? "0.72rem" : "0.78rem",
                 fontWeight: active || isToday ? 900 : 600,
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
                 justifyContent: "center",
+                gap: 2,
                 cursor: "pointer",
                 padding: 1,
                 lineHeight: 1.05,
                 transition: "transform 0.12s ease, box-shadow 0.2s ease",
               }}
             >
-              <span>{cell.day}</span>
-              {cell.count > 1 && <span style={{ fontSize: "0.52rem", fontWeight: 900 }}>{cell.count}x</span>}
+              <span style={{ lineHeight: 1, textShadow: activeModes.length > 1 ? "0 1px 2px rgba(255,255,255,0.45)" : "none" }}>{cell.day}</span>
+              {active && (
+                <div style={{ display: "flex", gap: 2, alignItems: "center" }}>
+                  {peak > 0 && <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#052e16", border: "1px solid #86efac" }} />}
+                  {normal > 0 && <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#431407", border: "1px solid #fdba74" }} />}
+                  {low > 0 && <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#450a0a", border: "1px solid #fca5a5" }} />}
+                </div>
+              )}
             </button>
           );
         })}
+      </div>
+
+      {/* Ringkasan Mode di Tanggal Terpilih */}
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 8,
+          fontSize: "0.74rem",
+          paddingTop: 6,
+          borderTop: "1px solid rgba(148,163,184,0.14)",
+        }}
+      >
+        <span style={{ color: "#e2e8f0" }}>
+          {selectedCount > 0 ? (
+            <span style={{ display: "inline-flex", gap: 8, flexWrap: "wrap", fontWeight: 800 }}>
+              {selectedModes.peak > 0 && <span style={{ color: MODE_LABELS.peak.color }}>{selectedModes.peak} Peak</span>}
+              {selectedModes.normal > 0 && <span style={{ color: MODE_LABELS.normal.color }}>{selectedModes.normal} Medium</span>}
+              {selectedModes.low > 0 && <span style={{ color: MODE_LABELS.low.color }}>{selectedModes.low} Less</span>}
+            </span>
+          ) : (
+            <span className="muted">Belum ada catatan selesai</span>
+          )}
+        </span>
+        <span className="muted" style={{ fontSize: "0.68rem" }}>
+          {stats.activeLast30}/30 hari aktif terakhir
+        </span>
       </div>
 
       {/* Daftar Misi yang Selesai di Tanggal Terpilih */}
@@ -1141,7 +1206,7 @@ function CustomColorPicker({ value, onChange }) {
   );
 }
 
-/* ---------- NAVBAR BAWAH REORDERABLE (LONG-PRESS & DRAG RINGAN - REVISI 4) ---------- */
+/* ---------- NAVBAR BAWAH REORDERABLE (LONG-PRESS & DRAG RINGAN) ---------- */
 function ReorderableNav({ items, activeTab, onSelectTab, onReorder }) {
   const [draggingId, setDraggingId] = useState(null);
   const [dragOffsetX, setDragOffsetX] = useState(0);
@@ -1228,27 +1293,23 @@ function ReorderableNav({ items, activeTab, onSelectTab, onReorder }) {
   };
 
   useEffect(() => {
-    // Handler Mouse (Laptop)
     const onMouseMove = (e) => {
       if (!dragStateRef.current.active) return;
       updateDragPosition(e.clientX);
     };
     const onMouseUp = () => endDrag();
 
-    // Handler Touch (HP) — passive: false agar bisa preventDefault saat mode drag aktif
     const onTouchMove = (e) => {
       if (!e.touches || e.touches.length === 0) return;
       const x = e.touches[0].clientX;
 
       if (!dragStateRef.current.active) {
-        // Jika jari bergeser > 8px sebelum 320ms, batalkan long-press supaya user bisa scroll navbar
         if (Math.abs(x - dragStateRef.current.startX) > 8) {
           clearLongPress();
         }
         return;
       }
 
-      // Saat sedang drag tombol, hentikan scroll navbar agar tombol ikut jari
       e.preventDefault();
       updateDragPosition(x);
     };
@@ -1386,7 +1447,6 @@ export default function App() {
     } catch {}
   }, [navOrder]);
 
-  // Revisi 4: Pindah tab otomatis scroll halaman ke paling atas
   const handleSelectTab = (nextTab) => {
     setTab(nextTab);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2447,7 +2507,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* REVISI 5: PROGRESS BAR MISI HARIAN (ALA GAMBAR 2) */}
           <div
             className="glass-card"
             style={{
@@ -2711,7 +2770,7 @@ export default function App() {
         </section>
       )}
 
-      {/* TAB 2: RIWAYAT (REVISI 1: KALENDER 30 HARI / BULANAN DI PALING ATAS) */}
+      {/* TAB 2: RIWAYAT */}
       {tab === "riwayat" && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <HabitTrackerGrid logs={historyList} accent="emerald" title="Kalender Riwayat Lengkap" />

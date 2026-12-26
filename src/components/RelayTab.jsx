@@ -2,13 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../api/supabaseClient";
 
 const MODE_META = {
-  peak: { label: "Peak", color: "#22c55e", soft: "rgba(34,197,94,0.18)", text: "#86efac", weight: 3 },
-  normal: { label: "Medium", color: "#f97316", soft: "rgba(249,115,22,0.18)", text: "#fdba74", weight: 2 },
-  low: { label: "Less", color: "#ef4444", soft: "rgba(239,68,68,0.18)", text: "#fca5a5", weight: 1 },
+  peak: { label: "Peak", color: "#22c55e", text: "#86efac", soft: "rgba(34,197,94,0.18)", textOnSolid: "#052e16", glow: "0 0 12px rgba(34,197,94,0.65)", weight: 3 },
+  normal: { label: "Medium", color: "#f97316", text: "#fdba74", soft: "rgba(249,115,22,0.18)", textOnSolid: "#431407", glow: "0 0 12px rgba(249,115,22,0.65)", weight: 2 },
+  low: { label: "Less", color: "#ef4444", text: "#fca5a5", soft: "rgba(239,68,68,0.18)", textOnSolid: "#450a0a", glow: "0 0 12px rgba(239,68,68,0.65)", weight: 1 },
 };
 
 const DAY_HEADERS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+const DAY_NAMES_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const MONTHS_FULL = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
 function getLocalDateStr(offsetDays = 0) {
   const d = new Date();
@@ -23,16 +25,17 @@ function addDaysStr(baseDateStr, offsetDays) {
   return dt.toLocaleDateString("en-CA");
 }
 
-function getMondayOffset(dateStr) {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  const dt = new Date(y, m - 1, d);
-  return (dt.getDay() + 6) % 7;
-}
-
 function formatShortDateId(dateStr) {
   if (!dateStr) return "-";
   const [, m, d] = dateStr.split("-");
   return `${Number(d)} ${MONTHS_SHORT[Number(m) - 1]}`;
+}
+
+function formatFullDateId(dateStr) {
+  if (!dateStr) return "-";
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  return `${DAY_NAMES_ID[dt.getDay()]}, ${Number(d)} ${MONTHS_FULL[m - 1]} ${y}`;
 }
 
 function countByMode(logs = []) {
@@ -47,8 +50,6 @@ function countByMode(logs = []) {
   );
 }
 
-// Algoritma Skor Kustodian:
-// Peak = 3 poin | Medium = 2 poin | Less = 1 poin (tetap bernilai karena menjaga rantai tidak putus!)
 function calcKustodianScore(logs = []) {
   const c = countByMode(logs);
   const score = c.peak * 3 + c.normal * 2 + c.low * 1;
@@ -63,7 +64,6 @@ function pickDailyVariant(arr, seedStr) {
   return arr[Math.abs(hash) % arr.length];
 }
 
-// Menghasilkan struktur paragraf Surat Kustodian yang rapi, termasuk seluruh detail misi & catatan
 function buildLetterParagraphs(dateStr, dayLogs, customNote) {
   const stats = calcKustodianScore(dayLogs);
   const total = stats.total;
@@ -74,8 +74,8 @@ function buildLetterParagraphs(dateStr, dayLogs, customNote) {
       type: "opening",
       text: pickDailyVariant(
         [
-          `Hai, kamu yang membuka giliran setelah tanggal ${formatShortDateId(dateStr)}. Aku harus jujur tanpa mencari alasan: pada tanggal itu aku tidak menyelesaikan satu misi pun (0 misi). Mungkin badanku lelah, pikiranku penuh, atau aku kalah oleh rasa malas. Tapi tolong jangan ikut merusak harimu hari ini karena kelalaianku. Ambil papan ini kembali—cukup 1 langkah paling ringan hari ini agar rantai kita hidup lagi.`,
-          `Selamat datang di giliran berikutnya. Pada ${formatShortDateId(dateStr)}, aku pulang dengan tangan kosong: 0 misi tercatat. Tidak usah berlama-lama menghukum diriku kemarin, karena mengutuk masa lalu tidak akan menghasilkan 1 suara pun hari ini. Fokusmu sekarang hanya satu: hadir lagi dengan langkah terkecil.`,
+          `Hai, kamu yang membuka giliran setelah ${formatFullDateId(dateStr)}. Aku harus jujur tanpa mencari alasan: pada tanggal itu aku tidak menyelesaikan satu misi pun (0 misi). Mungkin badanku lelah, pikiranku penuh, atau aku kalah oleh rasa malas. Tapi tolong jangan ikut merusak harimu hari ini karena kelalaianku. Ambil papan ini kembali—cukup 1 langkah paling ringan hari ini agar rantai kita hidup lagi.`,
+          `Selamat datang di giliran berikutnya. Pada ${formatFullDateId(dateStr)}, aku pulang dengan tangan kosong: 0 misi tercatat. Tidak usah berlama-lama menghukum diriku kemarin, karena mengutuk masa lalu tidak akan menghasilkan 1 suara pun hari ini. Fokusmu sekarang hanya satu: hadir lagi dengan langkah terkecil.`,
         ],
         dateStr + "_zero",
       ),
@@ -91,17 +91,15 @@ function buildLetterParagraphs(dateStr, dayLogs, customNote) {
       type: "opening",
       text:
         total === 1 || stats.low === total
-          ? `Hai, rekan satu tim. Pada ${formatShortDateId(dateStr)}, energiku memang terbatas, tapi aku tetap menolak menyerah menjadi nol. Aku berhasil menjaga rantai tetap hidup dengan ${total} misi (${summaryText}) — skor Kustodian: ${stats.score} poin.`
-          : `Hai, selamat datang di giliranmu! Pada ${formatShortDateId(dateStr)}, aku sudah berjuang dan berhasil menyelesaikan ${total} misi (${summaryText}) — skor Kustodian: ${stats.score} poin.`,
+          ? `Hai, rekan satu tim. Pada ${formatFullDateId(dateStr)}, energiku memang terbatas, tapi aku tetap menolak menyerah menjadi nol. Aku berhasil menjaga rantai tetap hidup dengan ${total} misi (${summaryText}) — skor Kustodian: ${stats.score} poin.`
+          : `Hai, selamat datang di giliranmu! Pada ${formatFullDateId(dateStr)}, aku sudah berjuang dan berhasil menyelesaikan ${total} misi (${summaryText}) — skor Kustodian: ${stats.score} poin.`,
     });
 
-    // Paragraf intro sebelum rincian misi
     paragraphs.push({
       type: "mission_intro",
-      text: `Berikut adalah rincian misi beserta catatan yang benar-benar kutuntaskan pada tanggal ${formatShortDateId(dateStr)}:`,
+      text: `Berikut adalah rincian misi beserta jam dan catatan yang benar-benar kutuntaskan pada ${formatFullDateId(dateStr)}:`,
     });
 
-    // Tiap misi disusun menjadi kalimat paragraf naratif lengkap (mode, waktu, target, identitas, kategori, dan catatan)
     const missionSentences = dayLogs.map((log, idx) => {
       const mInfo = MODE_META[log.mode] || MODE_META.normal;
       const title = log.title || "Misi Tanpa Judul";
@@ -118,6 +116,7 @@ function buildLetterParagraphs(dateStr, dayLogs, customNote) {
       return {
         index: idx + 1,
         mode: log.mode || "normal",
+        time: timeText || "-",
         text: `Aku menyelesaikan misi “${title}” dalam mode ${mInfo.label}${timePart}${targetPart}, sebagai +1 suara untuk identitas ${identity}${category}.${notePart}`,
       };
     });
@@ -147,7 +146,7 @@ function buildLetterParagraphs(dateStr, dayLogs, customNote) {
   if (customNote && customNote.trim()) {
     paragraphs.push({
       type: "note",
-      label: `Pesan tertulis dari tanggal ${formatShortDateId(dateStr)}:`,
+      label: `Pesan tertulis dari ${formatFullDateId(dateStr)}:`,
       text: `“${customNote.trim()}”`,
     });
   }
@@ -166,17 +165,21 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
   const today = getLocalDateStr(0);
   const yesterday = getLocalDateStr(-1);
   const twoDaysAgo = getLocalDateStr(-2);
+  const now = new Date();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  // State checklist
   const [items, setItems] = useState([]);
   const [newItemText, setNewItemText] = useState("");
 
-  // State serah-terima & tanggal dipilih di Shift Masuk (30 hari terakhir)
-  const [allLogsMap, setAllLogsMap] = useState({});
+  // Navigasi kalender lengkap (Bulan, Tahun, Tanggal, Jam)
+  const [viewYear, setViewYear] = useState(now.getFullYear());
+  const [viewMonth, setViewMonth] = useState(now.getMonth());
   const [selectedShiftDate, setSelectedShiftDate] = useState(yesterday);
+  const [selectedModeFilter, setSelectedModeFilter] = useState("all"); // all | peak | normal | low
+
+  const [allLogsMap, setAllLogsMap] = useState({});
   const [selfCompassion, setSelfCompassion] = useState(false);
   const [conditionInherited, setConditionInherited] = useState("good");
   const [antiIntingNote, setAntiIntingNote] = useState("");
@@ -184,7 +187,7 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
   const [relayReady, setRelayReady] = useState(false);
   const [recentLogs, setRecentLogs] = useState([]);
 
-  // Pengelompokan riwayat berdasarkan tanggal (update real-time saat misi selesai)
+  // Pengelompokan riwayat berdasarkan tanggal (update real-time)
   const logsByDate = useMemo(() => {
     const map = {};
     historyLogs.forEach((h) => {
@@ -196,25 +199,36 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
     return map;
   }, [historyLogs]);
 
-  // Grid kalender 30 hari penuh (sejajar kolom Sen-Min, tanpa scroll horizontal)
-  const calendarCells = useMemo(() => {
-    const startDateStr = addDaysStr(today, -29);
-    const offset = getMondayOffset(startDateStr);
+  // Pilihan tahun yang tersedia di dropdown
+  const yearOptions = useMemo(() => {
+    const years = new Set([now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1]);
+    Object.keys(logsByDate).forEach((d) => {
+      const y = Number(d.slice(0, 4));
+      if (y) years.add(y);
+    });
+    return Array.from(years).sort((a, b) => a - b);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [logsByDate]);
+
+  // Grid kalender bulanan penuh sesuai Bulan & Tahun yang dipilih
+  const monthCalendarCells = useMemo(() => {
+    const firstDayJs = new Date(viewYear, viewMonth, 1).getDay();
+    const mondayOffset = (firstDayJs + 6) % 7;
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
     const cells = [];
 
-    for (let i = 0; i < offset; i += 1) {
-      cells.push(null);
-    }
+    for (let i = 0; i < mondayOffset; i += 1) cells.push(null);
 
-    for (let i = 0; i < 30; i += 1) {
-      const dateStr = addDaysStr(today, -(29 - i));
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const mm = String(viewMonth + 1).padStart(2, "0");
+      const dd = String(day).padStart(2, "0");
+      const dateStr = `${viewYear}-${mm}-${dd}`;
       const dayLogs = logsByDate[dateStr] || [];
       const counts = countByMode(dayLogs);
       const relayEntry = allLogsMap[dateStr];
       cells.push({
+        day,
         dateStr,
-        label: dateStr.slice(8),
-        monthShort: formatShortDateId(dateStr).split(" ")[1] || "",
         logs: dayLogs,
         counts,
         score: calcKustodianScore(dayLogs).score,
@@ -223,7 +237,46 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
     }
 
     return cells;
-  }, [today, logsByDate, allLogsMap]);
+  }, [viewYear, viewMonth, logsByDate, allLogsMap]);
+
+  // Statistik bulan yang sedang dilihat
+  const monthStats = useMemo(() => {
+    const prefix = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
+    const logs = [];
+    let activeDays = 0;
+    Object.entries(logsByDate).forEach(([dateStr, dayLogs]) => {
+      if (dateStr.startsWith(prefix) && dayLogs.length > 0) {
+        activeDays += 1;
+        logs.push(...dayLogs);
+      }
+    });
+    return { ...calcKustodianScore(logs), activeDays };
+  }, [viewYear, viewMonth, logsByDate]);
+
+  const goPrevMonth = () => {
+    if (viewMonth === 0) {
+      setViewMonth(11);
+      setViewYear((y) => y - 1);
+    } else {
+      setViewMonth((m) => m - 1);
+    }
+  };
+
+  const goNextMonth = () => {
+    if (viewMonth === 11) {
+      setViewMonth(0);
+      setViewYear((y) => y + 1);
+    } else {
+      setViewMonth((m) => m + 1);
+    }
+  };
+
+  const jumpToDate = (dateStr) => {
+    const [y, m] = dateStr.split("-").map(Number);
+    setViewYear(y);
+    setViewMonth(m - 1);
+    setSelectedShiftDate(dateStr);
+  };
 
   // Algoritma Analisa Perbandingan (Real-time)
   const analytics = useMemo(() => {
@@ -264,7 +317,12 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
     };
   }, [logsByDate, today, yesterday, twoDaysAgo]);
 
-  const selectedDayLogs = logsByDate[selectedShiftDate] || [];
+  const rawSelectedDayLogs = logsByDate[selectedShiftDate] || [];
+  const selectedDayLogs = useMemo(() => {
+    const filtered = selectedModeFilter === "all" ? rawSelectedDayLogs : rawSelectedDayLogs.filter((l) => (l.mode || "normal") === selectedModeFilter);
+    return [...filtered].sort((a, b) => String(a.time || a.logged_time || "").localeCompare(String(b.time || b.logged_time || "")));
+  }, [rawSelectedDayLogs, selectedModeFilter]);
+
   const selectedRelayLog = allLogsMap[selectedShiftDate] || null;
   const autoHeavyDay = (logsByDate[yesterday] || []).length === 0 || (logsByDate[yesterday] || []).every((h) => h.mode === "low");
 
@@ -273,7 +331,7 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
     try {
       const [{ data: itemRows }, { data: logRows }] = await Promise.all([
         supabase.from("relay_items").select("*").order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
-        supabase.from("relay_logs").select("*").order("relay_date", { ascending: false }).limit(35),
+        supabase.from("relay_logs").select("*").order("relay_date", { ascending: false }).limit(60),
       ]);
 
       if (itemRows) setItems(itemRows);
@@ -398,6 +456,7 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
 
   const letterParagraphs = useMemo(() => buildLetterParagraphs(selectedShiftDate, selectedDayLogs, customNoteForSelected), [selectedShiftDate, selectedDayLogs, customNoteForSelected]);
 
+  const selectedCounts = countByMode(rawSelectedDayLogs);
   const bTodayVsY = getDeltaBadge(analytics.sToday.score, analytics.sYesterday.score);
   const bYVsTwo = getDeltaBadge(analytics.sYesterday.score, analytics.sTwoDaysAgo.score);
   const bWeek = getDeltaBadge(analytics.sThisWeek.score, analytics.sLastWeek.score);
@@ -472,18 +531,16 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
         </label>
       </div>
 
-      {/* PANEL ALGORITMA ANALISA PERKEMBANGAN KUSTODIAN (REAL-TIME) */}
+      {/* PANEL ALGORITMA ANALISA */}
       <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div>
           <h3 style={{ fontSize: "0.95rem", fontWeight: 700 }}>Analisa Perkembangan Kustodian (Update Otomatis)</h3>
           <p className="muted" style={{ fontSize: "0.75rem" }}>
-            Rumus Skor Kustodian: <strong style={{ color: "#22c55e" }}>Peak × 3</strong> + <strong style={{ color: "#f97316" }}>Medium × 2</strong> + <strong style={{ color: "#ef4444" }}>Less × 1</strong> (tetap dihargai agar rantai tidak
-            pernah nol).
+            Rumus Skor: <strong style={{ color: "#22c55e" }}>Peak × 3</strong> + <strong style={{ color: "#f97316" }}>Medium × 2</strong> + <strong style={{ color: "#ef4444" }}>Less × 1</strong>.
           </p>
         </div>
 
         <div className="grid-3">
-          {/* Hari Ini vs Kemarin */}
           <div className="sub-box" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <span className="muted" style={{ fontSize: "0.7rem", fontWeight: 700, textTransform: "uppercase" }}>
               Hari Ini vs Kemarin
@@ -498,11 +555,10 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
               {bTodayVsY.label}
             </span>
             <span className="muted" style={{ fontSize: "0.72rem" }}>
-              Bukti hari ini: {analytics.sToday.peak}P • {analytics.sToday.normal}M • {analytics.sToday.low}L ({analytics.sToday.total} misi)
+              {analytics.sToday.peak}P • {analytics.sToday.normal}M • {analytics.sToday.low}L ({analytics.sToday.total} misi)
             </span>
           </div>
 
-          {/* Kemarin vs 2 Hari Lalu */}
           <div className="sub-box" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <span className="muted" style={{ fontSize: "0.7rem", fontWeight: 700, textTransform: "uppercase" }}>
               Kemarin vs Lusa
@@ -517,11 +573,10 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
               {bYVsTwo.label}
             </span>
             <span className="muted" style={{ fontSize: "0.72rem" }}>
-              Bukti kemarin: {analytics.sYesterday.peak}P • {analytics.sYesterday.normal}M • {analytics.sYesterday.low}L ({analytics.sYesterday.total} misi)
+              {analytics.sYesterday.peak}P • {analytics.sYesterday.normal}M • {analytics.sYesterday.low}L ({analytics.sYesterday.total} misi)
             </span>
           </div>
 
-          {/* Minggu Ini vs Minggu Lalu */}
           <div className="sub-box" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <span className="muted" style={{ fontSize: "0.7rem", fontWeight: 700, textTransform: "uppercase" }}>
               7 Hari Ini vs 7 Hari Lalu
@@ -542,13 +597,13 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
         </div>
       </div>
 
-      {/* FASE 1: SHIFT MASUK + KALENDER GRID 30 HARI PENUH (TANPA SCROLL HORIZONTAL) */}
+      {/* FASE 1: SHIFT MASUK — KALENDER BULAN/TAHUN/HARI/JAM LENGKAP */}
       <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
           <div>
-            <h3 style={{ fontSize: "0.95rem", fontWeight: 700 }}>1. Shift Masuk — Arsip 30 Hari Surat Kustodian</h3>
+            <h3 style={{ fontSize: "0.95rem", fontWeight: 700 }}>1. Shift Masuk — Kalender &amp; Arsip Surat Kustodian</h3>
             <p className="muted" style={{ fontSize: "0.76rem" }}>
-              Klik tanggal mana pun di bawah untuk membaca Surat Kustodian lengkap dengan narasi tiap misi &amp; catatannya.
+              Pilih bulan, tahun, dan tanggal untuk melihat Surat Kustodian lengkap beserta hari, jam, dan warna mode.
             </p>
           </div>
           <div style={{ display: "flex", gap: 6 }}>
@@ -571,7 +626,78 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
           </div>
         </div>
 
-        {/* KALENDER 30 HARI FULL GRID 7 KOLOM */}
+        {/* KONTROL PILIHAN BULAN, TAHUN & QUICK JUMP */}
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 8,
+            padding: "10px 12px",
+            borderRadius: 12,
+            background: "rgba(2,6,23,0.48)",
+            border: "1px solid rgba(129,140,248,0.28)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+            <button type="button" className="btn btn-dark" onClick={goPrevMonth} style={{ padding: "6px 10px", fontSize: "0.8rem" }} title="Bulan sebelumnya">
+              ‹
+            </button>
+
+            <select className="input" value={viewMonth} onChange={(e) => setViewMonth(Number(e.target.value))} style={{ padding: "6px 10px", fontSize: "0.8rem", width: "auto", minWidth: 118 }}>
+              {MONTHS_FULL.map((mName, idx) => (
+                <option key={mName} value={idx}>
+                  {mName}
+                </option>
+              ))}
+            </select>
+
+            <select className="input" value={viewYear} onChange={(e) => setViewYear(Number(e.target.value))} style={{ padding: "6px 10px", fontSize: "0.8rem", width: "auto", minWidth: 82 }}>
+              {yearOptions.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+
+            <button type="button" className="btn btn-dark" onClick={goNextMonth} style={{ padding: "6px 10px", fontSize: "0.8rem" }} title="Bulan berikutnya">
+              ›
+            </button>
+          </div>
+
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <button type="button" className="btn btn-dark" style={{ padding: "5px 9px", fontSize: "0.72rem" }} onClick={() => jumpToDate(yesterday)}>
+              Kemarin
+            </button>
+            <button type="button" className="btn btn-emerald-soft" style={{ padding: "5px 9px", fontSize: "0.72rem" }} onClick={() => jumpToDate(today)}>
+              Hari Ini
+            </button>
+          </div>
+        </div>
+
+        {/* LEGENDA WARNA + RINGKASAN BULAN INI */}
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: "0.72rem", color: "#cbd5e1" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+              <span style={{ width: 10, height: 10, borderRadius: 3, background: MODE_META.peak.color, boxShadow: MODE_META.peak.glow }} />
+              Peak ({monthStats.peak})
+            </span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+              <span style={{ width: 10, height: 10, borderRadius: 3, background: MODE_META.normal.color, boxShadow: MODE_META.normal.glow }} />
+              Medium ({monthStats.normal})
+            </span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+              <span style={{ width: 10, height: 10, borderRadius: 3, background: MODE_META.low.color, boxShadow: MODE_META.low.glow }} />
+              Less ({monthStats.low})
+            </span>
+          </div>
+          <span className="muted" style={{ fontSize: "0.72rem" }}>
+            {monthStats.activeDays} hari aktif • {monthStats.score} poin di {MONTHS_SHORT[viewMonth]} {viewYear}
+          </span>
+        </div>
+
+        {/* KALENDER 7 KOLOM PENUH DENGAN WARNA MERAH/ORANYE/HIJAU */}
         <div
           style={{
             display: "grid",
@@ -581,65 +707,101 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
           }}
         >
           {DAY_HEADERS.map((h) => (
-            <div key={h} style={{ fontSize: "0.64rem", fontWeight: 700, color: "var(--muted)", paddingBottom: 2 }}>
+            <div key={h} style={{ fontSize: "0.65rem", fontWeight: 700, color: "var(--muted)", paddingBottom: 2 }}>
               {h}
             </div>
           ))}
 
-          {calendarCells.map((day, idx) => {
-            if (!day) return <div key={`empty_${idx}`} />;
+          {monthCalendarCells.map((cell, idx) => {
+            if (!cell) return <div key={`empty_${idx}`} />;
 
-            const isSelected = day.dateStr === selectedShiftDate;
-            const isTodayCell = day.dateStr === today;
-            const hasLogs = day.logs.length > 0;
+            const isSelected = cell.dateStr === selectedShiftDate;
+            const isTodayCell = cell.dateStr === today;
+            const hasLogs = cell.logs.length > 0;
+            const { peak, normal, low } = cell.counts;
+
+            const activeModes = [
+              peak > 0 ? { key: "peak", color: MODE_META.peak.color, count: peak } : null,
+              normal > 0 ? { key: "normal", color: MODE_META.normal.color, count: normal } : null,
+              low > 0 ? { key: "low", color: MODE_META.low.color, count: low } : null,
+            ].filter(Boolean);
+
+            let cellBg = "rgba(30,41,59,0.48)";
+            if (activeModes.length === 1) {
+              cellBg = activeModes[0].color;
+            } else if (activeModes.length > 1) {
+              const step = 100 / activeModes.length;
+              const stops = activeModes.flatMap((m, i) => [`${m.color} ${i * step}%`, `${m.color} ${(i + 1) * step}%`]);
+              cellBg = `linear-gradient(135deg, ${stops.join(", ")})`;
+            }
 
             return (
               <button
-                key={day.dateStr}
+                key={cell.dateStr}
                 type="button"
-                onClick={() => setSelectedShiftDate(day.dateStr)}
-                title={`${formatShortDateId(day.dateStr)} — ${day.counts.peak} Peak, ${day.counts.normal} Medium, ${day.counts.low} Less`}
+                onClick={() => setSelectedShiftDate(cell.dateStr)}
+                title={hasLogs ? `${formatFullDateId(cell.dateStr)}: ${peak} Peak, ${normal} Medium, ${low} Less` : `${formatFullDateId(cell.dateStr)}: belum ada misi`}
                 style={{
-                  minHeight: 50,
-                  padding: "6px 2px",
+                  aspectRatio: "1 / 1",
+                  minHeight: 40,
+                  padding: "4px 2px",
                   borderRadius: 10,
-                  border: isSelected ? "2px solid #818cf8" : isTodayCell ? "1.5px dashed #22c55e" : hasLogs ? "1px solid rgba(148,163,184,0.3)" : "1px solid rgba(148,163,184,0.14)",
-                  background: isSelected ? "rgba(99,102,241,0.3)" : hasLogs ? "rgba(15,23,42,0.88)" : "rgba(15,23,42,0.42)",
-                  boxShadow: isSelected ? "0 0 12px rgba(129,140,248,0.4)" : "none",
-                  color: "#f8fafc",
+                  border: isSelected ? "2px solid #ffffff" : hasLogs ? "1.5px solid rgba(255,255,255,0.28)" : isTodayCell ? "1.5px dashed #4ade80" : "1px solid rgba(148,163,184,0.14)",
+                  background: cellBg,
+                  boxShadow: isSelected ? "0 0 14px rgba(129,140,248,0.65)" : activeModes.length > 0 ? MODE_META[activeModes[0].key].glow : "none",
+                  color: hasLogs ? "#052e16" : isTodayCell ? "#4ade80" : "#94a3b8",
                   cursor: "pointer",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 2,
-                  transition: "transform 0.12s ease, border-color 0.15s ease",
                 }}
               >
-                <span style={{ fontSize: "0.8rem", fontWeight: 800, lineHeight: 1.05 }}>{day.label}</span>
-                <span style={{ fontSize: "0.56rem", color: isTodayCell ? "#4ade80" : "#94a3b8", lineHeight: 1 }}>{isTodayCell ? "Kini" : day.monthShort}</span>
-                <div style={{ display: "flex", gap: 2, minHeight: 7, marginTop: 2, alignItems: "center" }}>
-                  {day.counts.peak > 0 && <span title={`${day.counts.peak} Peak`} style={{ width: 6, height: 6, borderRadius: 2, background: "#22c55e", display: "inline-block" }} />}
-                  {day.counts.normal > 0 && <span title={`${day.counts.normal} Medium`} style={{ width: 6, height: 6, borderRadius: 2, background: "#f97316", display: "inline-block" }} />}
-                  {day.counts.low > 0 && <span title={`${day.counts.low} Less`} style={{ width: 6, height: 6, borderRadius: 2, background: "#ef4444", display: "inline-block" }} />}
-                  {!hasLogs && (
-                    <span
-                      style={{
-                        width: 5,
-                        height: 5,
-                        borderRadius: "50%",
-                        background: day.hasRelayNote ? "#a5b4fc" : "rgba(148,163,184,0.28)",
-                        display: "inline-block",
-                      }}
-                    />
-                  )}
-                </div>
+                <span style={{ fontSize: "0.8rem", fontWeight: 900, lineHeight: 1, textShadow: activeModes.length > 1 ? "0 1px 2px rgba(255,255,255,0.45)" : "none" }}>{cell.day}</span>
+                {hasLogs ? (
+                  <div style={{ display: "flex", gap: 2, alignItems: "center" }}>
+                    {peak > 0 && <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#052e16", border: "1px solid #86efac" }} />}
+                    {normal > 0 && <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#431407", border: "1px solid #fdba74" }} />}
+                    {low > 0 && <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#450a0a", border: "1px solid #fca5a5" }} />}
+                  </div>
+                ) : (
+                  cell.hasRelayNote && <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#a5b4fc" }} />
+                )}
               </button>
             );
           })}
         </div>
 
-        {/* SURAT KUSTODIAN MODERN — SEMUA DETAIL MISI & CATATAN MENYATU SEBAGAI PARAGRAF */}
+        {/* FILTER MODE UNTUK TANGGAL TERPILIH */}
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+          <span style={{ fontSize: "0.78rem", color: "#e2e8f0", fontWeight: 700 }}>{formatFullDateId(selectedShiftDate)}</span>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {[
+              { id: "all", label: `Semua (${rawSelectedDayLogs.length})` },
+              { id: "peak", label: `Peak (${selectedCounts.peak})` },
+              { id: "normal", label: `Medium (${selectedCounts.normal})` },
+              { id: "low", label: `Less (${selectedCounts.low})` },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setSelectedModeFilter(f.id)}
+                className="pill-badge"
+                style={{
+                  cursor: "pointer",
+                  border: selectedModeFilter === f.id ? "1px solid #a5b4fc" : "1px solid rgba(148,163,184,0.2)",
+                  background: selectedModeFilter === f.id ? "rgba(99,102,241,0.3)" : "rgba(15,23,42,0.5)",
+                  color: selectedModeFilter === f.id ? "#e0e7ff" : "#94a3b8",
+                }}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* SURAT KUSTODIAN MODERN — DETAIL MISI, JAM & CATATAN MENYATU SEBAGAI PARAGRAF */}
         <article
           className="sub-box"
           style={{
@@ -653,7 +815,6 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
             gap: 14,
           }}
         >
-          {/* Header Surat */}
           <div
             style={{
               display: "flex",
@@ -669,20 +830,12 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
               Surat Kustodian • {formatShortDateId(selectedShiftDate)} ({selectedShiftDate})
             </span>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              {(() => {
-                const c = countByMode(selectedDayLogs);
-                return (
-                  <>
-                    <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#86efac" }}>■ {c.peak} Peak</span>
-                    <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#fdba74" }}>■ {c.normal} Medium</span>
-                    <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#fca5a5" }}>■ {c.low} Less</span>
-                  </>
-                );
-              })()}
+              <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#86efac" }}>■ {selectedCounts.peak} Peak</span>
+              <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#fdba74" }}>■ {selectedCounts.normal} Medium</span>
+              <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#fca5a5" }}>■ {selectedCounts.low} Less</span>
             </div>
           </div>
 
-          {/* Isi Surat Berbentuk Paragraf Rapi */}
           <div style={{ display: "flex", flexDirection: "column", gap: 12, fontSize: "0.89rem", lineHeight: 1.78, color: "#e2e8f0" }}>
             {letterParagraphs.map((block, idx) => {
               if (block.type === "mission_list") {
@@ -699,22 +852,11 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
                       marginLeft: 2,
                     }}
                   >
-                    {block.items.map((item) => {
-                      const mInfo = MODE_META[item.mode] || MODE_META.normal;
-                      return (
-                        <li
-                          key={item.index}
-                          style={{
-                            color: "#e2e8f0",
-                            paddingLeft: 4,
-                            lineHeight: 1.72,
-                            markerColor: mInfo.color,
-                          }}
-                        >
-                          {item.text}
-                        </li>
-                      );
-                    })}
+                    {block.items.map((item) => (
+                      <li key={item.index} style={{ color: "#e2e8f0", paddingLeft: 4, lineHeight: 1.72 }}>
+                        {item.text}
+                      </li>
+                    ))}
                   </ol>
                 );
               }
@@ -754,7 +896,6 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
           </div>
         </article>
 
-        {/* PROTOKOL ANTI-INTING */}
         {conditionInherited === "heavy" && (
           <div
             className="sub-box"
@@ -775,7 +916,7 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
         )}
       </div>
 
-      {/* FASE 2: TATA DAPUR BESOK (CHECKLIST) */}
+      {/* FASE 2: TATA DAPUR BESOK */}
       <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
           <div>
@@ -825,7 +966,7 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
         </form>
       </div>
 
-      {/* FASE 3: TUTUP SHIFT & KIRIM ESTAFET */}
+      {/* FASE 3: TUTUP SHIFT */}
       <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <div>
           <h3 style={{ fontSize: "0.95rem", fontWeight: 700 }}>3. Tutup Shift — Kirim Estafet ke Pemain Besok</h3>
@@ -857,15 +998,9 @@ export default function RelayTab({ historyLogs = [], yesterdayNoteFallback = "",
         <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <h3 style={{ fontSize: "0.9rem", fontWeight: 700 }}>Riwayat Serah-Terima Terakhir</h3>
           {recentLogs.map((log) => (
-            <button
-              key={log.relay_date}
-              type="button"
-              onClick={() => setSelectedShiftDate(log.relay_date)}
-              className="sub-box"
-              style={{ display: "flex", flexDirection: "column", gap: 4, textAlign: "left", width: "100%", cursor: "pointer" }}
-            >
+            <button key={log.relay_date} type="button" onClick={() => jumpToDate(log.relay_date)} className="sub-box" style={{ display: "flex", flexDirection: "column", gap: 4, textAlign: "left", width: "100%", cursor: "pointer" }}>
               <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-                <strong style={{ fontSize: "0.8rem", color: "#f8fafc" }}>{log.relay_date}</strong>
+                <strong style={{ fontSize: "0.8rem", color: "#f8fafc" }}>{formatFullDateId(log.relay_date)}</strong>
                 <div style={{ display: "flex", gap: 6 }}>
                   <span className={`pill-badge ${log.condition_inherited === "heavy" ? "pill-amber" : "pill-emerald"}`}>{log.condition_inherited === "heavy" ? "Anti-Inting" : "Stabil"}</span>
                   <span className="pill-badge pill-indigo">
